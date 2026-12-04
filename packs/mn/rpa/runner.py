@@ -73,6 +73,52 @@ def render(value, context: dict):
     return re.sub(r"\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}", replace, value)
 
 
+def _inline_after_label(line: str, needle_length: int) -> str:
+    """Value that sits on the same line as its label.
+
+    Portal rows are not tidy: `Total Due\t$1.46\t$0.06\t$1.52` and
+    `1st half tax (due 05/15/2026)\t$18.27` are both label-plus-value on one
+    line, with a tab separator and sometimes a parenthetical before the value.
+    """
+    rest = line[needle_length:].strip()
+    while rest[:1] in (":", "-"):
+        rest = rest[1:].strip()
+    if rest.startswith("("):
+        close = rest.find(")")
+        if close != -1:
+            rest = rest[close + 1:].strip(" \t:-\xa0")
+    return rest
+
+
+_LABEL_LIKE = re.compile(r"^[A-Za-z][A-Za-z &/()'.,-]{1,40}:$")
+
+
+def _looks_like_label(line: str) -> bool:
+    """A short line ending in a colon is a label, not a value.
+
+    Hennepin prints `Total special assessments:` with nothing after it when a
+    parcel has none, followed by `Solid waste fee:`. Without this guard the blank
+    field silently absorbs the next label and reports garbage as a tax figure.
+    """
+    return bool(_LABEL_LIKE.match(line.strip()))
+
+
+def _label_matches(line: str, needle: str) -> bool:
+    """True when `line` begins with the label and a real separator.
+
+    The separator requirement keeps 'Total Tax' from matching 'Total Taxes'.
+    """
+    low = line.lower()
+    if not low.startswith(needle):
+        return False
+    if low == needle:
+        return True
+    rest = low[len(needle):]
+    if rest[0] in ":\t\xa0":
+        return True
+    return rest.startswith(" (") or rest.startswith(" -") or rest.startswith("\t")
+
+
 def labelled_lines(text: str, labels: dict, multiline: list[str] | None = None) -> dict:
     """Extract `Label: value` pairs from page text.
 
@@ -87,18 +133,25 @@ def labelled_lines(text: str, labels: dict, multiline: list[str] | None = None) 
         value = None
         value_index = None
         for index, line in enumerate(cleaned):
-            low = line.lower()
-            if low == needle or low == needle + ":" or low.startswith(needle + ":"):
-                inline = line[len(needle):].lstrip(": \t")
-                if inline:
-                    value = inline
-                    value_index = index
-                else:
-                    for offset in range(1, 5):
-                        if index + offset < len(cleaned):
-                            value = cleaned[index + offset]
-                            value_index = index + offset
-                            break
+            if not _label_matches(line, needle):
+                continue
+            inline = _inline_after_label(line, len(needle))
+            if inline:
+                value = inline
+                value_index = index
+            else:
+                for offset in range(1, 5):
+                    if index + offset >= len(cleaned):
+                        break
+                    candidate = cleaned[index + offset]
+                    if _looks_like_label(candidate):
+                        # The field is genuinely blank on this page. Report it as
+                        # missing rather than borrowing the next label as a value.
+                        break
+                    value = candidate
+                    value_index = index + offset
+                    break
+            if value is not None:
                 break
         if value is None:
             continue
@@ -125,12 +178,24 @@ def extract_with_js(chrome: Chrome, spec: dict) -> dict:
     strategy = spec.get("strategy", "labeled_lines")
     if strategy == "css":
         result = {}
-        for field, selector in (spec.get("selectors") or {}).items():
+        for field, selection in (spec.get("selectors") or {}).items():
+            # A selector is a string, or {selector, attribute} when the value
+            # lives in an attribute (href/maxlength/data-*) rather than as text.
+            if isinstance(selection, dict):
+                selector = selection.get("selector", "")
+                attribute = selection.get("attribute")
+            else:
+                selector = selection
+                attribute = None
+            if attribute:
+                body = "return el.getAttribute(%s);" % json.dumps(attribute)
+            else:
+                body = ("return (el.value !== undefined && el.value !== '') "
+                        "? el.value : el.innerText.trim();")
             try:
                 result[field] = chrome.evaluate(
                     "(() => {const el = document.querySelector(%s); "
-                    "if (!el) return null; return (el.value !== undefined && el.value !== '') "
-                    "? el.value : el.innerText.trim();})()" % json.dumps(selector)
+                    "if (!el) return null; %s})()" % (json.dumps(selector), body)
                 )
             except CDPError:
                 result[field] = None
@@ -256,13 +321,15 @@ def run_adapter(chrome: Chrome, adapter: dict, context: dict, screenshot_path: s
             "started_utc": started,
             "finished_utc": utc_now(),
             "url": safe_url(chrome),
+            "page_text_excerpt": safe_text(chrome),
         }
 
     try:
         fields = extract_with_js(chrome, adapter.get("extract") or {})
     except CDPError as error:
         return {"status": "error", "error": f"extraction failed: {error}",
-                "started_utc": started, "finished_utc": utc_now(), "url": safe_url(chrome)}
+                "started_utc": started, "finished_utc": utc_now(), "url": safe_url(chrome),
+                "page_text_excerpt": safe_text(chrome)}
 
     if screenshot_path:
         try:
@@ -272,7 +339,7 @@ def run_adapter(chrome: Chrome, adapter: dict, context: dict, screenshot_path: s
 
     missing = [k for k, v in fields.items() if v in (None, "", [])]
     status = "ok" if not missing else ("partial" if len(missing) < len(fields) else "error")
-    return {
+    result = {
         "status": status,
         "fields": fields,
         "missing_fields": missing,
@@ -281,6 +348,11 @@ def run_adapter(chrome: Chrome, adapter: dict, context: dict, screenshot_path: s
         "url": safe_url(chrome),
         "screenshot": screenshot_path,
     }
+    if status != "ok":
+        # A short page excerpt is usually enough to tell a selector miss from a
+        # maintenance banner or a block page, without dumping HTML or PII.
+        result["page_text_excerpt"] = safe_text(chrome)
+    return result
 
 
 def safe_url(chrome: Chrome) -> str | None:
@@ -288,6 +360,13 @@ def safe_url(chrome: Chrome) -> str | None:
         return chrome.evaluate("location.href")
     except CDPError:
         return None
+
+
+def safe_text(chrome: Chrome, limit: int = 700) -> str:
+    try:
+        return (chrome.body_text() or "")[:limit]
+    except CDPError:
+        return ""
 
 
 def polite_sleep(rails: dict) -> None:

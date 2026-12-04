@@ -31,6 +31,7 @@ MOCK_PORTAL = """<!DOCTYPE html>
     <button id="go" type="button">Search</button>
   </form>
   <pre id="out"></pre>
+  <a id="details" href="/Business/SearchDetails?filingGuid=abc123">Details</a>
   <script>
     document.getElementById('go').addEventListener('click', function () {
       var pid = document.getElementById('pid').value;
@@ -73,6 +74,33 @@ class LabelExtractionTests(unittest.TestCase):
         self.assertEqual(found["owner_name"], "BIT NLG III INVESTORS LLC")
         self.assertEqual(found["land_system"], "TORRENS")
         self.assertEqual(found["total_tax"], "$18.27")
+
+    def test_parenthetical_label_with_inline_value(self):
+        """Hennepin prints '1st half tax (due 05/15/2026)\t$18.27'."""
+        text = "2026 taxes\n1st half tax (due 05/15/2026)\t$18.27\n2nd half tax (due 10/15/2026)\t$0.00\n"
+        found = runner.labelled_lines(text, {
+            "first_half_tax": "1st half tax",
+            "second_half_tax": "2nd half tax",
+        })
+        self.assertEqual(found["first_half_tax"], "$18.27")
+        self.assertEqual(found["second_half_tax"], "$0.00")
+
+    def test_blank_value_does_not_absorb_the_next_label(self):
+        """Hennepin prints 'Total special assessments:' with nothing after it."""
+        text = "Total special assessments:\nSolid waste fee:\n$0.00\nTotal Tax:\n$18.27\n"
+        found = runner.labelled_lines(text, {
+            "total_special_assessments": "Total special assessments",
+            "solid_waste_fee": "Solid waste fee",
+            "total_tax": "Total Tax",
+        })
+        self.assertNotIn("total_special_assessments", found)
+        self.assertEqual(found["solid_waste_fee"], "$0.00")
+        self.assertEqual(found["total_tax"], "$18.27")
+
+    def test_label_does_not_match_a_longer_word(self):
+        text = "Total Taxes:\n$99.00\n"
+        found = runner.labelled_lines(text, {"total_tax": "Total Tax"})
+        self.assertNotIn("total_tax", found)
 
     def test_multiline_label(self):
         found = runner.labelled_lines(
@@ -185,6 +213,38 @@ class RunnerEndToEndTests(unittest.TestCase):
         self.assertGreater(os.path.getsize(os.path.join(artifacts, pngs[0])), 1000)
         self.assertTrue(any(name.startswith("mock_tax-") and name.endswith(".json")
                             for name in os.listdir(artifacts)))
+
+    def test_css_attribute_extraction_returns_href(self):
+        """Regression: href attributes were silently dropped, so MNSOS details_href
+        returned the link text ('Details') instead of the URL."""
+        adapter = dict(self.adapter)
+        adapter["id"] = "mock_href"
+        adapter["extract"] = {
+            "strategy": "css",
+            "selectors": {
+                "details_href": {"selector": "#details", "attribute": "href"},
+                "link_text": "#details",
+            },
+        }
+        adapter_path = os.path.join(self.tmp, "mock_href.json")
+        with open(adapter_path, "w", encoding="utf-8") as handle:
+            json.dump(adapter, handle)
+        port = free_port()
+        result = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(ROOT, "packs", "mn", "rpa", "runner.py"),
+                "--adapter", adapter_path,
+                "--parcel", "12-34-56-78-0001",
+                "--order-dir", os.path.join(self.tmp, "orders", "href"),
+                "--headless", "--port", str(port), "--json",
+            ],
+            capture_output=True, text=True, timeout=180, check=False,
+        )
+        self.assertEqual(result.returncode, 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+        fields = json.loads(result.stdout)["results"][0]["fields"]
+        self.assertEqual(fields["details_href"], "/Business/SearchDetails?filingGuid=abc123")
+        self.assertEqual(fields["link_text"], "Details")
 
 
 if __name__ == "__main__":

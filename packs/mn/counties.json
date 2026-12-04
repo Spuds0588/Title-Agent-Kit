@@ -321,7 +321,7 @@
         "hennepin_tax_due.json"
       ],
       "data_as_of_hint": "Database updated daily Mon-Fri ~9:15pm CT (stated on page)",
-      "evidence_notes": "Verified end-to-end 2026-12-04 on PID 22-029-24-42-0128 (350 5TH ST N, Minneapolis): deep-link detail page, owner, taxpayer, 'Abstract or Torrens' = TORRENS, total tax and the separate taxes-due page all read correctly.",
+      "evidence_notes": "Proven through the shipped runner, not just a browser session: scripts/verify_live_adapters.py executed hennepin_tax and hennepin_tax_due via packs/mn/rpa/runner.py against PID 22-029-24-42-0128 and matched owner BIT NLG III INVESTORS LLC, Abstract or Torrens TORRENS, total tax 18.27, first-half tax 18.27, and the page's 'There are no prior year taxes due on this property.' (runs 2026-12-04T16:01Z and 16:03Z).",
       "lookup_hint": "Deep link: /pins/pidresult.jsp?pid=<13-digit PID without dashes>. Address search: /pins/?articleId=by_address using house number + street name only (e.g. 350 + 5th)."
     },
     {
@@ -937,5 +937,12 @@
       "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
       "needs_recording": true
     }
-  ]
+  ],
+  "verification": {
+    "command": "python3 scripts/verify_live_adapters.py",
+    "baselines": "packs/mn/rpa/live_checks.json",
+    "last_run_utc": "2026-12-04T16:03:56Z",
+    "last_result": "pass: hennepin_tax, hennepin_tax_due, mnsos_entities",
+    "note": "Only adapters listed in live_checks.json are contacted. recipe_unverified counties are never called by the verifier."
+  }
 }

@@ -1,0 +1,57 @@
+{
+  "purpose": "Known-good expectations for adapters that have been verified against live Minnesota portals. Used by scripts/verify_live_adapters.py and tests/test_live_adapters.py (opt-in). Only list an adapter here once a human has confirmed the values in a browser.",
+  "campaign": "2026-12-04",
+  "rules": [
+    "Landmarks only: public buildings and public companies. Never a client file.",
+    "One sequential lookup per adapter per run. No pagination, no exports.",
+    "Adapters listed in counties.json as recipe_unverified must NOT appear here and must not be called by the verifier."
+  ],
+  "checks": [
+    {
+      "id": "hennepin_tax",
+      "adapter": "hennepin_tax",
+      "county": "Hennepin",
+      "args": ["--county", "Hennepin", "--parcel", "22-029-24-42-0128"],
+      "landmark": "350 5TH ST N #001, Minneapolis MN (public building, zero PII)",
+      "why": "Proves the shipped labeled_lines extractor reads the live PINS detail page.",
+      "expect": [
+        { "field": "property_id", "match": "digits", "value": "2202924420128", "required": true },
+        { "field": "owner_name", "match": "contains", "value": "BIT NLG III INVESTORS LLC", "required": true },
+        { "field": "land_system", "match": "equals", "value": "TORRENS", "required": true },
+        { "field": "municipality", "match": "contains", "value": "MINNEAPOLIS", "required": true },
+        { "field": "total_tax", "match": "money", "value": "18.27", "required": true },
+        { "field": "total_special_assessments", "match": "absent", "required": true }
+      ]
+    },
+    {
+      "id": "hennepin_tax_due",
+      "adapter": "hennepin_tax_due",
+      "county": "Hennepin",
+      "args": ["--county", "Hennepin", "--parcel", "22-029-24-42-0128"],
+      "landmark": "350 5TH ST N #001, Minneapolis MN (public building, zero PII)",
+      "why": "Proves the delinquency page is reachable, that rows with a parenthetical label ('1st half tax (due 05/15/2026)') are read, and that the page's own prior-year sentence is captured.",
+      "expect": [
+        { "field": "owner_name", "match": "contains", "value": "BIT NLG III INVESTORS LLC", "required": true },
+        { "field": "first_half_tax", "match": "money", "value": "18.27", "required": true },
+        { "field": "total_due_row", "match": "money_any", "required": true },
+        { "field": "prior_year_statement", "match": "contains", "value": "no prior year taxes due", "required": true }
+      ]
+    },
+    {
+      "id": "mnsos_entities",
+      "adapter": "mnsos_entities",
+      "county": null,
+      "args": ["--entity", "Target Corporation"],
+      "landmark": "Target Corporation (public company)",
+      "requires_headed": true,
+      "why": "Proves the shipped css extractor reads the live Business Filings results table, including an href attribute.",
+      "stuck_notes": "Headless Chromium gets ERR_CONNECTION_RESET from mblsportal.sos.mn.gov (observed 2026-12-04T16:06Z); the verifier reports that as Stuck. Run headed.",
+      "expect": [
+        { "field": "entity_name", "match": "equals", "value": "Target Corporation", "required": true },
+        { "field": "entity_status", "match": "equals", "value": "Active", "required": true },
+        { "field": "entity_type", "match": "contains", "value": "Business Corporation", "required": true },
+        { "field": "details_href", "match": "contains", "value": "/Business/SearchDetails", "required": true }
+      ]
+    }
+  ]
+}

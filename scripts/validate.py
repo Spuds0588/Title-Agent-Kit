@@ -236,6 +236,21 @@ def check_adapters(root: str, problems: Problems) -> list[dict]:
         extract = data.get("extract")
         if not isinstance(extract, dict) or extract.get("strategy") not in EXTRACT_STRATEGIES:
             problems.add(f"{where}: extract.strategy must be one of {sorted(EXTRACT_STRATEGIES)}")
+        elif extract.get("strategy") == "css":
+            for field, selection in (extract.get("selectors") or {}).items():
+                if isinstance(selection, dict):
+                    if not selection.get("selector"):
+                        problems.add(f"{where}: selectors.{field} needs a 'selector'")
+                elif not isinstance(selection, str) or not selection.strip():
+                    problems.add(f"{where}: selectors.{field} must be a selector string or a {{selector, attribute}} object")
+        elif extract.get("strategy") == "regex":
+            for field, pattern in (extract.get("patterns") or {}).items():
+                try:
+                    re.compile(pattern)
+                except re.error as error:
+                    problems.add(f"{where}: patterns.{field} is not a valid regex ({error})")
+        elif extract.get("strategy") == "labeled_lines" and not (extract.get("labels") or {}):
+            problems.add(f"{where}: labeled_lines needs a non-empty labels map")
         if "verified_utc" not in data:
             problems.add(f"{where}: missing verified_utc (use null when unverified)")
     return adapters

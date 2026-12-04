@@ -277,10 +277,13 @@
             break;
           }
           for (let offset = 1; offset <= 4; offset += 1) {
-            if (lines[i + offset]) {
-              value = lines[i + offset];
-              break;
-            }
+            const candidate = lines[i + offset];
+            if (!candidate) break;
+            // A short line ending in ':' is the next label, not this field's
+            // value: the field is blank on this page.
+            if (/^[A-Za-z][A-Za-z &/()'.,-]{1,40}:$/.test(candidate)) break;
+            value = candidate;
+            break;
           }
           if (multiline.indexOf(field) >= 0 && value) {
             const collected = [value];
@@ -302,7 +305,9 @@
   function extractCss(spec) {
     const output = {};
     Object.keys(spec.selectors || {}).forEach((field) => {
-      const selector = spec.selectors[field];
+      const selection = spec.selectors[field];
+      const selector = typeof selection === "object" ? selection.selector : selection;
+      const attribute = typeof selection === "object" ? selection.attribute : null;
       let el = null;
       try {
         el = document.querySelector(selector);
@@ -313,11 +318,12 @@
         output[field] = null;
         return;
       }
-      const value =
-        el.value !== undefined && el.value !== ""
-          ? el.value
-          : el.getAttribute("href") || el.innerText.trim();
-      output[field] = value;
+      if (attribute) {
+        output[field] = el.getAttribute(attribute);
+        return;
+      }
+      output[field] =
+        el.value !== undefined && el.value !== "" ? el.value : el.innerText.trim();
     });
     return output;
   }

@@ -3,9 +3,11 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left, in priority order. Update both at the end of a session.
 
-**State as of 2026-12-04:** v1.0.0 built, tested (49 tests), 1 of 7 metro counties
-verified end-to-end, 5 of 7 metro + MCRO mapped but needing one recorded session
-each, 80 counties manual.
+**State as of 2026-12-04:** v1.0.0 built and tested (54 tests). Hennepin (parcel +
+delinquency) and MNSOS are **proven through the shipped runner** by
+`scripts/verify_live_adapters.py` (3/3 pass, `live_checks.json` baselines).
+6 of 7 metro counties + MCRO remain `recipe_unverified` (mapped, one recorded
+session needed each); 80 counties manual.
 
 ---
 
@@ -28,15 +30,31 @@ Each recording: 2 minutes, public landmark only, export JSON, merge into
 `packs/mn/rpa/adapters/<county>_tax.json`, set `verified_utc`, run
 `scripts/validate.py`, then one real lookup to confirm.
 
+## P0 — Live verification follow-ups
+
+- [x] **P0-0** Adapters executed through the real runner against live portals
+      (`hennepin_tax`, `hennepin_tax_due`, `mnsos_entities`) — see `HISTORY.md`
+      2026-12-04 (later). Three extraction bugs found and fixed.
+- [ ] **P0-0a Baseline currency.** `live_checks.json` asserts the Hennepin 2026
+      figures (`$18.27`). A new tax year or a payment moves them, and the run will
+      correctly report `data_drift`. Decide the policy: annotate the baseline with
+      the tax year, or compare only stable fields and report money separately.
+- [ ] **P0-0b The verifier is not in CI**, by design (no government traffic from
+      shared runners). Consider a `workflow_dispatch`-only job with a manual
+      trigger, or leave it local. Do not put it on a schedule.
+- [ ] **P0-0c** Add a live baseline for each adapters promoted from a recording,
+      in the same PR that promotes it.
+
 ## P0 — Correctness gaps found during the build
 
-- [ ] **P0-8 Delinquency for non-Hennepin counties.** Only Hennepin has a second
-      page (`taxesdue.jsp`) wired up. Ramsey/Scott/Anoka portals show prior-year
-      lines somewhere — capture that in their recordings and add a
+- [ ] **P0-8 Delinquency for non-Hennepin counties.** Hennepin delinquency is now
+      automated and proven (`hennepin_tax_due`). Ramsey/Scott/Anoka portals show
+      prior-year lines somewhere — capture that in their recordings and add a
       `*_tax_due.json` adapter or extend `extract.labels`.
-- [ ] **P0-9 Land system outside Hennepin.** `land_system` extraction is
-      Hennepin-only. Either find the Torrens marker on each portal or keep
-      returning `Unknown` and flagging it (current behaviour, honest but weak).
+- [ ] **P0-9 Land system outside Hennepin.** `land_system` is proven only for
+      Hennepin (`Abstract or Torrens: TORRENS`). Elsewhere keep returning
+      `Unknown` and flagging `LAND_SYSTEM_UNKNOWN` — honest, but weak. Find the
+      Torrens marker per portal when its recording lands.
 - [ ] **P0-10 Municipal assessment list.** `rails.municipal_assessment_cities` is
       a short hardcoded list. Minnesota has ~100 cities with separate assessment
       rolls; source a real list or narrow the claim in `PACK.md`.

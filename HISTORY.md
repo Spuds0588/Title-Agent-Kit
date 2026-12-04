@@ -5,6 +5,125 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
+## 2026-12-04 (later) — adapters proven through the shipped runner
+
+Until this run, only the *engine* had been tested (against a local mock page). The
+Hennepin and MNSOS adapters had been hand-checked in a browser, never executed by
+`packs/mn/rpa/runner.py`. That is now closed, and the run found two genuine bugs.
+
+### Command
+
+```bash
+python3 scripts/verify_live_adapters.py            # headed, all checks
+python3 scripts/verify_live_adapters.py --headless --json --report /tmp/live.json
+TAK_LIVE=1 python3 -m unittest tests.test_live_adapters -v   # same thing via unittest
+```
+
+Baselines live in `packs/mn/rpa/live_checks.json`; exit codes are `0` pass,
+`1` adapter produced wrong/missing values, `4` Stuck (blocked, down, or no
+browser). The verifier refuses to call any county listed as `recipe_unverified`.
+
+### Run 1 — 2026-12-04T16:01:41Z (headed Chrome 158, DISPLAY=:1)
+
+| check | result | detail |
+|---|---|---|
+| `hennepin_tax` | **PASS** | owner `BIT NLG III INVESTORS LLC`, `TORRENS`, `$18.27`, PID digits, `MINNEAPOLIS` |
+| `hennepin_tax_due` | **FAIL** | `first_half_tax` missing, `total_due` missing |
+| `mnsos_entities` | **DRIFT** | name/status/type correct, `details_href` returned `'Details'` instead of the URL |
+
+### Three real defects, all in shipped code
+
+1. **The runner never read attributes.** The `css` extraction strategy returned
+   `el.value || el.innerText` and nothing else, so `getAttribute('href')` was
+   unreachable. The MNSOS adapter asked for a link and silently got its text.
+   The extension's extractor had href logic; the Python runner did not — a
+   divergence that only a live run could expose.
+   *Fix:* selectors may now be `{selector, attribute}` objects (runner,
+   `validate.py`, and `extension/content.js` for parity). `details_href` now
+   returns `/Business/SearchDetails?filingGuid=897f2a7c-…`.
+2. **Label matching was too strict for the taxes-due page.** Hennepin prints
+   `1st half tax (due 05/15/2026)\t$18.27`; the matcher required `label` or
+   `label:`, so rows with a parenthetical never matched. Multi-column money rows
+   (`Total Due\t$1.46\t$0.06\t$1.52`) also made "first dollar amount" the wrong
+   answer for a total.
+   *Fix:* separator-aware prefix matching (`:`, tab, ` (`, ` -`) with inline-value
+   parsing that strips parentheticals and tabs, plus a unit test that `Total Tax`
+   must not match `Total Taxes`; and `hennepin_tax_due.json` moved to anchored
+   regex patterns with an explicit `total_due_row` (the whole row, because the
+   columns are Tax / Penalty / Totals).
+3. **A blank labelled value swallowed the next label.** In run 2's output,
+   `total_special_assessments` came back as `'Solid waste fee:'`. Hennepin prints
+   `Total special assessments:` with nothing after it when a parcel has none, and
+   the extractor took the following line as the value. In a pre-check report that
+   is worse than a miss: a tax field would carry a label as if it were a figure.
+   *Fix:* a short line ending in `:` is treated as the next label, so the field is
+   reported missing. Locked in by a unit test and by a new `absent` match mode in
+   the live verifier, so a future regression fails loudly instead of quietly
+   producing a plausible-looking value. The extension's extractor got the same
+   guard for parity.
+
+### Run 2 — 2026-12-04T16:03:56Z (same machine, after fixes)
+
+```
+hennepin_tax      PASS  owner BIT NLG III INVESTORS LLC · TORRENS · $18.27 · PID 2202924420128
+hennepin_tax_due  PASS  first_half_tax $18.27 · total_due_row 'Total Due\t$1.46\t$0.06\t$1.52'
+                        · prior_year_statement 'There are no prior year taxes due on this property.'
+                        · owner BIT NLG III INVESTORS LLC
+mnsos_entities    PASS  'Target Corporation' · Active · Business Corporation (Domestic)
+                        · href /Business/SearchDetails?filingGuid=897f2a7c-a5d4-e011-a886-001ec94ffe7f
+Summary: 3 passed, 0 drifted, 0 failed, 0 stuck (exit 0)
+```
+
+Artifacts: full-page screenshots and result JSON per adapter (copied with
+`--artifacts`, and always written into the order folder by the runner).
+
+### Run 3 — 2026-12-04T16:05:34Z (after the blank-value fix)
+
+```
+hennepin_tax      PASS  owner BIT NLG III INVESTORS LLC · TORRENS · $18.27
+                        · total_special_assessments absent (correct: none on this parcel)
+mnsos_entities    PASS  'Target Corporation' · Active · Business Corporation (Domestic) · details href
+hennepin_tax_due  PASS  first_half_tax $18.27 · prior_year_statement 'There are no prior year
+                        taxes due on this property.'
+Summary: 3 passed, 0 drifted, 0 failed, 0 stuck (exit 0)
+```
+
+Unit suite alongside it: 54 tests, green (1 skip: the live test unless `TAK_LIVE=1`).
+
+### Stuck, not a selector bug (headless)
+
+`--headless` on `mnsos_entities` returns exit `4` on this host:
+
+```
+STUCK mnsos_entities: portal refused the connection (ERR_CONNECTION_RESET), so no page
+was ever served — retry without --headless (this host resets headless connections)
+```
+
+The first version of this message said "selector never appeared", which sent the
+reader hunting through `mnsos_entities.json`. The page was Chrome's own error page
+(`chrome-error://chromewebdata/`), so no HTML existed to select against. The
+verifier now inspects the runner's page excerpt and names a refused connection
+separately from a missing selector, and the baseline records
+`"requires_headed": true`. Hennepin served headless fine; MNSOS does not.
+
+### What this changes in the claims
+
+- `hennepin_tax` and `mnsos_entities`: **verified through the shipped code path**,
+  not merely hand-checked. `Hennepin` stays `automated` in `counties.json`; the
+  evidence note now cites the runner run.
+- **Statewide:** `hennepin_tax_due` is newly proven end-to-end, so Hennepin
+  delinquency is an automated check rather than a planned one — including the
+  page's own "no prior year taxes due" sentence, which is what a report should
+  quote instead of inferring delinquency from a penalty figure.
+- **Unchanged:** Ramsey, Anoka, Scott, Washington, Dakota, Carver and MCRO remain
+  `recipe_unverified`. Per the mission rules the verifier makes **no network calls**
+  to them, and this run made none. They are still Stuck-pending-recording, not
+  "probably fine".
+- **Still open:** delinquency outside Hennepin, land-system detection outside
+  Hennepin (now see `TODO.md` P0-8/P0-9).
+
+---
+
 ## 2026-12-04 — v1.0.0 built, portal-mapped, tested
 
 ### Built

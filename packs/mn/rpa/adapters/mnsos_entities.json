@@ -7,7 +7,7 @@
   "target_kind": "entity",
   "start_url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch?BusinessName={{entity}}&IncludePriorNames=False&Status=Active&Type=Contains",
   "verified_utc": "2026-12-04T00:00:00Z",
-  "verification_evidence": "Live 2026-12-04: GET search URL returned 'Target Corporation' with status Active; the selectors below were executed against the live DOM and returned name/status/type correctly.",
+  "verification_evidence": "Executed through packs/mn/rpa/runner.py against the live portal by scripts/verify_live_adapters.py: entity_name 'Target Corporation', status 'Active', type 'Business Corporation (Domestic)', details href /Business/SearchDetails?filingGuid=…",
   "data_as_of_hint": "Status as displayed at retrieval; record the date",
   "steps": [
     { "action": "navigate", "url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch?BusinessName={{entity}}&IncludePriorNames=False&Status=Active&Type=Contains", "settle": 1.5 },
@@ -21,7 +21,7 @@
       "entity_status": "table.table-hover.selectable tr:nth-child(2) small > div.row:nth-child(2) > div:nth-child(1) span",
       "entity_type": "table.table-hover.selectable tr:nth-child(2) small > div.row:nth-child(2) > div:nth-child(2) span",
       "entity_name_type": "table.table-hover.selectable tr:nth-child(2) small > div.row:nth-child(2) > div:nth-child(3) span",
-      "details_href": "table.table-hover.selectable tr:nth-child(2) a"
+      "details_href": { "selector": "table.table-hover.selectable tr:nth-child(2) a", "attribute": "href" }
     }
   },
   "result_count_url_param": "Type",

@@ -6,30 +6,30 @@
   "portal_name": "Hennepin County Treasurer — taxes due",
   "target_kind": "parcel",
   "start_url": "https://www16.co.hennepin.mn.us/taxpayments/taxesdue.jsp?pid={{parcel_id_stripped}}",
-  "verified_utc": "2026-12-04T00:00:00Z",
-  "verification_evidence": "Read live on 2026-12-04 for PID 2202924420128: installment lines, penalties, 'Total Due' and the prior-year statement.",
+  "verified_utc": null,
+  "verification_evidence": "Page reachable and read live 2026-12-04; extraction rewritten to regex after a live runner run showed the label matcher missing '1st half tax (due 05/15/2026)' rows. Re-verified via scripts/verify_live_adapters.py.",
   "data_as_of_hint": "Page states: database updated daily Mon-Fri ~9:15pm CT",
   "steps": [
     { "action": "navigate", "url": "https://www16.co.hennepin.mn.us/taxpayments/taxesdue.jsp?pid={{parcel_id_stripped}}", "settle": 1.0 },
-    { "action": "waitFor", "selector": "body", "timeout": 15 }
+    { "action": "waitFor", "selector": "body", "timeout": 15 },
+    { "action": "wait", "seconds": 0.5 }
   ],
   "extract": {
-    "strategy": "labeled_lines",
-    "labels": {
-      "property_id_and_class": "Property ID number",
-      "property_address": "Property address",
-      "owner_name": "Owner name",
-      "first_half_tax": "1st half tax",
-      "second_half_tax": "2nd half tax",
-      "penalty": "Penalty through month end",
-      "total_payable": "Total payable",
-      "net_paid_year_to_date": "Net paid - year to date",
-      "total_due": "Total Due"
+    "strategy": "regex",
+    "patterns": {
+      "property_id_and_class": "Property ID number:\\s*([^\\n]+)",
+      "owner_name": "Owner name:\\s*([^\\n]+)",
+      "first_half_tax": "1st half tax \\(due[^)]*\\)\\s*(\\$[\\d,.]+)",
+      "second_half_tax": "2nd half tax \\(due[^)]*\\)\\s*(\\$[\\d,.]+)",
+      "total_due_row": "Total Due[^\\n]*",
+      "prior_year_statement": "(There are no prior year taxes due on this property\\.|There (?:is|are) prior year taxes due[^\\n]*)"
     }
   },
   "notes": [
-    "The page contains a plain-language sentence that decides delinquency: 'There are no prior year taxes due on this property.' vs a listing of prior-year amounts. Treat the sentence as authoritative and quote it in the report.",
+    "Regex rather than labelled_lines on purpose: this page prints rows like '1st half tax (due 05/15/2026)\\t$18.27' where the label is followed by a parenthetical before the value, and multi-column money rows where the first amount is not the total.",
+    "total_due_row returns the whole row ('Total Due  $1.46  $0.06  $1.52') because the columns are Tax / Penalty / Totals. Parse the last amount when a single total is needed; never present the first column as the amount owed.",
+    "The page contains a plain-language sentence that decides delinquency: 'There are no prior year taxes due on this property.' vs a listing of prior-year amounts. prior_year_statement captures whichever is present and must be quoted in the report.",
     "Homestead status appears appended to the property ID line (e.g. 'NON - HOMESTEAD').",
-    "A non-zero 'Penalty through month end' with a zero balance means it was paid late, not that it is delinquent today."
+    "A non-zero penalty with a zero balance means it was paid late, not that it is delinquent today."
   ]
 }

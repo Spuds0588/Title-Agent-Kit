@@ -110,10 +110,25 @@ Chrome DevTools Protocol directly — no Playwright download, no pip install.
 ## Develop
 
 ```bash
-python3 -m unittest discover -s tests -v      # full suite
+python3 -m unittest discover -s tests -v      # full suite (offline, ~2 s)
 python3 scripts/validate.py                   # config, counties, adapters in sync
 python3 packs/mn/rpa/runner.py --help         # CDP runner
 ```
+
+Verify the shipped adapters against the live portals, through the same runner the
+skills use:
+
+```bash
+python3 scripts/verify_live_adapters.py            # headed, all baselines
+python3 scripts/verify_live_adapters.py --only mnsos_entities --headless
+TAK_LIVE=1 python3 -m unittest tests.test_live_adapters -v
+```
+
+Baselines are landmark-only and live in `packs/mn/rpa/live_checks.json`. Exit `0`
+means every required value matched; `1` means an adapter produced wrong or
+missing values; `4` means Stuck (portal blocked, down, or no browser) and prints
+the reason. The verifier refuses to contact counties marked `recipe_unverified`,
+because they have no baseline and a "pass" would be meaningless.
 
 ## Contributing
 

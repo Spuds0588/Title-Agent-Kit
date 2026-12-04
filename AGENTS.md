@@ -75,6 +75,33 @@ confirmation from the user.
   a Stuck handoff asking the user to record the portal with the helper extension,
   and never report a portal result you did not actually read from the page.
 
+### 3.1 Adapter verification (required before any "automated" claim)
+
+An adapter is only `automated` when the shipped code produced the right values
+against the live portal. Browser-spotting a field by hand is not enough.
+
+```bash
+python3 scripts/verify_live_adapters.py                  # all baselines, headed
+python3 scripts/verify_live_adapters.py --only mnsos_entities
+python3 scripts/verify_live_adapters.py --headless --json --report /tmp/live.json
+```
+
+- Baselines: `packs/mn/rpa/live_checks.json` (landmarks only: public buildings and
+  public companies, never a client file).
+- Exit `0` pass, `1` adapter produced wrong/missing values, `4` Stuck.
+- **Never** add a `recipe_unverified` county to the baselines to "see if it
+  works". The verifier refuses to call them on purpose; they need a recorded
+  session first (`extension/RECORDING_CHECKLIST.md`).
+- If a value legitimately moves (a tax total changes), update the baseline in the
+  same commit that re-runs verification, and say so in `HISTORY.md`.
+- When you change `runner.py` extraction, run the live verifier before claiming
+  anything is fixed. Three extraction bugs in this project were invisible to the
+  unit suite and only appeared against live pages.
+- **MNSOS refuses headless Chromium** (`ERR_CONNECTION_RESET` from
+  mblsportal.sos.mn.gov, observed 2026-12-04). Run that check headed. The
+  verifier distinguishes a refused connection from a missing selector; do not
+  "fix" the adapter when the report says the connection was reset.
+
 ## 4. Order lifecycle & idempotency
 
 - **Intake boundary.** Extract only search inputs: `order_id`,
