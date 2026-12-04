@@ -229,6 +229,11 @@ Run `python3 app/scripts/scrub_and_report.py --payload <file> --dry-run`, show t
 **exact** scrubbed JSON in chat, and POST only after the user replies "yes,
 submit". No worker URL configured → offer the payload for manual paste instead.
 
+The relay's code ships in `worker/` (whitelist, 8 KB cap, second-pass scrub, rate
+limit) and a URL exists only when `diagnostics.issue_worker_url` is set; deploying
+it needs the owner's Cloudflare account and a GitHub token, so never treat the
+absence of a URL as a bug to work around.
+
 ## 9. Contributor & maintainer rules
 
 These apply **only** when developing this repository, never during a live order.

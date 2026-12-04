@@ -1,0 +1,11 @@
+{
+  "name": "tak-issue-worker",
+  "private": true,
+  "type": "module",
+  "description": "Second-gate relay for scrubbed portal-issue reports.",
+  "scripts": {
+    "test": "node --test issue-worker.test.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  }
+}

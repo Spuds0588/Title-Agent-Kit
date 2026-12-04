@@ -3,7 +3,7 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-04:** 211 tests green (~6 s, one opt-in live test skipped by
+**State as of 2026-12-04:** 219 tests green (~7 s, one opt-in live test skipped by
 default). Every baselined portal passes `scripts/verify_live_adapters.py` against
 the live site in one cold-profile run (4 checks: Hennepin parcel, Hennepin taxes
 due, MNSOS entity, Ramsey parcel). Ramsey moved `recorded -> automated` from a real
@@ -27,7 +27,24 @@ that run: `hennepin_tax` (covers both Hennepin adapters), `mnsos_entities`, and
 failing run demotes the site until a new pass refreshes the baseline.
 
 **Everything left in this file needs the product owner.** There is nothing else
-self-contained to build without a recording, an account, or a publish decision.
+self-contained to build without a recording, an account, a machine this repo does
+not have, or a publish decision. The table below is the complete list; nothing
+here is "maybe doable".
+
+| Open item | Class | What unblocks it (one human step) |
+| :--- | :--- | :--- |
+| P0-2 Anoka, P0-3 Scott, P0-4 Washington, P0-6 Dakota, P0-7 Carver | needs recording | `python3 scripts/capture_daemon.py --site <id>`, do the lookup, click Done, hand over `recordings/<site>-<utc>.json`. Without a capture the selectors are documentation guesses, so a "pass" would prove nothing. |
+| P0-5 MCRO | needs recording | same flow with `--site mcro_courts`; the case-detail header is only visible after a real search. |
+| P0-8 delinquency, P0-9 land system | needs those recordings | They read fields that only appear on the county detail pages. Hennepin already ships both (`hennepin_tax_due`, Torrens); Ramsey's page never states a land system, so Ramsey is documented as intentionally dropped rather than guessed. |
+| P2-1 outstate batch (10 counties) | needs recordings + portals | Each is a new portal entry: add the site, get a capture, ingest, baseline, promote. No capture → no adapter worth writing. |
+| P2-3 Beacon reuse, P2-4 GCS reuse | needs Scott/Anoka captures | A shared template can only be shaped by two real pages. With one side captured, the other side would be invented selectors. |
+| P1-1b issue-relay deploy | account + token | `cd worker && npx wrangler deploy`, then `wrangler secret put GITHUB_TOKEN` (fine-grained, Issues: write) and `GITHUB_REPO`, then set `diagnostics.issue_worker_url`. A local worker has no URL to POST to, and a committed token is a leak. |
+| P0-0b live verifier in CI | policy decision | Your call whether GitHub's shared runners may send traffic to county portals. The job is a five-line workflow once you say yes; it is not a coding question. |
+| P1-5 first real order walkthrough | human walkthrough | Needs a title processor and one real intake to time. The `<5 min setup` / `<2 min per order` claims stay unproven until then; no test can stand in. |
+| P2-2 domains for 80 manual counties | trusted source | You pick the source (county GIS list, state directory). Guessing a domain is exactly the kind of invented data this repo refuses. |
+| P1-6 Pages source | repo setting | Settings → Pages → Source → "GitHub Actions". Only a repo admin can change it; the site works either way today. |
+| P2-6 Windows path audit | needs a Windows machine | `update_kit.py` and the runner profile dir need a real Windows host; the code paths are already written to be portable, but "audited" would be a claim without the machine. |
+| Stray chat export (§3) | your decision | Say the word and I delete `chat-architectural-review-…-2026-12-04-0934.md` and gitignore `chat-*.md`. It never ships (`export-ignore`), so this is tidiness only. |
 
 ---
 
@@ -70,27 +87,53 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 ### Unlocked by those recordings (do not start before)
 
-- [ ] **P0-8 Delinquency per county.** Hennepin has `hennepin_tax_due`; the others
-      show prior-year lines somewhere in their detail pages.
-- [ ] **P0-9 Land system per county.** Only Hennepin prints "Abstract or Torrens".
+- [ ] **P0-8 Delinquency per county** — *owner-blocked: needs the P0-2…P0-7
+      recordings.* Hennepin has `hennepin_tax_due`; the others show prior-year lines
+      somewhere in their detail pages.
+- [ ] **P0-9 Land system per county** — *owner-blocked: needs the P0-2…P0-7
+      recordings.* Only Hennepin prints "Abstract or Torrens".
       Ramsey's Beacon tax page never states it (verified live 2026-12-04), so Ramsey's
       adapter documents `land_system` as intentionally dropped rather than guessing;
       a Ramsey Abstract/Torrens claim needs the recorded document or the county's own
       land-records lookup.
       Until then the runner returns `Unknown` + `LAND_SYSTEM_UNKNOWN`.
-- [ ] **P0-0c** Add a `live_checks.json` baseline in the same commit that promotes
-      an adapter, or the promotion is a claim without evidence.
-- [ ] **P2-1** Outstate batch: St. Louis, Stearns, Olmsted, Sherburne, Wright, Rice,
-      Blue Earth, Clay, Crow Wing, Otter Tail.
-- [ ] **P2-3** Beacon reuse (Ramsey + Scott share Schneider Geospatial).
-- [ ] **P2-4** GCS reuse (Anoka + Scott share the vendor family).
+- [x] **P0-0c A baseline is written in the same commit as the promotion.**
+      `promote_coverage.py` writes `verification.<site>` (host, landmark, labels,
+      timestamp, report SHA-256, per-adapter result) before flipping the status, and
+      regenerates the page in the same run; `validate.py` fails on an `automated`
+      site without a matching passing baseline. Proven by
+      `tests/test_promotion.py::test_validate_fails_on_an_automated_site_without_a_baseline`
+      and by the 2026-12-04 multi-portal run, where all three promoted sites carry the
+      same report hash.
+- [ ] **P2-1** *Owner-blocked: new portals need captures.* Outstate batch: St. Louis,
+      Stearns, Olmsted, Sherburne, Wright, Rice, Blue Earth, Clay, Crow Wing,
+      Otter Tail.
+- [ ] **P2-3** *Owner-blocked: needs the Scott capture.* Beacon reuse (Ramsey + Scott
+      share Schneider Geospatial); one side of the template is proven, the other
+      would be invented.
+- [ ] **P2-4** *Owner-blocked: needs the Anoka/Scott captures.* GCS reuse (Anoka +
+      Scott share the vendor family).
 
 ## 2. Needs your account or your decision
 
-- [ ] **P1-1 Cloudflare Worker relay** (`worker/`) for portal-issue reports:
-      field whitelist, 8 KB cap, IP rate limit, second-pass PII scrub, server-side
-      GitHub PAT. Needs your Cloudflare account + a PAT, then
-      `diagnostics.issue_worker_url`. Not started by design.
+- [x] **P1-1a Issue-relay code shipped.** `worker/issue-worker.js` + `worker/wrangler.toml`
+      + `worker/README.md`: field whitelist, 8 KB cap (declared, raw and sanitized),
+      two-pass PII scrub, 10/hour per-IP limit (KV-backed when bound, per-isolate
+      otherwise and documented as such), and the GitHub PAT read from a worker secret.
+      Verified locally with no account: 15 node contract tests in
+      `worker/issue-worker.test.mjs` (whitelist, both size caps, redaction,
+      residual-PII refusal, rate limit, misconfiguration, GitHub failure, token never
+      in the body), run from the Python suite by `tests/test_issue_worker.py`, which
+      also checks the worker's whitelist and 8 KB cap against `scrub_and_report.py`
+      at runtime.
+- [ ] **P1-1b Deploy the relay (owner-blocked).** Needs a Cloudflare account and a
+      fine-grained GitHub PAT with **Issues: write** on this repo:
+      `cd worker && npx wrangler deploy`, then
+      `npx wrangler secret put GITHUB_TOKEN` and `... GITHUB_REPO`, then set
+      `diagnostics.issue_worker_url` in `config/workspace.local.json`.
+      Nothing local can stand in for this: a worker with no deployed URL changes
+      nothing, and committing a token would be a credential leak. Until then the
+      shipped fallback is correct — show the scrubbed JSON, human pastes it.
 - [ ] **P0-0b Live verifier in CI**: `workflow_dispatch`-only job, or keep it
       local. This decides whether shared runners send traffic to county portals,
       which is a policy call, not a coding one.
@@ -107,7 +150,7 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 - [ ] **P2-6** Windows path audit for `update_kit.py` and the runner profile dir —
       needs a Windows machine.
 
-## 3. Closed 2026-12-05 (do not redo)
+## 3. Closed 2026-12-04 (do not redo)
 
 - [x] **P1-9 Guided recordings.** `extension/walkthroughs.json` is generated from the
       coverage data, the recorder ships a guide side panel with the per-site steps and

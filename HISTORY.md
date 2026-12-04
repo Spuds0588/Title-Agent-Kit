@@ -5,6 +5,57 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
+## 2026-12-04 (latest) — the issue relay exists, and the todo says who is blocking what
+
+The todo board still listed P1-1 as "not started by design" and carried a stale
+item that the machinery had already satisfied. Both were resolved: one with code
+plus tests, one with evidence.
+
+### P1-1a: the portal-issue relay (`worker/`)
+
+`scripts/scrub_and_report.py` already scrubs locally and can POST, but there was no
+second gate. The worker is small, dependency-free and tested without an account:
+
+- **Whitelist** — the seven documented fields, everything else dropped before it can
+  be logged (not echoed back, not truncated: dropped).
+- **8 KB cap** — checked on the declared length, the raw body, and the sanitized
+  JSON.
+- **Two-pass PII scrub** — pass one redacts SSN/email/phone/account/address/parcel
+  id/DOB/blob; pass two refuses to send a payload that still matches any of those
+  shapes, so a bug in pass one fails closed instead of leaking.
+- **Rate limit** — 10/hour per client. KV when `RATE_KV` is bound, in-memory
+  per isolate otherwise, and the README says exactly that instead of claiming a
+  guarantee it does not have.
+- **Token handling** — the GitHub PAT is a worker secret read from `env`; the tests
+  assert it appears in the Authorization header and never in the issue body.
+
+Verified with `node --test` (15 tests: health, CORS, method guard, whitelist,
+redaction, both caps, invalid JSON, array body, required-field defaults, the
+rate-limit boundary, 503 when unconfigured, 502 when GitHub refuses, and that the
+issue text never claims a title search). `tests/test_issue_worker.py` runs that
+suite from the Python suite and compares the worker's whitelist and cap against
+`scrub_and_report.py` **at runtime**, so the two cannot drift.
+
+Deployment stays with the owner (`cd worker && npx wrangler deploy` + two secrets +
+`diagnostics.issue_worker_url`); the README says why local work cannot substitute.
+
+### P0-0c closed as already true
+
+A baseline is written by `promote_coverage.py` in the same commit that flips the
+status, and `validate.py` refuses an `automated` site without a matching passing
+baseline. The 2026-12-04 multi-portal run left all three promoted sites carrying the
+same report hash, which is the evidence the item asked for.
+
+### The todo is now decidable
+
+Every unchecked item carries either a shipped date or an **owner-blocked** label
+with the one human step that unblocks it and why nothing local can stand in:
+recordings (P0-2…P0-9, P2-1, P2-3, P2-4), the worker deploy (P1-1b), the CI-live
+policy call (P0-0b), the walkthrough (P1-5), the domain source (P2-2), the Pages
+source setting (P1-6), a Windows host (P2-6) and the stray-export deletion.
+
+---
+
 ## 2026-12-04 (later) — every baselined portal re-verified after the shared-code change
 
 The previous turn changed code under every adapter (a new `labeled_table`

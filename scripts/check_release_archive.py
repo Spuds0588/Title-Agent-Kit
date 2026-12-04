@@ -42,6 +42,7 @@ INTENDED_TOP_LEVEL = (
     "skills",
     "templates",
     "vendor",
+    "worker",
 )
 
 # The files the install prompt and the onboarding skill open by name, plus what the
@@ -66,6 +67,8 @@ REQUIRED_FILES = (
     "recorder/recorder.js",
     "skills/onboard-shop/SKILL.md",
     "templates/defect_builder.html",  # an unanchored export-ignore once dropped this
+    "worker/issue-worker.js",  # portal-issue relay: code ships, deployment is owner-only
+    "worker/README.md",
 )
 
 # Never ship working data, local workspace config, VCS metadata or the site.

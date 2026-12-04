@@ -138,6 +138,8 @@ scripts/    state_manager.py, update_kit.py, scrub_and_report.py, validate.py,
             build_coverage.py, ingest_recording.py, promote_coverage.py
 templates/  defect_builder.html, four outreach drafts
 vendor/     maillayer.js (vendored composer, no CDN)
+worker/     portal-issue relay (Cloudflare Worker): code + 15 contract tests; deploying
+            it is an owner step (account + GitHub PAT), documented in worker/README.md
 extension/  MV3 Chrome/Edge recorder + recipe runner
 tests/      stdlib unittest suite, no third-party deps (repository only; the release
             zip ships the kit without the suite)

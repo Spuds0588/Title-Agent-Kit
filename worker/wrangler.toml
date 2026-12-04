@@ -1,0 +1,15 @@
+name = "title-agent-kit-issue-worker"
+main = "issue-worker.js"
+compatibility_date = "2026-12-01"
+
+# No secrets here on purpose. Set these on the deployed worker:
+#   npx wrangler secret put GITHUB_TOKEN     # fine-grained PAT, Issues: write
+#   npx wrangler secret put GITHUB_REPO      # owner/repo, or use [vars] below
+#   npx wrangler secret put ALLOWED_ORIGIN   # optional; defaults to *
+#
+# A KV namespace is optional. Without it the rate limit is per isolate (a speed
+# bump, not a guarantee); bind it to make the limit hold across isolates:
+#
+# [[kv_namespaces]]
+# binding = "RATE_KV"
+# id = "<namespace id>"
