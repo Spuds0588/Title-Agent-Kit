@@ -1,5 +1,7 @@
 # Skill: onboard-shop
 
+> `AUTOMATED PRE-CHECK ONLY — NOT A TITLE SEARCH, COMMITMENT, OR LEGAL OPINION. VERIFY ALL PUBLIC RECORDS DIRECTLY BEFORE CLOSING OR INSURING.`
+
 Sets up a shop in under five minutes, with no git and no terminal work from the
 human. Runs on first session, or whenever `config/workspace.local.json` is
 missing or its `config_version` is behind `config/workspace.schema.json`.

@@ -1,5 +1,7 @@
 # `<STATE>` Pack Template (`packs/<state>/`)
 
+> `AUTOMATED PRE-CHECK ONLY — NOT A TITLE SEARCH, COMMITMENT, OR LEGAL OPINION. VERIFY ALL PUBLIC RECORDS DIRECTLY BEFORE CLOSING OR INSURING.`
+
 Copy this folder to `packs/<state>/` to start a new state. Keep it small — a new
 state should ship as *manual lookup cards plus playbooks* first, automation
 second, so nobody mistakes a scaffold for coverage.
