@@ -45,8 +45,11 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 - [ ] **P0-11 Recorder smoke test.** Your first recording should show a non-empty
       `page_fields` array in the exported JSON. The capture function is covered by
-      `tests/test_capture_page_fields.py` (real headless Chrome), but the
-      popup→background wiring has only been reviewed, never clicked.
+      `tests/test_capture_page_fields.py` (real headless Chrome), and the guide
+      panel's DOM, its generated data and its runtime channel were verified over CDP
+      in a launched browser on 2026-12-05. What is still unproven is a human click on
+      Start/Stop during a real portal lookup — that is your next recording.
+      `python3 scripts/open_guide.py --site ramsey_tax` opens the browser and the panel.
 
 ### Unlocked by those recordings (do not start before)
 
@@ -84,6 +87,11 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
       needs a Windows machine.
 
 ## 3. Closed 2026-12-05 (do not redo)
+
+- [x] **P1-9 Guided recordings.** `extension/walkthroughs.json` is generated from the
+      coverage data, the recorder ships a guide side panel with the per-site steps and
+      landmark, and `scripts/open_guide.py` launches headed Chrome with the extension
+      loaded (CDP fallback for branded Chrome 137+) and a portal already open.
 
 - [x] **P1-2b Kit archive ships only kit files.** `.gitattributes` marks repository
       machinery, the test suite, the Pages-only files and `chat-*.md` as

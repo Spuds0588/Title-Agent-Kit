@@ -70,6 +70,48 @@ def pick_site(sites: list[dict], wanted: str | None) -> dict:
     return sites[0]
 
 
+def load_extension_via_cdp(port: int, path: str, timeout: float = 15.0) -> str | None:
+    """Load the unpacked extension over CDP.
+
+    Branded Chrome 137+ refuses `--load-extension`; `Extensions.loadUnpacked` is the
+    supported replacement, and it needs `--enable-unsafe-extension-debugging` on the
+    browser. Returns the extension id on success, None when the browser refused.
+    """
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "packs", "mn", "rpa"))
+        from cdp import WebSocket  # noqa: PLC0415 - kit-local helper, loaded lazily
+    except Exception as error:  # noqa: BLE001
+        print(f"extension load: CDP helper unavailable ({error})", file=sys.stderr)
+        return None
+
+    try:
+        version = json.loads(
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=5).read()
+        )
+        parsed = urllib.parse.urlparse(version["webSocketDebuggerUrl"])
+        ws = WebSocket(parsed.hostname, parsed.port, parsed.path, timeout=timeout)
+        ws.send(json.dumps({
+            "id": 1,
+            "method": "Extensions.loadUnpacked",
+            "params": {"path": path},
+        }))
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            message = json.loads(ws.recv())
+            if message.get("id") != 1:
+                continue
+            ws.close()
+            error = (message.get("error") or {}).get("message")
+            if error:
+                print(f"extension load: browser refused ({error})", file=sys.stderr)
+                return None
+            return (message.get("result") or {}).get("id")
+        ws.close()
+    except Exception as error:  # noqa: BLE001
+        print(f"extension load: CDP call failed ({error})", file=sys.stderr)
+    return None
+
+
 def extension_loaded(port: int, ext_id: str, timeout: float = 20.0) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -120,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
         f"--load-extension={EXTENSION}",
         # Branded Chrome 137+ ignores --load-extension unless this switch is disabled.
         "--disable-features=DisableLoadExtensionCommandLineSwitch",
+        # Required for Extensions.loadUnpacked, the path that still works on
+        # branded Chrome builds that ignore --load-extension.
+        "--enable-unsafe-extension-debugging",
         f"--remote-debugging-port={args.port}",
         "--no-first-run",
         "--no-default-browser-check",
@@ -141,6 +186,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"pid:       {process.pid}")
 
     if not extension_loaded(args.port, ext_id):
+        # Branded Chrome 137+ refuses --load-extension; ask the browser over CDP.
+        loaded = load_extension_via_cdp(args.port, EXTENSION)
+        if loaded:
+            print(f"extension: loaded over CDP ({loaded})")
+            if loaded != ext_id:
+                ext_id = loaded
+                guide_url = f"chrome-extension://{ext_id}/guide.html"
+    if not extension_loaded(args.port, ext_id, timeout=10.0):
         print(
             "\nWARNING: the browser started but the recorder extension did not load.\n"
             "Load it once by hand, then reopen the guide:\n"
