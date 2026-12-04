@@ -21,7 +21,7 @@
       "recorder_entry": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
       "landmark": "Parcel 22-029-24-42-0128 (350 5th St N, Minneapolis \u2014 county building)",
       "verified_utc": "2026-12-04T16:08:42Z",
-      "summary": "Works out of the box; verified against the live portal, including the separate taxes-due page.",
+      "summary": "Works out of the box; verified against the live portal.",
       "notes": "Deep link by PID. The detail page prints 'Abstract or Torrens'; the Treasurer page prints the installment rows and the 'no prior year taxes due' sentence.",
       "guide_steps": []
     },
