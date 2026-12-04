@@ -34,6 +34,7 @@ SITE = {
     "id": "anoka_tax",
     "label": "Anoka County (GCS Public Access)",
     "county": "Anoka",
+    "kind": "county_tax",
     "status": "recorded",
     "adapters": ["anoka_tax.json"],
     "recorder_entry": "https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined",
@@ -108,6 +109,19 @@ class PlanTests(unittest.TestCase):
             doc = pipeline.plan(tmp)
         self.assertEqual(doc["jobs"], [])
         self.assertIn("!= portal", doc["skipped"][0]["why"])
+
+
+class LandingPageTests(unittest.TestCase):
+    def test_a_deed_grid_is_not_a_tax_landing_page(self):
+        trace = dict(ANOKA_TRACE, page_fields=[
+            {"label": "Document Number", "value": "A1209269"},
+            {"label": "A1209273", "value": "275500460 BLUFF VIEW GTE PLT"}])
+        self.assertIn("no parcel/tax labels", pipeline.landing_page_problem(trace, SITE))
+        self.assertEqual(pipeline.landing_page_problem(ANOKA_TRACE, SITE), "")
+
+    def test_the_rule_only_applies_to_tax_sites(self):
+        trace = dict(ANOKA_TRACE, page_fields=[{"label": "Case Number", "value": "27-CV"}])
+        self.assertEqual(pipeline.landing_page_problem(trace, dict(SITE, kind="entity")), "")
 
 
 class BaselineTests(unittest.TestCase):

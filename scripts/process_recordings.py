@@ -59,6 +59,8 @@ PROMOTE = os.path.join("scripts", "promote_coverage.py")
 BUILD = os.path.join("scripts", "build_coverage.py")
 
 REQUIRED_LABELS = {"parcel_id", "property_address", "owner_name", "tax_year"}
+# Same rule ingest enforces: a tax adapter needs a page with something tax-like on it.
+TAX_LABEL_HINT = re.compile(r"tax|value|market|valuation|parcel|\bpid\b|owner|address|assess", re.I)
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_EMPTY, EXIT_STUCK = 0, 1, 2, 3, 4
 
 
@@ -155,6 +157,23 @@ def address_from_trace(trace: dict) -> str:
     return full or f"{number} {street}".strip()
 
 
+def landing_page_problem(trace: dict, site: dict) -> str:
+    """Why this trace cannot seed this site's adapter, or "".
+
+    A Scott capture that clicked into Recorded Documents stops on deed rows; it is a
+    usable trace in general, just not for a tax site.
+    """
+    if "tax" not in str(site.get("kind") or "").lower():
+        return ""
+    labels = [str((pair or {}).get("label") or "").strip()
+              for pair in trace.get("page_fields") or []]
+    labels = [label for label in labels if label]
+    if not labels or any(TAX_LABEL_HINT.search(label) for label in labels):
+        return ""
+    return ("landing page has no parcel/tax labels (" + ", ".join(labels[:3]) +
+            ") — re-record from the parcel page")
+
+
 def parcel_from_trace(trace: dict) -> str:
     for pair in trace.get("page_fields") or []:
         label = str((pair or {}).get("label") or "").lower()
@@ -246,6 +265,10 @@ def plan(root: str, only: list[str] | None = None, force: bool = False) -> dict:
             continue
         if site.get("status") == "automated" and not force:
             skipped.append({**entry, "why": f"already automated (verified {site.get('verified_utc')})"})
+            continue
+        problem = landing_page_problem(entry["trace"], site)
+        if problem:
+            skipped.append({**entry, "why": problem})
             continue
         adapter = (site.get("adapters") or [site_id])[0]
         adapter_id = adapter[:-5] if adapter.endswith(".json") else adapter

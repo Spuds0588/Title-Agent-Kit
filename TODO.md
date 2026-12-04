@@ -9,7 +9,10 @@ the portal page, recording starts on launch, and Done saves, closes Chrome and e
 `scripts/process_recordings.py` finishes a recording end to end (ingest → baseline →
 verify → promote → coverage) and Anoka is now `automated` through it. Scott,
 Washington, Dakota, Carver and MCRO are still `needs_recording` — the only manual
-step left is saving their recordings. Every baselined portal passes `scripts/verify_live_adapters.py` against
+step left is saving their recordings. Scott's first trace
+(`recordings/scott_tax-20261204T190339Z.json`) stopped on the Recorded Documents
+grid, so ingest refuses it as a tax capture; Scott needs one more pass that ends on
+the parcel's Value/Tax tab. Every baselined portal passes `scripts/verify_live_adapters.py` against
 the live site in one cold-profile run (4 checks: Hennepin parcel, Hennepin taxes
 due, MNSOS entity, Ramsey parcel). Ramsey moved `recorded -> automated` from a real
 live run and reads six fields out of Beacon's tables. The recorder app and the

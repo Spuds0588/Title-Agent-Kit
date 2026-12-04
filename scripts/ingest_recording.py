@@ -144,6 +144,31 @@ def hashes(data) -> str:
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()
 
 
+TAX_LABEL_HINT = re.compile(r"tax|value|market|valuation|parcel|\bpid\b|owner|address|assess", re.I)
+
+
+def check_landing_page(trace: dict, site: dict) -> None:
+    """Refuse a tax-site trace that stopped on a grid with nothing tax-like on it.
+
+    Scott's portal has a Recorded Documents tab. A capture that clicks into it ends
+    on deed rows (`Document Number`, `A1209269`) — real data, but not the valuation
+    and tax page a tax adapter has to read. Ingesting that would write an adapter
+    that quietly reports deed rows as tax fields, so it is refused here instead.
+    """
+    if "tax" not in str(site.get("kind") or "").lower():
+        return
+    labels = [str((pair or {}).get("label") or "").strip()
+              for pair in trace.get("page_fields") or []]
+    labels = [label for label in labels if label]
+    if not labels or any(TAX_LABEL_HINT.search(label) for label in labels):
+        return
+    preview = ", ".join(repr(label[:32]) for label in labels[:5])
+    raise TraceError(
+        "this trace stopped on a page with no parcel/tax labels (" + preview + "). "
+        "For a tax lookup, press Done on the parcel page with the value/tax section on "
+        "screen; a documents list or search grid cannot seed a tax adapter.")
+
+
 def ingest(trace_path: str, root: str = ROOT, dry_run: bool = False,
            allow_synthetic: bool = False, write_adapter: bool = True,
            force: bool = False) -> dict:
@@ -159,6 +184,7 @@ def ingest(trace_path: str, root: str = ROOT, dry_run: bool = False,
             "Re-ingesting would revoke that claim, so it is refused; pass --force if the "
             "portal really changed and the county must be re-recorded.")
     validate_trace(trace, site)
+    check_landing_page(trace, site)
 
     adapter_id = (site.get("adapters") or [""])[0]
     if adapter_id.endswith(".json"):

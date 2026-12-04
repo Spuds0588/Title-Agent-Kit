@@ -269,6 +269,19 @@ class IngestTest(unittest.TestCase):
         self.assertEqual(registry["verification"]["recorded_sites"]["ramsey_tax"]["trace"], "trace.json")
         self.assertEqual(self.site("ramsey_tax")["status"], "recorded")
 
+    def test_a_documents_grid_cannot_seed_a_tax_adapter(self):
+        """A capture that clicked into the deed list is refused, not promoted later."""
+        def as_documents(trace):
+            trace["page_fields"] = [
+                {"label": "Document Number", "value": "A1209269"},
+                {"label": "A1209273", "value": "275500460 BLUFF VIEW GTE PLT 07/30/2025"},
+            ]
+        path = self.write_trace(as_documents)
+        result = self.ingest(path, "--allow-synthetic")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("no parcel/tax labels", result.stdout + result.stderr)
+        self.assertEqual(self.site()["status"], "needs_recording")
+
     def test_ingest_is_idempotent(self):
         self.assertEqual(self.ingest(self.trace, "--allow-synthetic").returncode, 0)
         first = digest(self.coverage_path())

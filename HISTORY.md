@@ -29,6 +29,15 @@ host that does not match the portal are refused, superseded traces are named, an
 failed verify deletes the baseline it just wrote so nothing unearned survives.
 `--dry-run`, `--only`, `--headless` and `--timeout` are there for the same reason.
 
+**Landing-page guard (found on Scott's first capture).** Scott's portal has a
+Recorded Documents tab; a capture that clicks into it stops on deed rows
+(`Document Number`, `A1209269`) and saves those as the result fields. That is real
+data, but it is not a valuation/tax page, so `ingest_recording.py` now refuses a
+tax-site trace whose labels contain nothing tax-like (`tax|value|market|valuation|
+parcel|pid|owner|address|assess`) and `process_recordings.py` skips it with that
+reason instead of failing on a missing search argument. The owner's Scott trace was
+left in `recordings/` untouched and Scott stays `needs_recording`.
+
 ### Two adapter bugs the live run exposed
 
 - **Placeholders.** Anoka's `#inpNumber` was recorded with `2100` and finished as
