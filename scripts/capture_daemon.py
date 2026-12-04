@@ -520,6 +520,40 @@ class Session:
             self._drop_page()
         return self.status()
 
+    def finish_request(self) -> dict | None:
+        """Read a Done that the panel wrote on the page, without the page reaching us.
+
+        The panel's own fetch is refused by the browser often enough to matter: a
+        local-network permission prompt, a site's connect-src policy, or the mixed
+        content rule on an https portal. MCRO saved nothing that way, and the owner
+        saw a dead Done button. The page can always set a flag and the daemon can
+        always read it over the debug port, so Done no longer depends on the fetch.
+        """
+        page = self._page
+        if page is None:
+            return None
+        try:
+            report = page.evaluate("(window.__TAK_FINISH || null)")
+        except Exception:  # noqa: BLE001 - a page mid-navigation is normal
+            return None
+        if not isinstance(report, dict):
+            return None
+        try:
+            page.evaluate("window.__TAK_FINISH = null")
+        except Exception:  # noqa: BLE001
+            pass
+        return report
+
+    def note(self, text: str) -> None:
+        """Show a line in the panel when the panel cannot hear our HTTP answer."""
+        page = self._page
+        if page is None:
+            return
+        try:
+            page.evaluate("window.__TAK_NOTE = " + json.dumps(text))
+        except Exception:  # noqa: BLE001
+            pass
+
     def done(self, report: dict | None = None) -> dict:
         """Save the recording from the tab whose Done button was pressed.
 
@@ -530,8 +564,15 @@ class Session:
         row. The panel's own page is the one that counts.
         """
         report = report or {}
+        if not self.recording and self.saved_path:
+            # The panel's fetch and the page flag can both arrive; save once.
+            return {**self.status(), "already": True}
         self.poll()
         page = self.page()
+        try:
+            page.evaluate("window.__TAK_FINISH = null")
+        except Exception:  # noqa: BLE001 - mid-navigation pages are normal
+            pass
         reported = report.get("fields")
         try:
             if isinstance(reported, list) and reported:
@@ -708,6 +749,57 @@ def start_advance(delay: float = 1.2) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
+def finish_recording(report: dict | None = None, source: str = "/done") -> dict:
+    """One save path for both ways a Done arrives: the panel's fetch and the page flag."""
+    with SESSION_LOCK:
+        session = SESSION
+    if session is None:
+        return {"error": "not started"}
+    with SESSION_LOCK:
+        state = session.done(report)
+    Handler._log(source, state)
+    note = getattr(session, "note", None)
+    if state.get("error"):
+        # The panel may never see this answer: the page's own request can be blocked.
+        if callable(note):
+            note(state["error"])
+        return state
+    if callable(note):
+        note("")
+    if state.get("already"):
+        return state
+    if state.get("next"):
+        # Saved for this county; open the next portal in the same window.
+        start_advance()
+    else:
+        # Last one: close the window and quit.
+        stop_app()
+    return state
+
+
+def watch_page(interval: float = 1.5) -> None:
+    """Drain the page and take a Done the panel's fetch could not deliver.
+
+    Nothing on the page drives this: the daemon polls the tab it is recording, so a
+    portal that refuses the panel's requests still records and still saves.
+    """
+    while APP_ALIVE.wait(interval):
+        with SESSION_LOCK:
+            session = SESSION
+        if session is None or not session.recording:
+            continue
+        report = session.finish_request()
+        if report is not None:
+            finish_recording(report, source="/done (page)")
+            continue
+        try:
+            with SESSION_LOCK:
+                if SESSION is session:
+                    session.poll()
+        except Exception as error:  # noqa: BLE001 - keep watching
+            print(f"poll: {error}", file=sys.stderr, flush=True)
+
+
 def watch_browser(interval: float = 3.0) -> None:
     """Quit when the recording window is gone; never bring it back.
 
@@ -842,18 +934,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not SESSION:
                     self._json({"error": "not started"}, 409)
                     return
-                with SESSION_LOCK:
-                    state = SESSION.done(body)
-                self._log(path, state)
-                self._json(state)
-                if state.get("error"):
-                    return
-                if state.get("next"):
-                    # Saved for this county; open the next portal in the same window.
-                    start_advance()
-                else:
-                    # Batch finished: the panel said so, now close the window and quit.
-                    stop_app()
+                state = finish_recording(body)
+                self._json(state, 200 if not state.get("error") else 409)
                 return
             if path == "/cancel":
                 if not SESSION:
@@ -891,6 +973,7 @@ def serve(port: int, sites: list[dict], open_browser: bool = False,
     SERVER = server
     APP_ALIVE.set()
     threading.Thread(target=watch_browser, daemon=True).start()
+    threading.Thread(target=watch_page, daemon=True).start()
     url = f"http://127.0.0.1:{port}/"
     print(f"recorder app: {url}", flush=True)
     queue = list(start_sites or [])

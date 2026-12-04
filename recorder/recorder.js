@@ -402,6 +402,13 @@
           fieldsEl.textContent = "?";
         }
       }, 350);
+      // A refusal has to reach the panel even when the panel's request never got
+      // through: the recorder leaves the reason on the page instead. Re-enable Done
+      // with it, or a refused recording has no way to try again.
+      if (window.__TAK_NOTE) {
+        doneEl.disabled = false;
+        message(window.__TAK_NOTE, "warn");
+      }
     }
 
     refresh();
@@ -409,6 +416,7 @@
 
     doneEl.addEventListener("click", function () {
       doneEl.disabled = true;
+      window.__TAK_NOTE = null;
       message("Saving…", "");
       // This page is the one being read, whatever tab the recorder last attached to:
       // the panel says where it is and what it can see.
@@ -418,12 +426,18 @@
       } catch (error) {
         here.fields = [];
       }
+      // The recorder reads this flag off the page every second or two. Some portals
+      // refuse this page's own request (local-network permission, connect-src, mixed
+      // content), and then Done used to do nothing at all: MCRO lost a recording that
+      // way. The fetch below is only for the message the panel shows.
+      window.__TAK_FINISH = here;
       post("/done", here).then(function (state) {
         if (state && state.error) {
           doneEl.disabled = false;
           message(state.error, "warn");
           return;
         }
+        window.__TAK_FINISH = null;
         var saved = "Saved " + (state.steps || 0) + " step(s) and " + (state.fields || 0) +
                     " result field(s). ";
         if (state.next) {
@@ -433,9 +447,11 @@
         } else {
           message(saved + "Closing…", "ok");
         }
-      }).catch(function (error) {
-        doneEl.disabled = false;
-        message("Could not reach the recorder: " + error, "warn");
+      }).catch(function () {
+        // Stay disabled: the recorder is taking this recording itself, and a second
+        // press would save the same county twice. It opens the next portal or closes
+        // this window as soon as it has the trace.
+        message("Saving through the recorder…", "");
       });
     });
 

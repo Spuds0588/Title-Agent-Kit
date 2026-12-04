@@ -456,6 +456,78 @@ class WatchdogTests(unittest.TestCase):
         self.assertFalse(stopped)
 
 
+class FlagPage(StubPage):
+    """A page that holds the Done the panel wrote, like a real tab does."""
+
+    def __init__(self, flag):
+        super().__init__()
+        self.flag = flag
+
+    def evaluate(self, script):
+        self.evaluated.append(script)
+        if "__TAK_FINISH" in script and "= null" in script:
+            self.flag = None
+            return None
+        if "__TAK_FINISH" in script:
+            return self.flag
+        return super().evaluate(script)
+
+
+class PageFlagDoneTests(unittest.TestCase):
+    """Done must save even when the page cannot reach the recorder over HTTP."""
+
+    def tearDown(self):
+        daemon.SESSION = None
+
+    def test_the_page_flag_is_read_and_cleared(self):
+        page = FlagPage({"url": "https://publicaccess.courts.state.mn.us/Results",
+                         "title": "Results", "fields": FIELDS})
+        session = daemon.Session(dict(SITE))
+        session._page = page
+        report = session.finish_request()
+        self.assertEqual(report["fields"], FIELDS)
+        self.assertIsNone(page.flag, "the same Done would be saved a second time")
+
+    def test_no_flag_means_nothing_to_save(self):
+        session = daemon.Session(dict(SITE))
+        session._page = FlagPage(None)
+        self.assertIsNone(session.finish_request())
+
+    def test_a_refusal_is_left_on_the_page_for_the_panel_to_read(self):
+        class Refusing:
+            site = dict(SITE)
+            recording = True
+            saved = []
+            saved_path = None
+            batch_path = None
+
+            def done(self, report=None):
+                return {"site": SITE["id"], "error": "No result fields on this tab"}
+
+            def note(self, text):
+                self.noted = text
+
+        session = Refusing()
+        daemon.SESSION = session
+        state = daemon.finish_recording({"fields": []}, source="/done (page)")
+        self.assertIn("No result fields", state["error"])
+        self.assertIn("No result fields", session.noted)
+
+    def test_the_daemon_polls_the_page_itself(self):
+        source = read(os.path.join(ROOT, "scripts", "capture_daemon.py"))
+        self.assertIn("target=watch_page", source)
+        self.assertIn("finish_request", source)
+        panel = read(os.path.join(ROOT, "recorder", "recorder.js"))
+        self.assertIn("window.__TAK_FINISH = here", panel)
+        self.assertNotIn("Could not reach the recorder", panel)
+
+    def test_a_late_second_done_does_not_save_twice(self):
+        session = daemon.Session(dict(SITE))
+        session.recording = False
+        session.saved_path = "recordings/ramsey_tax-x.json"
+        self.assertTrue(session.done({}).get("already"))
+
+
 class FakeSession:
     """Two-portal session without a browser, for the HTTP hand-off itself."""
 
