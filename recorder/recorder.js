@@ -410,7 +410,15 @@
     doneEl.addEventListener("click", function () {
       doneEl.disabled = true;
       message("Saving…", "");
-      post("/done", {}).then(function (state) {
+      // This page is the one being read, whatever tab the recorder last attached to:
+      // the panel says where it is and what it can see.
+      var here = { url: window.location.href, title: document.title, fields: [] };
+      try {
+        here.fields = window.__TAK_CAPTURE ? window.__TAK_CAPTURE() : [];
+      } catch (error) {
+        here.fields = [];
+      }
+      post("/done", here).then(function (state) {
         if (state && state.error) {
           doneEl.disabled = false;
           message(state.error, "warn");

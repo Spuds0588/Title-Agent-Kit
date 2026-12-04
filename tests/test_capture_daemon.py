@@ -333,7 +333,7 @@ class BatchRecordingTests(unittest.TestCase):
         self.session._drop_page = lambda: setattr(self.session, "_page", None)
         self.recipes, self.batches = [], []
 
-    def run_done(self):
+    def run_done(self, report=None):
         def fake_write(recipe, directory=None):
             self.recipes.append(recipe)
             return f"/tmp/{recipe['site_id']}.json"
@@ -344,7 +344,7 @@ class BatchRecordingTests(unittest.TestCase):
 
         with mock.patch.object(daemon, "write_recipe", fake_write), \
                 mock.patch.object(daemon, "write_batch", fake_batch):
-            return self.session.done()
+            return self.session.done(report)
 
     def test_the_panel_says_which_portal_of_how_many(self):
         self.assertEqual(self.session.queue_position(), {"index": 1, "total": 2})
@@ -402,6 +402,140 @@ class BatchRecordingTests(unittest.TestCase):
         script = read(os.path.join(ROOT, "recorder", "recorder.js"))
         self.assertIn("Done — save and continue", script)
         self.assertIn("ready for review", script)
+
+    def test_done_reads_the_tab_that_pressed_it(self):
+        """Dakota's PDF tab was the attached page; the panel's page has the data."""
+        self.stub.fields = []
+        state = self.run_done({
+            "url": "https://gis.co.dakota.mn.us/PropertyInformation/",
+            "title": "Property Information",
+            "fields": FIELDS,
+        })
+        self.assertEqual(state["fields"], 3)
+        self.assertEqual(self.recipes[0]["page_fields"], FIELDS)
+        self.assertEqual(self.recipes[0]["pages"][-1]["url"],
+                         "https://gis.co.dakota.mn.us/PropertyInformation/")
+
+    def test_the_panel_sends_its_own_page_and_fields(self):
+        script = read(os.path.join(ROOT, "recorder", "recorder.js"))
+        self.assertIn('post("/done", here)', script)
+        self.assertIn("window.location.href", script)
+
+
+class FakeSession:
+    """Two-portal session without a browser, for the HTTP hand-off itself."""
+
+    instances: list = []
+
+    def __init__(self, site, profile=None, port=0, ui_port=0, queue=None):
+        self.sites = [site] + list(queue or [])
+        self.index = 0
+        self.site = site
+        self.saved = []
+        self.closed = False
+        self.recording = True
+        self.batch_path = None
+        FakeSession.instances.append(self)
+
+    def status(self):
+        return {"site": self.site.get("id"), "queue": {"index": self.index + 1,
+                                                       "total": len(self.sites)},
+                "recording": self.recording, "saved": list(self.saved),
+                "fields": 3, "error": None}
+
+    def start(self, url=None):
+        return self.status()
+
+    def poll(self):
+        return self.status()
+
+    def done(self, report=None):
+        self.saved.append({"site": self.site.get("id")})
+        self.recording = False
+        if self.index + 1 < len(self.sites):
+            return {**self.status(), "fields": 3, "steps": 2,
+                    "next": self.sites[self.index + 1].get("label")}
+        return {**self.status(), "fields": 3, "steps": 2, "complete": True,
+                "batch_path": "/tmp/batch.json"}
+
+    def advance(self):
+        self.index += 1
+        self.site = self.sites[self.index]
+        self.recording = True
+        return self.status()
+
+    def cancel(self):
+        self.recording = False
+        return self.status()
+
+    def shutdown(self):
+        self.closed = True
+
+
+class QueueHandoffTests(unittest.TestCase):
+    """Done must open the next portal, and the last Done must actually quit."""
+
+    def setUp(self):
+        self.sites = [dict(SITE), dict(SECOND_SITE)]
+        daemon.SESSION = None
+        FakeSession.instances = []
+        self.patches = [mock.patch.object(daemon, "Session", FakeSession),
+                        mock.patch.object(daemon, "stop_app", daemon.stop_app)]
+        for patch in self.patches:
+            patch.start()
+
+    def tearDown(self):
+        for patch in self.patches:
+            patch.stop()
+
+    def post(self, port, path):
+        request = urllib.request.Request(f"http://127.0.0.1:{port}{path}",
+                                         data=b"{}", method="POST",
+                                         headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    def wait_for(self, predicate, seconds=6.0):
+        deadline = __import__("time").time() + seconds
+        while __import__("time").time() < deadline:
+            if predicate():
+                return True
+            __import__("time").time()
+            __import__("time").sleep(0.1)
+        return predicate()
+
+    def start_server(self, port):
+        thread = threading.Thread(target=daemon.serve,
+                                  args=(port, self.sites),
+                                  kwargs={"open_browser": False,
+                                          "start_sites": self.sites,
+                                          "profile": "/tmp/unused"},
+                                  daemon=True)
+        thread.start()
+        self.assertTrue(self.wait_for(lambda: FakeSession.instances, 5.0),
+                        "the server never started a session")
+        return thread
+
+    def free_port(self):
+        import socket
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            return sock.getsockname()[1]
+
+    def test_done_moves_to_the_next_portal_then_quits(self):
+        port = self.free_port()
+        thread = self.start_server(port)
+        first = self.post(port, "/done")
+        self.assertEqual(first["next"], SECOND_SITE["label"])
+        session = FakeSession.instances[-1]
+        self.assertTrue(self.wait_for(lambda: session.site["id"] == SECOND_SITE["id"], 5.0),
+                        "the queue never advanced to the second portal")
+        second = self.post(port, "/done")
+        self.assertTrue(second["complete"])
+        self.assertTrue(self.wait_for(lambda: session.closed, 6.0),
+                        "the last Done did not close the browser")
+        self.assertTrue(self.wait_for(lambda: not thread.is_alive(), 6.0),
+                        "the last Done did not stop the app")
 
 
 if __name__ == "__main__":

@@ -520,17 +520,33 @@ class Session:
             self._drop_page()
         return self.status()
 
-    def done(self) -> dict:
+    def done(self, report: dict | None = None) -> dict:
+        """Save the recording from the tab whose Done button was pressed.
+
+        `report` comes from the panel itself: the page it is on and the fields it can
+        see. On a portal that opens side tabs (Dakota's tax-statement PDF, Scott's
+        datalet) the daemon may be attached to a different tab than the one the owner
+        is reading, and capturing the attached tab read an empty PDF four times in a
+        row. The panel's own page is the one that counts.
+        """
+        report = report or {}
         self.poll()
         page = self.page()
+        reported = report.get("fields")
         try:
-            self.fields = page.evaluate("window.__TAK_CAPTURE ? window.__TAK_CAPTURE() : []") or []
+            if isinstance(reported, list) and reported:
+                self.fields = reported
+            else:
+                self.fields = page.evaluate("window.__TAK_CAPTURE ? window.__TAK_CAPTURE() : []") or []
             state = page.evaluate("window.__TAK_RECORDER__ ? window.__TAK_STATE() : null") or {}
-            if state.get("url") and (not self.pages or self.pages[-1].get("url") != state["url"]):
-                self.pages.append({"url": state["url"], "title": state.get("title"),
-                                   "captured_utc": utc_now()})
         except Exception as error:  # noqa: BLE001
             self.last_error = str(error)
+            state = {}
+        landed_url = report.get("url") or state.get("url")
+        landed_title = report.get("title") or state.get("title")
+        if landed_url and (not self.pages or self.pages[-1].get("url") != landed_url):
+            self.pages.append({"url": landed_url, "title": landed_title,
+                               "captured_utc": utc_now()})
         if not self.fields:
             # A trace taken on the search page cannot seed an adapter. Keep recording so
             # the owner can walk on to the parcel page and press Done again.
@@ -703,10 +719,14 @@ def stop_app(delay: float = 0.6) -> None:
         with SESSION_LOCK:
             session, SESSION = SESSION, None
         if session:
-            if session.saved:
-                print(f"saved {len(session.saved)} recording(s)"
-                      + (f": {session.batch_path}" if session.batch_path else ""), flush=True)
-            session.shutdown()
+            try:
+                if session.saved:
+                    print(f"saved {len(session.saved)} recording(s)"
+                          + (f": {session.batch_path}" if session.batch_path else ""), flush=True)
+                session.shutdown()
+            except Exception as error:  # noqa: BLE001 - the app must still quit
+                # Closing the browser must never be the reason the window stays open.
+                print(f"ERROR: closing the recorder failed: {error}", file=sys.stderr, flush=True)
         if SERVER:
             SERVER.shutdown()
 
@@ -797,7 +817,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"error": "not started"}, 409)
                     return
                 with SESSION_LOCK:
-                    state = SESSION.done()
+                    state = SESSION.done(body)
                 self._log(path, state)
                 self._json(state)
                 if state.get("error"):
