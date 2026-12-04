@@ -129,7 +129,3 @@ The `.json` file, the landmark you used, and one sentence on anything surprising
 5. Click Done in the recorder app while the results or case header is on screen.
 
 **Notes.** Record a Business name search (least PII). Select the relevant case categories before searching so the recipe captures the filter, not just the name. Never record a client name.
-
-## Already recorded (awaiting live verification)
-
-- Anoka County (GCS Public Access) — recorded 2026-12-04T18:33:48Z; run `scripts/verify_live_adapters.py` to promote it to automated.

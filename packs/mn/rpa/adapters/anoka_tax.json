@@ -24,12 +24,12 @@
     {
       "action": "fill",
       "selector": "#inpNumber",
-      "value": "{{address}}"
+      "value": "{{house_number}}"
     },
     {
       "action": "fill",
       "selector": "#inpStreet",
-      "value": "{{street_full}}"
+      "value": "{{street}}"
     },
     {
       "action": "click",
@@ -41,22 +41,44 @@
     }
   ],
   "extract": {
-    "strategy": "labeled_lines",
-    "labels": {
-      "parcel_id": "Parcel ID",
-      "owner_name": "Owner",
-      "property_address": "Property Address",
-      "tax_year": "Tax Year",
-      "total_tax": "Total Tax",
-      "assessment": "Special Assessment",
-      "land_system": "Torrens",
-      "property_type": "Class"
+    "strategy": "labeled_table",
+    "fields": {
+      "parcel_id": {
+        "inline": "PARID"
+      },
+      "owner_name": {
+        "row": "Name",
+        "cell": 1
+      },
+      "property_address": {
+        "row": "Property Address",
+        "cell": 1
+      },
+      "tax_year": {
+        "row": "Tax Year",
+        "cell": 1
+      },
+      "property_type": {
+        "row": "Class",
+        "cell": 1
+      },
+      "owner_address": {
+        "row": "Owner Address",
+        "cell": 1
+      }
     }
   },
   "notes": [
     "If the page contains 'currently unavailable due to maintenance', stop and emit a Stuck handoff. Do not retry more than the circuit breaker allows.",
     "Address search uses #inpNumber + #inpStreet (street name only, no type suffix).",
     "Anoka is GCS/Aumentum Public Access; Scott County uses the same vendor family, so extraction patterns transfer.",
+    "Steps refreshed from a recorded session (2026-12-04T18:33:48Z) via recording_converter.py; extraction labels were preserved where set.",
+    "Steps refreshed from a recorded session (2026-12-04T18:33:48Z) via recording_converter.py; extraction labels were preserved where set.",
+    "Steps refreshed from a recorded session (2026-12-04T18:33:48Z) via recording_converter.py; extraction labels were preserved where set.",
+    "Extraction switched to labeled_table after a live read of the datalet: the parcel id prints inline as 'PARID: ...' and the owner name is the 'Name' row. Tax totals live behind the Tax Summary tab, not on this datalet, so they are not claimed here.",
+    "Steps refreshed from a recorded session (2026-12-04T18:33:48Z) via recording_converter.py; extraction labels were preserved where set.",
+    "Steps refreshed from a recorded session (2026-12-04T18:33:48Z) via recording_converter.py; extraction labels were preserved where set.",
+    "Steps refreshed from a recorded session (2026-12-04T18:33:48Z) via recording_converter.py; extraction labels were preserved where set.",
     "Steps refreshed from a recorded session (2026-12-04T18:33:48Z) via recording_converter.py; extraction labels were preserved where set."
   ],
   "steps_source_utc": "2026-12-04T18:33:48Z"

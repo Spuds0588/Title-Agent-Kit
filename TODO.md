@@ -3,11 +3,13 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-04:** 227 tests green (~7 s, one opt-in live test skipped by
+**State as of 2026-12-04:** 242 tests green (~7 s, one opt-in live test skipped by
 default). The recorder is one window: the steps, landmark and counters dock inside
 the portal page, recording starts on launch, and Done saves, closes Chrome and exits.
-Anoka is captured and ingested (`recorded`, adapter `recipe_unverified`); Scott,
-Washington, Dakota, Carver and MCRO are still `needs_recording`. Every baselined portal passes `scripts/verify_live_adapters.py` against
+`scripts/process_recordings.py` finishes a recording end to end (ingest → baseline →
+verify → promote → coverage) and Anoka is now `automated` through it. Scott,
+Washington, Dakota, Carver and MCRO are still `needs_recording` — the only manual
+step left is saving their recordings. Every baselined portal passes `scripts/verify_live_adapters.py` against
 the live site in one cold-profile run (4 checks: Hennepin parcel, Hennepin taxes
 due, MNSOS entity, Ramsey parcel). Ramsey moved `recorded -> automated` from a real
 live run and reads six fields out of Beacon's tables. The recorder app and the
@@ -22,6 +24,7 @@ landing page at the site root, with the Defect Builder at `/defect_builder.html`
 | Hennepin taxes due | `hennepin_tax_due` | www16.co.hennepin.mn.us | same parcel | PASS — owner, 1st-half tax, total-due row, no-prior-year line |
 | MNSOS entity | `mnsos_entities` | mblsportal.sos.mn.gov | Target Corporation | PASS — name, Active status, entity type, details link |
 | Ramsey parcel | `ramsey_tax` | beacon.schneidercorp.com | 15 Kellogg Blvd W, Saint Paul (parcel 062822130220) | PASS — parcel, address, owner, tax year, total tax, market value |
+| Anoka parcel | `anoka_tax` | prtpublicweb.co.anoka.mn.us | 2100 3rd Ave, Anoka (parcel 06-31-24-33-0108) | PASS — parcel id, owner, owner address, property address, class, tax year (tax totals sit behind the Tax Summary tab, not claimed) |
 
 Both sites with a baseline carry `verification.<site>` in `live_checks.json` from
 that run: `hennepin_tax` (covers both Hennepin adapters), `mnsos_entities`, and
@@ -37,7 +40,7 @@ here is "maybe doable".
 | Open item | Class | What unblocks it (one human step) |
 | :--- | :--- | :--- |
 | P0-3 Scott, P0-4 Washington, P0-6 Dakota, P0-7 Carver | needs recording | `python3 scripts/capture_daemon.py --site <id>` (or no `--site` for the next one): the portal opens with the steps docked beside it and recording already running. Do the lookup, press **Done — save recording** on the parcel page, hand over `recordings/<site>-<utc>.json`. Without a capture the selectors are documentation guesses, so a "pass" would prove nothing. |
-| P0-2 Anoka | recorded, needs confirmation | `recordings/anoka_tax-20261204T183348Z.json` is ingested and the adapter is written, but `live_checks.json` may only list adapters a human has confirmed in a browser. Confirm the parcel's tax year / address / class / owner on the page, then it can get a baseline and be promoted. |
+| P0-2 Anoka | automated; totals tab open | The datalet is verified (parcel, owner, owner address, address, class, tax year). Total tax and special assessments are on the Tax Summary tab, which needs one recording that clicks that tab, then `process_recordings.py` promotes the richer adapter. |
 | P0-5 MCRO | needs recording | same flow with `--site mcro_courts`; the case-detail header is only visible after a real search. |
 | P0-8 delinquency, P0-9 land system | needs those recordings | They read fields that only appear on the county detail pages. Hennepin already ships both (`hennepin_tax_due`, Torrens); Ramsey's page never states a land system, so Ramsey is documented as intentionally dropped rather than guessed. |
 | P2-1 outstate batch (10 counties) | needs recordings + portals | Each is a new portal entry: add the site, get a capture, ingest, baseline, promote. No capture → no adapter worth writing. |

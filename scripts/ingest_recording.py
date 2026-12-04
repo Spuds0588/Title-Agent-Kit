@@ -145,13 +145,19 @@ def hashes(data) -> str:
 
 
 def ingest(trace_path: str, root: str = ROOT, dry_run: bool = False,
-           allow_synthetic: bool = False, write_adapter: bool = True) -> dict:
+           allow_synthetic: bool = False, write_adapter: bool = True,
+           force: bool = False) -> dict:
     import recording_converter as converter
 
     trace = read_json(trace_path, "trace")
     coverage_path = os.path.join(root, COVERAGE)
     data = read_json(coverage_path, "coverage data")
     site = find_site(data, str(trace.get("portal_host", "")).strip().lower(), allow_synthetic)
+    if site.get("status") == "automated" and not force:
+        raise TraceError(
+            f"{site['id']} is already automated (verified {site.get('verified_utc')}). "
+            "Re-ingesting would revoke that claim, so it is refused; pass --force if the "
+            "portal really changed and the county must be re-recorded.")
     validate_trace(trace, site)
 
     adapter_id = (site.get("adapters") or [""])[0]
@@ -181,7 +187,18 @@ def ingest(trace_path: str, root: str = ROOT, dry_run: bool = False,
     trace_name = os.path.basename(trace_path)
     previous = site.get("status")
     site["status"] = "recorded"
+    site["verified_utc"] = None
     site["recorded_utc"] = trace.get("recorded_utc") or "unknown"
+    if previous == "automated" and not dry_run:
+        # The old pass belonged to the old recording; dropping the evidence keeps
+        # `validate.py` honest until the new adapter passes again.
+        checks_path = os.path.join(root, "packs", "mn", "rpa", "live_checks.json")
+        if os.path.isfile(checks_path):
+            checks = read_json(checks_path, "live checks")
+            if (checks.get("verification") or {}).pop(site["id"], None) is not None:
+                with open(checks_path, "w", encoding="utf-8") as handle:
+                    json.dump(checks, handle, indent=2)
+                    handle.write("\n")
     site["recording"] = {"trace": trace_name, "sha256": hashes(trace)}
     note = (f"Recording ingested from {trace_name} on {site['recorded_utc']}; "
             "adapter written, live verification still required.")
@@ -247,13 +264,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-synthetic", action="store_true",
                         help="allow a fixture trace (tests and demos only)")
     parser.add_argument("--no-adapter", action="store_true", help="register the status without writing an adapter")
+    parser.add_argument("--force", action="store_true",
+                        help="re-ingest a county that is already automated (revokes its claim)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
     try:
         result = ingest(args.trace, root=args.root, dry_run=args.dry_run,
                         allow_synthetic=args.allow_synthetic,
-                        write_adapter=not args.no_adapter)
+                        write_adapter=not args.no_adapter, force=args.force)
     except TraceError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2

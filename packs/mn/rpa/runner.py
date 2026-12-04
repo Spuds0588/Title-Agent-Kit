@@ -260,6 +260,22 @@ def labeled_table(tables, spec: dict) -> dict:
     return found
 
 
+def inline_fields(text: str, plans: dict) -> dict:
+    """Fields whose value sits after an inline label (`PARID: 06-31-...`).
+
+    GCS/Aumentum datalets print the parcel id in a heading rather than a table
+    row, so a `labeled_table` adapter needs one non-table read as well.
+    """
+    found: dict = {}
+    for field, plan in (plans or {}).items():
+        if not isinstance(plan, dict) or not plan.get("inline"):
+            continue
+        value = labelled_lines(text, {field: plan["inline"]}).get(field)
+        if value:
+            found[field] = value
+    return found
+
+
 def extract_with_js(chrome: Chrome, spec: dict) -> dict:
     strategy = spec.get("strategy", "labeled_lines")
     if strategy == "css":
@@ -305,6 +321,9 @@ def extract_with_js(chrome: Chrome, spec: dict) -> dict:
             "})))()"
         ) or []
         result = labeled_table(tables, spec)
+        inline = inline_fields(chrome.body_text(), spec.get("fields") or {})
+        for field, value in inline.items():
+            result.setdefault(field, value)
         for field in (spec.get("fields") or {}):
             result.setdefault(field, None)
         return result

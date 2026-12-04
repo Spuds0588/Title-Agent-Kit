@@ -76,13 +76,13 @@
       "label": "Anoka County (GCS Public Access)",
       "county": "Anoka",
       "kind": "county_tax",
-      "status": "recorded",
+      "status": "automated",
       "adapters": [
         "anoka_tax.json"
       ],
       "recorder_entry": "https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined",
       "landmark": "2100 3rd Ave, Anoka (county government center)",
-      "verified_utc": null,
+      "verified_utc": "2026-12-04T18:59:23Z",
       "summary": "Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.",
       "notes": "Accept the disclaimer (#btAgree) as the first recorded click. If the page says 'The System is currently unavailable due to maintenance', that is a county outage \u2014 stop and wait.",
       "guide_steps": [
@@ -218,7 +218,7 @@
     },
     {
       "name": "Anoka",
-      "status": "recorded",
+      "status": "automated",
       "site_id": "anoka_tax",
       "lookup_hint": "Accept the disclaimer, then Basic Search by Parcel ID (no dashes) or address number + street name."
     },

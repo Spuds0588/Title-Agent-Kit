@@ -184,6 +184,55 @@
           "required": true
         }
       ]
+    },
+    {
+      "id": "anoka_tax",
+      "adapter": "anoka_tax",
+      "county": "Anoka",
+      "args": [
+        "--address",
+        "2100 3RD"
+      ],
+      "landmark": "2100 3rd Ave, Anoka (county government center)",
+      "why": "Baseline captured from a live read of prtpublicweb.co.anoka.mn.us on 2026-12-04T18:57:33Z immediately after ingesting anoka_tax-20261204T183348Z.json; it lists only the labels this adapter declares, so a later read must still return them.",
+      "expect": [
+        {
+          "field": "parcel_id",
+          "match": "digits",
+          "value": "063124330108",
+          "required": true
+        },
+        {
+          "field": "owner_name",
+          "match": "contains",
+          "value": "ANOKA COUNTY OF",
+          "required": true
+        },
+        {
+          "field": "property_address",
+          "match": "contains",
+          "value": "2100 3RD AVE",
+          "required": true
+        },
+        {
+          "field": "tax_year",
+          "match": "contains",
+          "value": "2026",
+          "required": true
+        },
+        {
+          "field": "property_type",
+          "match": "contains",
+          "value": "953 \u2013 5E COUNTY-PUBLIC SERVICE",
+          "required": false
+        },
+        {
+          "field": "owner_address",
+          "match": "contains",
+          "value": "2100 3RD AVE STE 200",
+          "required": false
+        }
+      ]
     }
   ],
   "verification": {
@@ -344,6 +393,49 @@
       "report": "tak-live-all-2.json",
       "report_sha256": "b5ad754e69695fcc2f2eca9d56b21533ee7245009d74d7f597f9861df5a5b7a8",
       "report_checked_utc": "2026-12-04T18:22:04Z"
+    },
+    "anoka_tax": {
+      "result": "pass",
+      "verified_utc": "2026-12-04T18:59:23Z",
+      "checked_host": "prtpublicweb.co.anoka.mn.us",
+      "entry_url": "https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined",
+      "landmark": "2100 3rd Ave, Anoka (county government center)",
+      "landmark_present": true,
+      "labels": [
+        "owner_address",
+        "owner_name",
+        "parcel_id",
+        "property_address",
+        "property_type",
+        "tax_year"
+      ],
+      "adapters": {
+        "anoka_tax": {
+          "result": "pass",
+          "url": "https://prtpublicweb.co.anoka.mn.us/Datalets/Datalet.aspx?sIndex=0&idx=1",
+          "checked_utc": "2026-12-04T18:59:23Z",
+          "labels_present": [
+            "owner_address",
+            "owner_name",
+            "parcel_id",
+            "property_address",
+            "property_type",
+            "tax_year"
+          ],
+          "labels_expected_absent": [],
+          "fields_read": [
+            "owner_address",
+            "owner_name",
+            "parcel_id",
+            "property_address",
+            "property_type",
+            "tax_year"
+          ]
+        }
+      },
+      "report": "anoka_tax.json",
+      "report_sha256": "dcceda86db24f450dd31ddc7fce00c441206264933318b82be2695d603899282",
+      "report_checked_utc": "2026-12-04T18:59:23Z"
     }
   }
 }

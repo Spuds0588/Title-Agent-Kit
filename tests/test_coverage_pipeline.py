@@ -251,7 +251,12 @@ class IngestTest(unittest.TestCase):
         # is that re-ingesting a trace puts the registry back to unverified.
         self.assertIn(before_tier, {"recipe_unverified", "automated"})
 
-        result = self.ingest(path)
+        # An automated county keeps its claim unless the owner forces a re-record.
+        refused = self.ingest(path)
+        self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+        self.assertIn("already automated", refused.stdout + refused.stderr)
+
+        result = self.ingest(path, "--force")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("site      ramsey_tax (Ramsey)", result.stdout)
         self.assertIn("registry  Ramsey -> tier recipe_unverified", result.stdout)

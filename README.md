@@ -105,10 +105,18 @@ Recording begins as soon as the app opens. Then:
 4. The trace is written to `recordings/<site>-<utc>.json`, Chrome closes, and the app exits.
 
 ```bash
-python3 scripts/ingest_recording.py --trace recordings/scott_tax-<utc>.json
-python3 scripts/build_coverage.py
+python3 scripts/process_recordings.py     # ingest -> baseline -> verify -> promote -> coverage
 python3 scripts/validate.py
 ```
+
+`process_recordings.py` finds the newest usable trace for every county that is not
+`automated` yet (result fields, a fill, a click), ingests it, reads the portal once to
+write the `live_checks` baseline, verifies the adapter against that baseline with
+`verify_live_adapters.py`, promotes only on a pass, and regenerates the coverage page
+and docs. Re-running is safe: a promoted county is skipped, an existing baseline is
+reused, and a failed verify leaves the county at `recorded` with the verifier's reason
+and no half-written baseline. Use `--only <site>`, `--dry-run`, `--headless`, or
+`--force` (re-record an automated county) as needed.
 
 A good capture has one `fill` for the search box, one `click` for the search button,
 and three or more result fields. The panel counts all three live, and a capture with

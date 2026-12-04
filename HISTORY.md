@@ -5,7 +5,65 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-04 (latest) — the recorder is one window, and Anoka's capture is in
+## 2026-12-04 (latest) — one command now finishes a recording, and Anoka is automated
+
+Saving a trace used to be step one of five hand-run scripts, with a hand-written
+baseline in between. `scripts/process_recordings.py` is that whole chain, and it
+promoted Anoka against the live portal on the first real run.
+
+### `process_recordings.py`
+
+`python3 scripts/process_recordings.py` finds the newest **usable** trace for every
+county that is not `automated` (result fields, one fill, one click), then per county:
+
+1. **ingest** — `ingest_recording.py` merges the recipe and sets `recorded`.
+2. **baseline** — one live read through `runner.py`; the `live_checks` entry is built
+   only from labels the adapter declares. An existing baseline is reused.
+3. **verify** — `verify_live_adapters.py --only <adapter>` against that baseline.
+4. **promote** — `promote_coverage.py` only on a pass; the verification evidence and
+   `automated` come from the report, not from this script.
+5. **coverage** — regenerated, then `validate.py` is the reviewer's last word.
+
+Safety: automated counties are skipped (`--force` re-records one), traces from a
+host that does not match the portal are refused, superseded traces are named, and a
+failed verify deletes the baseline it just wrote so nothing unearned survives.
+`--dry-run`, `--only`, `--headless` and `--timeout` are there for the same reason.
+
+### Two adapter bugs the live run exposed
+
+- **Placeholders.** Anoka's `#inpNumber` was recorded with `2100` and finished as
+  `{{address}}`, so a live read would type the whole street address into a
+  house-number box. `infer_placeholder` now maps `Address No.` / `House #` to
+  `{{house_number}}` and a bare `Street` box to `{{street}}` (not `{{street_full}}`);
+  the guard does not fire on a selector like `#...txtAddress`.
+- **Extraction.** The datalet prints the parcel id as `PARID: 06-31-24-33-0108` in a
+  heading and the owner as the `Name` row. `labeled_table` gained an `inline` plan
+  (`{"parcel_id": {"inline": "PARID"}}`) so a table adapter can read that heading;
+  `validate.py` accepts it. Anoka now extracts parcel id, owner, owner address,
+  property address, class and tax year. Tax totals live behind the Tax Summary tab,
+  which no recording covered, so they are deliberately not claimed.
+
+### Evidence
+
+Anoka, `recordings/anoka_tax-20261204T183348Z.json`:
+
+```
+anoka_tax · anoka_tax-20261204T183348Z.json
+  [ok] ingest: recorded -> recorded; adapter packs/mn/rpa/adapters/anoka_tax.json
+  [ok] baseline: 6 expectation(s) from a live read: parcel_id, owner_name, …
+  [ok] verify: pass
+  [ok] promote: recorded -> automated
+  => automated
+```
+
+`live_checks.json` now carries `checks[anoka_tax]` and
+`verification.anoka_tax` (pass, `checked_host` `prtpublicweb.co.anoka.mn.us`,
+labels present, 6 fields) and `coverage.json` says `automated`. Re-running the same
+command prints "nothing waiting" and lists the superseded traces; `--force` re-ran
+the verify and promoted again at 18:59Z. 242 tests pass, `build_coverage.py --check`
+and `validate.py` are clean.
+
+## 2026-12-04 — the recorder is one window, and Anoka's capture is in
 
 The owner ran the Anoka lookup and then asked for the two things that made the
 recorder slow: a second window with instructions, and a Start button to press.

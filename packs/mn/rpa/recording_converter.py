@@ -112,12 +112,19 @@ def infer_placeholder(fill: dict) -> str | None:
 
     if re.search(r"parcel|property\s*id|\bpid\b|\bpin\b|\bapn\b|parcelid|\bparid\b", blob):
         return "{{parcel_id_stripped}}" if _is_alnum(value) else "{{parcel_id}}"
-    if re.search(r"house\s*(no|num|number)|house_no", blob):
+    # "Address No." / "House #" is the number box only. Before this, Anoka's
+    # #inpNumber got {{address}}, which would type a whole street address into a
+    # house-number field.
+    if re.search(r"address\s*(no|num|number)\b|house\s*(no|num|number|#)\b|house_no", blob):
         return "{{house_number}}"
+    if re.search(r"street\s*address|full\s*street", blob):
+        return "{{street_full}}"
     if re.search(r"address|situs|location", blob):
         return "{{address}}"
     if re.search(r"\bstreet\b", blob):
-        return "{{street_full}}"
+        # A box labelled just "Street" takes the name ("3RD"), not "3RD AVE";
+        # street_full belongs in a combined address field.
+        return "{{street}}"
     if re.search(r"last\s*name|surname|lastname", blob):
         return "{{last_name}}"
     if re.search(r"first\s*name|given\s*name|firstname", blob):

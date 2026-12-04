@@ -14,7 +14,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 ## Totals
 
 - Sites tracked: 9
-- Counties: 87 automated 2, manual 80, needs_recording 4, recorded 1
+- Counties: 87 automated 3, manual 80, needs_recording 4
 
 ## Automated and recorded sites
 
@@ -23,7 +23,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Hennepin County tax + taxes due | automated | `hennepin_tax.json, hennepin_tax_due.json` | 2026-12-04 | https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128 |
 | MNSOS entity standing | automated | `mnsos_entities.json` | 2026-12-04 | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
 | Ramsey County (Beacon) | automated | `ramsey_tax.json` | 2026-12-04 | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
-| Anoka County (GCS Public Access) | recorded | `anoka_tax.json` | — | https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined |
+| Anoka County (GCS Public Access) | automated | `anoka_tax.json` | 2026-12-04 | https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined |
 
 ## Waiting on one recording
 
@@ -40,7 +40,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | County | Status | Site |
 | :--- | :--- | :--- |
 | Aitkin | manual | — |
-| Anoka | recorded | anoka_tax |
+| Anoka | automated | anoka_tax |
 | Becker | manual | — |
 | Beltrami | manual | — |
 | Benton | manual | — |

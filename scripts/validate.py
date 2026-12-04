@@ -412,8 +412,12 @@ def check_adapters(root: str, problems: Problems) -> list[dict]:
             if not fields:
                 problems.add(f"{where}: labeled_table needs a non-empty fields map")
             for field, plan in fields.items():
+                # A plan is either a table row or an inline label (`PARID: ...`),
+                # which GCS datalets print in a heading rather than a row.
+                if isinstance(plan, dict) and str(plan.get("inline") or "").strip():
+                    continue
                 if not isinstance(plan, dict) or not str(plan.get("row") or "").strip():
-                    problems.add(f"{where}: fields.{field} needs a 'row' label")
+                    problems.add(f"{where}: fields.{field} needs a 'row' label or an 'inline' label")
                 elif plan.get("column") not in (None, "latest"):
                     problems.add(f"{where}: fields.{field}.column must be 'latest' when set")
         if "verified_utc" not in data:

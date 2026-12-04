@@ -46,7 +46,7 @@
     {
       "name": "Anoka",
       "state": "MN",
-      "tier": "recipe_unverified",
+      "tier": "automated",
       "portal_url": "https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined",
       "search_by": [
         "parcel",
