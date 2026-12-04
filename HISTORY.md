@@ -76,6 +76,11 @@ Summary: 3 passed, 0 drifted, 0 failed, 0 stuck (exit 0)
 
 Artifacts: full-page screenshots and result JSON per adapter (copied with
 `--artifacts`, and always written into the order folder by the runner).
+**Screenshots are deliberately not committed to this repo**: the order-folder
+copies are covered by the `orders/` ignore rule, and `--artifacts` is pointed
+outside the tree (these runs used `/tmp/tak-live-artifacts`). `git ls-files`
+contains no images. What the repo does carry is the machine-readable result
+(`--report` JSON) and the baselines that make a re-run meaningful.
 
 ### Run 3 — 2026-12-04T16:05:34Z (after the blank-value fix)
 
@@ -89,6 +94,24 @@ Summary: 3 passed, 0 drifted, 0 failed, 0 stuck (exit 0)
 ```
 
 Unit suite alongside it: 54 tests, green (1 skip: the live test unless `TAK_LIVE=1`).
+
+### Run 4 — 2026-12-04T16:08:42Z, report stamped 16:09:06Z (after the Stuck-reason change)
+
+A final full headed run confirmed the verifier's reporting change touched no
+adapter behaviour: **3 passed, 0 drifted, 0 failed, 0 stuck (exit 0)**. This is
+the run whose report is cited above, and its `checked_utc` is the timestamp stored
+in `packs/mn/counties.json` under `verification.last_run_utc`.
+
+The screenshots from that run were inspected and match the reported fields:
+Hennepin PINS shows PID `22-029-24-42-0128`, owner `BIT NLG III INVESTORS LLC`,
+`Abstract or Torrens: TORRENS`, `Total tax $18.27`, and a *blank* "Total special
+assessments" row (the page itself prints the label with no value, which is why the
+baseline asserts `absent`); the Treasurer page shows `1st half tax (due
+05/15/2026) $18.27`, `Total Due $1.46 $0.06 $1.52`, and the sentence "There are no
+prior year taxes due on this property."; the MNSOS results table shows
+`Target Corporation`, `Active`, `Business Corporation (Domestic)` with a Details
+link. No Chrome error page, CAPTCHA, or maintenance interstitial appears in any of
+the three.
 
 ### Stuck, not a selector bug (headless)
 

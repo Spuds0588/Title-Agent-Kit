@@ -941,8 +941,9 @@
   "verification": {
     "command": "python3 scripts/verify_live_adapters.py",
     "baselines": "packs/mn/rpa/live_checks.json",
-    "last_run_utc": "2026-12-04T16:03:56Z",
-    "last_result": "pass: hennepin_tax, hennepin_tax_due, mnsos_entities",
-    "note": "Only adapters listed in live_checks.json are contacted. recipe_unverified counties are never called by the verifier."
+    "last_run_utc": "2026-12-04T16:09:06Z",
+    "last_result": "pass: hennepin_tax, hennepin_tax_due, mnsos_entities (exit 0)",
+    "note": "Only adapters listed in live_checks.json are contacted. recipe_unverified counties are never called by the verifier.",
+    "evidence": "screenshots + result JSON saved outside the repo via --artifacts (not committed); report JSON is the machine-readable record"
   }
 }
