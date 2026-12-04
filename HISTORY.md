@@ -5,7 +5,54 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-04 (latest) — the issue relay exists, and the todo says who is blocking what
+## 2026-12-04 (latest) — the recorder is one window, and Anoka's capture is in
+
+The owner ran the Anoka lookup and then asked for the two things that made the
+recorder slow: a second window with instructions, and a Start button to press.
+
+### What changed
+
+- **Panel docks inside the portal page.** `recorder/recorder.js` mounts a shadow-DOM
+  sidebar (`#__tak-panel-host`) on the right of every page: portal name, landmark,
+  numbered steps, the notes, live action/page/field counters, **Done** and Quit.
+  It re-mounts after each navigation because it rides the same init script the
+  recorder already used.
+- **Auto-start.** `serve(start_site=...)` starts a `Session` as soon as the app binds
+  port 8766, so opening the app opens the portal and begins recording. No Start press.
+- **Done closes the app.** `/done` answers the panel, then `stop_app()` writes nothing
+  more, closes Chrome (`Browser.close` when the Chrome was reused from an earlier run,
+  `terminate()` when this run spawned it) and shuts the server down.
+- **A search page cannot be saved.** Zero result fields returns an error, keeps
+  recording and leaves no file, instead of writing a trace no adapter can use.
+- **CORS + port injection.** The panel runs on the county's origin, so it posts to
+  `window.__TAK_DAEMON` (injected with the UI port) and the daemon answers with
+  `Access-Control-Allow-Origin` and handles `OPTIONS`.
+- **Panel clicks never become steps.** `fromPanel()` walks the composed path, because
+  shadow DOM retargets those events to the host element.
+- `--url` points the app at a mock page (tests); `--panel` still opens the status page
+  at `127.0.0.1:8766` for diagnostics.
+
+### How it was verified
+
+A mock county portal on `127.0.0.1:8897` with an isolated Chrome (debug port 9333,
+`/tmp` profile, so the owner's window and traces were untouched), driven over CDP:
+auto-start without pressing Start; panel docked with 5 steps and the landmark; the
+typed parcel counted as 1 action; panel present after navigating to the results page
+with the live counter reading 5 fields; pressing the panel's Done wrote
+`recordings/ramsey_tax-<utc>.json` (2 steps: `fill`, `click`; 5 fields), closed the
+Chrome and exited the daemon. The test trace was then deleted; `recordings/` still
+holds only the owner's files.
+
+### Anoka's capture
+
+`recordings/anoka_tax-20261204T183348Z.json` (5 steps, 2 fills, 3 clicks, 39 result
+fields) was ingested: `anoka_tax` went `needs_recording -> recorded` with adapters
+merged (`tax_year`, `property_address`, `property_type`, `owner_name`).
+`build_coverage.py` and `validate.py` run clean. It is `recipe_unverified` until a
+human confirms the values in a browser, which is why it is not in `live_checks.json`
+(the file's own rule forbids listing an unverified adapter).
+
+## 2026-12-04 — the issue relay exists, and the todo says who is blocking what
 
 The todo board still listed P1-1 as "not started by design" and carried a stale
 item that the machinery had already satisfied. Both were resolved: one with code

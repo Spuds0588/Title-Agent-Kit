@@ -76,7 +76,7 @@
       "label": "Anoka County (GCS Public Access)",
       "county": "Anoka",
       "kind": "county_tax",
-      "status": "needs_recording",
+      "status": "recorded",
       "adapters": [
         "anoka_tax.json"
       ],
@@ -91,6 +91,14 @@
         "Use Basic Search by Parcel ID with the landmark parcel.",
         "Open the result and switch to the tax tab.",
         "Click Done in the recorder app while the tax tab is on screen."
+      ],
+      "recorded_utc": "2026-12-04T18:33:48Z",
+      "recording": {
+        "trace": "anoka_tax-20261204T183348Z.json",
+        "sha256": "66c490b638e765b5435ac2404ff7cd785bdde2c8afb93ef91c015a3625c45a9b"
+      },
+      "ingested_notes": [
+        "Recording ingested from anoka_tax-20261204T183348Z.json on 2026-12-04T18:33:48Z; adapter written, live verification still required."
       ]
     },
     {
@@ -210,7 +218,7 @@
     },
     {
       "name": "Anoka",
-      "status": "needs_recording",
+      "status": "recorded",
       "site_id": "anoka_tax",
       "lookup_hint": "Accept the disclaimer, then Basic Search by Parcel ID (no dashes) or address number + street name."
     },

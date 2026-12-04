@@ -130,7 +130,20 @@
     writeEvents(events);
   }
 
+  // The instructions panel lives inside the page, so its own clicks and typing must
+  // never become recorded steps. Shadow DOM retargets events to the host element.
+  var PANEL_ID = "__tak-panel-host";
+
+  function fromPanel(event) {
+    var path = event.composedPath ? event.composedPath() : [];
+    for (var index = 0; index < path.length; index += 1) {
+      if (path[index] && path[index].id === PANEL_ID) return true;
+    }
+    return event.target && event.target.id === PANEL_ID;
+  }
+
   document.addEventListener("input", function (event) {
+    if (fromPanel(event)) return;
     var el = event.target;
     if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
     if (el.type === "checkbox" || el.type === "radio") return;
@@ -138,12 +151,14 @@
   }, true);
 
   document.addEventListener("change", function (event) {
+    if (fromPanel(event)) return;
     var el = event.target;
     if (!el) return;
     record("change", el);
   }, true);
 
   document.addEventListener("click", function (event) {
+    if (fromPanel(event)) return;
     var el = event.target;
     if (!el) return;
     var target = el.closest && el.closest("button, a, input[type=submit], input[type=button], [role=button]");
@@ -151,6 +166,7 @@
   }, true);
 
   document.addEventListener("submit", function (event) {
+    if (fromPanel(event)) return;
     var events = readEvents();
     if (events.length >= MAX_EVENTS) return;
     var form = event.target;
@@ -245,4 +261,168 @@
   }
 
   window.__TAK_CAPTURE = capturePageFields;
+
+  // ---------- docked instructions panel ----------
+  //
+  // One window: the portal is the page and the steps sit beside it. The owner never
+  // has to find a second window, press Start, or leave the tab to press Done — the
+  // panel posts to the local daemon, which writes the trace, closes Chrome and exits.
+  //
+  // `window.__TAK_SITE` is injected by scripts/capture_daemon.py above this file, so
+  // every page has it (the init script runs before the portal's own scripts).
+
+  var DAEMON = window.__TAK_DAEMON || "http://127.0.0.1:8766";
+
+  function post(path, body) {
+    return fetch(DAEMON + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (response) { return response.json(); });
+  }
+
+  function escapeHtml(text) {
+    return String(text == null ? "" : text)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function mountPanel() {
+    var site = window.__TAK_SITE;
+    if (!site || document.getElementById(PANEL_ID) || !document.body) return;
+
+    var host = document.createElement("div");
+    host.id = PANEL_ID;
+    var shadow = host.attachShadow({ mode: "open" });
+
+    var steps = (site.steps || []).map(function (step, index) {
+      return "<li><span class='n'>" + (index + 1) + "</span>" + escapeHtml(step) + "</li>";
+    }).join("");
+
+    shadow.innerHTML = [
+      "<style>",
+      ":host{all:initial}",
+      "*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}",
+      ".panel{position:fixed;top:0;right:0;bottom:0;width:324px;z-index:2147483647;display:flex;",
+      "flex-direction:column;gap:10px;padding:14px 14px 12px;background:#0f1620;color:#e8eef5;",
+      "font-size:13px;line-height:1.45;border-left:1px solid #2a3a4d;box-shadow:-8px 0 24px rgba(0,0,0,.35);",
+      "overflow:auto}",
+      ".bar{display:flex;align-items:center;justify-content:space-between;gap:8px}",
+      ".brand{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#84cc16;font-weight:700}",
+      ".hide{all:unset;cursor:pointer;color:#8fa3b8;font-size:11px;padding:4px 6px;border-radius:5px}",
+      ".hide:hover{background:#1a2431;color:#e8eef5}",
+      ".portal{font-size:15px;font-weight:650;color:#fff}",
+      ".lm{background:#16202c;border:1px solid #26364a;border-radius:8px;padding:8px 10px;font-size:12px}",
+      ".lm b{color:#8fa3b8;font-weight:600;display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}",
+      "ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}",
+      "li{display:flex;gap:8px;align-items:flex-start}",
+      "li .n{flex:0 0 18px;height:18px;border-radius:50%;background:#243447;color:#cfe0f2;font-size:10px;",
+      "display:flex;align-items:center;justify-content:center;margin-top:1px;font-weight:700}",
+      ".note{font-size:11.5px;color:#f5c86b;background:rgba(245,200,107,.08);border:1px solid rgba(245,200,107,.28);",
+      "border-radius:8px;padding:7px 9px}",
+      ".counts{font-size:12px;color:#a9bccf;background:#16202c;border:1px solid #26364a;border-radius:8px;padding:8px 10px}",
+      ".counts b{color:#fff;font-size:14px}",
+      ".grow{flex:1}",
+      "button.done{all:unset;display:block;text-align:center;cursor:pointer;background:#84cc16;color:#0b1206;",
+      "font-weight:750;font-size:14px;padding:12px;border-radius:9px}",
+      "button.done:hover{background:#9ae22c}",
+      "button.done[disabled]{opacity:.55;cursor:progress}",
+      ".quit{all:unset;display:block;text-align:center;cursor:pointer;color:#8fa3b8;font-size:11.5px;padding:6px}",
+      ".quit:hover{color:#e8eef5}",
+      ".msg{font-size:12px;min-height:16px}",
+      ".msg.ok{color:#9ae22c}",
+      ".msg.warn{color:#f5c86b}",
+      "</style>",
+      "<div class='panel'>",
+      "<div class='bar'><span class='brand'>Recorder</span><button class='hide' id='hide'>Hide ‹</button></div>",
+      "<div class='portal'>" + escapeHtml(site.label || site.id) + "</div>",
+      site.landmark ? "<div class='lm'><b>Search this</b>" + escapeHtml(site.landmark) + "</div>" : "",
+      "<ol>" + steps + "</ol>",
+      site.notes ? "<div class='note'>" + escapeHtml(site.notes) + "</div>" : "",
+      "<div class='counts'><b id='events'>0</b> actions · <b id='pages'>0</b> pages · <b id='fields'>0</b> result fields</div>",
+      "<div class='grow'></div>",
+      "<button class='done' id='done'>Done — save recording</button>",
+      "<div class='msg' id='msg'></div>",
+      "<button class='quit' id='quit'>Quit without saving</button>",
+      "</div>"
+    ].join("");
+
+    document.documentElement.appendChild(host);
+
+    var eventsEl = shadow.getElementById("events");
+    var pagesEl = shadow.getElementById("pages");
+    var fieldsEl = shadow.getElementById("fields");
+    var msgEl = shadow.getElementById("msg");
+    var doneEl = shadow.getElementById("done");
+
+    function message(text, kind) {
+      msgEl.textContent = text || "";
+      msgEl.className = "msg" + (kind ? " " + kind : "");
+    }
+
+    var fieldTimer = null;
+
+    function refresh() {
+      var recorded = readEvents();
+      eventsEl.textContent = recorded.length;
+      var urls = {};
+      recorded.forEach(function (event) { urls[event.page_url || ""] = true; });
+      pagesEl.textContent = Math.max(1, Object.keys(urls).length);
+      clearTimeout(fieldTimer);
+      fieldTimer = setTimeout(function () {
+        try {
+          var pairs = window.__TAK_CAPTURE ? window.__TAK_CAPTURE() : [];
+          fieldsEl.textContent = pairs.length;
+        } catch (error) {
+          fieldsEl.textContent = "?";
+        }
+      }, 350);
+    }
+
+    refresh();
+    setInterval(refresh, 2500);
+
+    doneEl.addEventListener("click", function () {
+      doneEl.disabled = true;
+      message("Saving…", "");
+      post("/done", {}).then(function (state) {
+        if (state && state.error) {
+          doneEl.disabled = false;
+          message(state.error, "warn");
+          return;
+        }
+        message("Saved " + (state.steps || 0) + " step(s) and " + (state.fields || 0) +
+                " result field(s). Closing…", "ok");
+      }).catch(function (error) {
+        doneEl.disabled = false;
+        message("Could not reach the recorder: " + error, "warn");
+      });
+    });
+
+    shadow.getElementById("quit").addEventListener("click", function () {
+      message("Discarding this recording…", "warn");
+      post("/cancel", {}).catch(function () { /* the app is closing anyway */ });
+    });
+
+    shadow.getElementById("hide").addEventListener("click", function () {
+      host.style.display = "none";
+      var tab = document.createElement("div");
+      tab.id = PANEL_ID + "-tab";
+      tab.textContent = "Recorder";
+      tab.style.cssText = "position:fixed;right:0;top:120px;z-index:2147483647;background:#84cc16;" +
+        "color:#0b1206;font:700 12px -apple-system,sans-serif;padding:10px 8px;border-radius:8px 0 0 8px;" +
+        "cursor:pointer;box-shadow:-4px 0 12px rgba(0,0,0,.3)";
+      tab.addEventListener("click", function () {
+        tab.remove();
+        host.style.display = "";
+      });
+      document.documentElement.appendChild(tab);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountPanel);
+  } else {
+    mountPanel();
+  }
 })();

@@ -56,7 +56,8 @@
       "adapter": "anoka_tax.json",
       "data_as_of_hint": "'Data Current as of <date>' on the Basic Search page",
       "evidence_notes": "Confirmed live 2026-12-04: disclaimer (#btAgree) gates search; Basic Search uses inpParid / inpNumber / inpStreet; #btSearch submits. Every search that day returned 'The System is currently unavailable due to maintenance'.",
-      "lookup_hint": "Accept the disclaimer, then Basic Search by Parcel ID (no dashes) or address number + street name."
+      "lookup_hint": "Accept the disclaimer, then Basic Search by Parcel ID (no dashes) or address number + street name.",
+      "recorder": "anoka_tax-20261204T183348Z.json"
     },
     {
       "name": "Becker",
@@ -950,6 +951,10 @@
       "ramsey_tax": {
         "trace": "ramsey_tax-20261204T180453Z.json",
         "recorded_utc": "2026-12-04T18:04:53Z"
+      },
+      "anoka_tax": {
+        "trace": "anoka_tax-20261204T183348Z.json",
+        "recorded_utc": "2026-12-04T18:33:48Z"
       }
     }
   }

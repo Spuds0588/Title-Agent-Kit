@@ -115,6 +115,50 @@ class PageScriptTests(unittest.TestCase):
         """Beacon prints label/value rows as <th>label</th><td>value</td>."""
         self.assertIn("cells.every", self.script)
 
+    def test_the_instructions_are_docked_inside_the_portal_page(self):
+        """One window: the panel is injected beside the page, not a second app window."""
+        self.assertIn("__tak-panel-host", self.script)
+        self.assertIn("Done — save recording", self.script)
+        self.assertIn("attachShadow", self.script)
+        self.assertIn("window.__TAK_SITE", self.script)
+
+    def test_panel_clicks_and_typing_are_never_recorded_as_steps(self):
+        self.assertIn("fromPanel", self.script)
+        self.assertGreaterEqual(self.script.count("if (fromPanel(event)) return;"), 4)
+
+    def test_the_panel_posts_to_the_daemon_that_injected_it(self):
+        self.assertIn("window.__TAK_DAEMON", self.script)
+        self.assertIn('post("/done"', self.script)
+
+
+class InjectedScriptTests(unittest.TestCase):
+    def test_the_daemon_injects_the_panel_data_and_its_own_port(self):
+        script = daemon.Session(SITE, ui_port=8899).page_script()
+        self.assertIn('"id": "ramsey_tax"', script)
+        self.assertIn("Search the landmark", script)
+        self.assertIn('window.__TAK_DAEMON = "http://127.0.0.1:8899"', script)
+        self.assertIn("__TAK_RECORDER__", script)
+
+    def test_a_search_page_is_refused_instead_of_saved(self):
+        """Zero result fields keeps recording: that is the search page, not the parcel."""
+        session = daemon.Session(SITE)
+        session.recording = True
+        session.events = [{"type": "input", "selector": "#q", "value": "06"}]
+
+        class StubPage:
+            target = {"id": "stub"}
+
+            def evaluate(self, _script):
+                return []
+
+        session._page = StubPage()
+        session.page = lambda: session._page
+        session._drop_page = lambda: None
+        state = session.done()
+        self.assertIn("result fields", state.get("error", ""))
+        self.assertTrue(session.recording)
+        self.assertIsNone(session.saved_path)
+
 
 class UiTests(unittest.TestCase):
     @classmethod
@@ -137,8 +181,20 @@ class UiTests(unittest.TestCase):
 
     def test_the_instructions_ui_is_served(self):
         page = self.get("/")
-        for needle in ("Start recording", "Done — save recording", "Portal", "step"):
+        for needle in ("Restart recording", "Done — save recording", "Portal", "step",
+                       "docked inside the portal window"):
             self.assertIn(needle, page)
+
+    def test_the_panel_can_post_here_from_the_portal_origin(self):
+        """The docked panel is a script on the county's origin, so answers carry CORS."""
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/status", timeout=5) as response:
+            self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), "*")
+
+    def test_the_app_auto_starts_the_first_pending_portal(self):
+        """No Start button in the flow: opening the app begins the recording."""
+        source = read(os.path.join(ROOT, "scripts", "capture_daemon.py"))
+        self.assertIn("auto-started", source)
+        self.assertIn("start_site=pick_site", source)
 
     def test_the_site_list_is_served_from_the_generated_walkthroughs(self):
         payload = json.loads(self.get("/sites"))

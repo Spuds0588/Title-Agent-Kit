@@ -38,23 +38,23 @@
 <body>
 <header>
   <h1>Recorder</h1>
-  <p>One portal, one lookup. The Chrome window next to this one is the portal.</p>
+  <p>One portal, one lookup. The steps and the Done button are docked inside the portal window.</p>
 </header>
 
 <section>
   <h2>Portal</h2>
   <select id="site"></select>
   <div class="row">
-    <button id="start">Start recording</button>
+    <button id="start">Restart recording</button>
     <button id="done" class="secondary" disabled>Done — save recording</button>
     <button id="cancel" class="danger" disabled>Cancel</button>
   </div>
   <div class="landmark" id="landmark">—</div>
-  <div class="status" id="status">Idle. Pick a portal and press Start recording.</div>
+  <div class="status" id="status">This page is a fallback. The panel lives in the portal window; Done there saves and closes the app.</div>
 </section>
 
 <section>
-  <h2>Do this in the Chrome window</h2>
+  <h2>Do this in the portal window</h2>
   <ol class="steps" id="steps"></ol>
   <p class="notes" id="notes"></p>
 </section>

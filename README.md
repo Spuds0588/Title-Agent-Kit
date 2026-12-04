@@ -84,39 +84,43 @@ orders/<order_key>/
 Re-running an order snapshots the previous state first, so the Finish handoff can
 lead with what changed.
 
-## Recorder app (one lookup, no extension)
+## Recorder app (one lookup, one window)
 
 County portals change, so the kit records one real lookup instead of guessing
-selectors. There is no browser extension to install: a small desktop app shows the
-steps beside a live Chrome window and captures what you do.
+selectors. There is no browser extension to install: the app opens the portal in
+Chrome and docks the steps, landmark and live counters **beside the page**, in that
+same window, so there is no second app to find and no Start button to press.
 
 ```bash
-python3 scripts/capture_daemon.py --site ramsey_tax     # or: --list
+python3 scripts/capture_daemon.py --site scott_tax     # or: --list; no --site picks the next portal
 ```
 
-That serves the instructions UI on `127.0.0.1:8766`, opens it in a small window, and
-launches a visible Chrome you drive by hand. Then:
+Recording begins as soon as the app opens. Then:
 
-1. Read the steps on the left; the landmark is the real address/parcel to search.
-2. **Start recording** in the app, do the lookup in the Chrome window.
-3. **Done — save recording** while the parcel/results page is on screen.
-4. The trace is written to `recordings/<site>-<utc>.json`; feed it to the pipeline:
+1. Read the docked panel on the right: the landmark and the numbered steps.
+2. Do the lookup in the page.
+3. Press **Done — save recording** in the panel while the parcel/results page is on screen.
+4. The trace is written to `recordings/<site>-<utc>.json`, Chrome closes, and the app exits.
 
 ```bash
-python3 scripts/ingest_recording.py --trace recordings/ramsey_tax-<utc>.json
+python3 scripts/ingest_recording.py --trace recordings/scott_tax-<utc>.json
 python3 scripts/build_coverage.py
 python3 scripts/validate.py
 ```
 
 A good capture has one `fill` for the search box, one `click` for the search button,
-and three or more result fields. The app shows those counts, so a zero-field capture
-says so instead of looking like success. Steps and fields survive page navigations
-(the recorder keeps them in the tab's `sessionStorage`), which the old extension did
-not.
+and three or more result fields. The panel counts all three live, and a capture with
+zero result fields is refused (recording simply continues) — that is the search page,
+not the parcel. Steps and fields survive page navigations (the recorder keeps them in
+the tab's `sessionStorage`).
+
+`127.0.0.1:8766` still serves a status page and the JSON the panel uses; open it with
+`--panel` when diagnosing. `--url` points the recorder at a mock page for tests.
 
 ### Desktop build (Tauri)
 
-The same engine, wrapped in a native window that starts it for you:
+The same engine, wrapped in a native shell that starts it for you (the panel is still
+docked inside the portal window):
 
 ```bash
 cd recorder-app/src-tauri && cargo build --release

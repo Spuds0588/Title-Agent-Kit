@@ -2,10 +2,15 @@
 """Desktop capture app for one public-records lookup, with no browser extension.
 
 The recorder used to be a Chrome extension: install it, click the icon, hope the
-content script attached. This is the replacement. It opens a window with the portal's
-instructions, launches a visible Chrome next to it, injects `recorder/recorder.js` into
-every page through the DevTools Protocol, and writes the recording when the owner
-clicks Done.
+content script attached. This is the replacement. It launches a visible Chrome on the
+portal, injects `recorder/recorder.js` into every page through the DevTools Protocol,
+and that script docks the portal's instructions beside the page — one window, no
+second app to find.
+
+Recording starts by itself when the app opens. The owner takes the steps, presses
+**Done** in the docked panel, and the trace is written, Chrome is closed and the app
+exits. A trace with no result fields is refused (and recording continues) so a search
+page can never be saved as a lookup.
 
     python3 scripts/capture_daemon.py            # opens the app UI and a portal
     python3 scripts/capture_daemon.py --list     # portal ids
@@ -66,6 +71,30 @@ def pick_site(sites: list[dict], wanted: str | None) -> dict:
             if site["status"] == status:
                 return site
     return sites[0]
+
+
+PANEL_KEYS = ("id", "label", "county", "status", "landmark", "entry_url", "steps", "notes")
+
+
+def site_snapshot(site: dict) -> dict:
+    return {key: site.get(key) for key in PANEL_KEYS}
+
+
+def site_prefix(site: dict) -> str:
+    """`window.__TAK_SITE` for the docked panel, injected above the recorder itself."""
+    return "window.__TAK_SITE = " + json.dumps(site_snapshot(site), ensure_ascii=False) + ";\n"
+
+
+def close_browser(port: int) -> None:
+    """Ask a Chrome we did not spawn (an earlier run's) to close itself over CDP."""
+    try:
+        version = http_json(f"http://127.0.0.1:{port}/json/version", timeout=3)
+        parsed = urllib.parse.urlparse(version["webSocketDebuggerUrl"])
+        socket = WebSocket(parsed.hostname, parsed.port, parsed.path, timeout=5)
+        socket.send(json.dumps({"id": 1, "method": "Browser.close"}))
+        socket.close()
+    except Exception:  # noqa: BLE001 - already closed, or closing anyway
+        pass
 
 
 def find_browser(explicit: str | None = None) -> str | None:
@@ -229,10 +258,11 @@ class Session:
     """Holds the browser and the in-progress capture. One lookup at a time."""
 
     def __init__(self, site: dict, profile: str = DEFAULT_PROFILE, port: int = CHROME_PORT,
-                 headless: bool = False, browser: str | None = None):
+                 headless: bool = False, browser: str | None = None, ui_port: int = 8766):
         self.site = site
         self.profile = profile
         self.port = port
+        self.ui_port = ui_port
         self.headless = headless
         self.browser = find_browser(browser)
         self.process: subprocess.Popen | None = None
@@ -293,7 +323,7 @@ class Session:
         if self._page:
             self._page.close()
         page = Page(self.port, target)
-        source = open(RECORDER_JS, "r", encoding="utf-8").read()
+        source = self.page_script()
         # Without Page.enable the registration is accepted but never runs on navigation
         # (observed on Chrome 158), which silently loses every recorded step.
         page.call("Page.enable")
@@ -310,10 +340,20 @@ class Session:
         self._page = None
 
     # -- capture ------------------------------------------------------
+    def page_script(self) -> str:
+        """What every page gets: the site's panel data, then the recorder.
+
+        Same injection for both, because the docked panel reads `window.__TAK_SITE` and a
+        fetch from the portal to the daemon would race the first paint.
+        """
+        with open(RECORDER_JS, "r", encoding="utf-8") as handle:
+            return ("window.__TAK_DAEMON = " + json.dumps(f"http://127.0.0.1:{self.ui_port}") + ";\n"
+                    + site_prefix(self.site) + handle.read())
+
     def start(self, url: str | None = None) -> dict:
         self.launch()
         page = self.page()
-        source = open(RECORDER_JS, "r", encoding="utf-8").read()
+        source = self.page_script()
         try:
             # The current document predates this session's init script; install now too.
             page.evaluate("(function(){ " + source + " })()")
@@ -341,7 +381,7 @@ class Session:
         try:
             state = page.evaluate("window.__TAK_RECORDER__ ? window.__TAK_STATE() : null")
             if not state:
-                page.evaluate("(function(){ " + open(RECORDER_JS, encoding="utf-8").read() + " })()")
+                page.evaluate("(function(){ " + self.page_script() + " })()")
                 state = page.evaluate("window.__TAK_RECORDER__ ? window.__TAK_STATE() : null")
             if state:
                 events = page.evaluate("window.__TAK_DRAIN ? window.__TAK_DRAIN() : []") or []
@@ -366,6 +406,12 @@ class Session:
                                    "captured_utc": utc_now()})
         except Exception as error:  # noqa: BLE001
             self.last_error = str(error)
+        if not self.fields:
+            # A trace taken on the search page cannot seed an adapter. Keep recording so
+            # the owner can walk on to the parcel page and press Done again.
+            self.last_error = ("No result fields on this page — finish on the parcel/results "
+                               "page, then press Done again.")
+            return {**self.status(), "error": self.last_error}
         self.recording = False
         self.finished_utc = utc_now()
         recipe = build_recipe(self.site, self.events, self.pages, self.fields, self.finished_utc)
@@ -403,6 +449,20 @@ class Session:
             "started_utc": self.started_utc,
         }
 
+    def shutdown(self) -> None:
+        """Close the recorder's window; the app is done once the trace is on disk."""
+        self._drop_page()
+        process, self.process = self.process, None
+        if process and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except Exception:  # noqa: BLE001 - it is going away either way
+                process.kill()
+        elif self.browser_up():
+            # This recording reused Chrome from an earlier run, so it has no child PID.
+            close_browser(self.port)
+
 
 def host_of(url: str | None) -> str | None:
     if not url:
@@ -422,6 +482,26 @@ def utc_now() -> str:
 SESSION: Session | None = None
 SITES: list[dict] = []
 SESSION_LOCK = threading.Lock()
+SERVER: ThreadingHTTPServer | None = None
+
+
+def stop_app(delay: float = 0.6) -> None:
+    """Close the portal window and quit once the saved (or discarded) trace is answered.
+
+    The delay lets the panel's fetch read its response before the socket and the
+    browser go away; otherwise the panel shows a network error after a good save.
+    """
+    def run() -> None:
+        time.sleep(delay)
+        global SESSION
+        with SESSION_LOCK:
+            session, SESSION = SESSION, None
+        if session:
+            session.shutdown()
+        if SERVER:
+            SERVER.shutdown()
+
+    threading.Thread(target=run, daemon=True).start()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -434,8 +514,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        # The docked panel is a script on the county's own origin posting here.
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self) -> None:  # noqa: N802 - http.server API
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def _json(self, payload: dict, code: int = 200) -> None:
         self._send(code, json.dumps(payload).encode("utf-8"), "application/json")
@@ -484,7 +576,11 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"error": "not started"}, 409)
                     return
                 with SESSION_LOCK:
-                    self._json(SESSION.done())
+                    state = SESSION.done()
+                self._json(state)
+                if not state.get("error"):
+                    # Saved: the panel said so, now close the window and quit.
+                    stop_app()
                 return
             if path == "/cancel":
                 if not SESSION:
@@ -492,6 +588,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 with SESSION_LOCK:
                     self._json(SESSION.cancel())
+                stop_app()
                 return
             if path == "/shutdown":
                 self._json({"ok": True})
@@ -503,14 +600,30 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": "not found"}, 404)
 
 
-def serve(port: int, sites: list[dict], open_browser: bool = True) -> None:
-    global SITES
+def serve(port: int, sites: list[dict], open_browser: bool = False,
+          start_site: dict | None = None, start_url: str | None = None,
+          profile: str = DEFAULT_PROFILE, chrome_port: int = CHROME_PORT) -> None:
+    global SITES, SERVER, SESSION
     SITES = sites
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
+    SERVER = server
     url = f"http://127.0.0.1:{port}/"
     print(f"recorder app: {url}", flush=True)
-    if os.environ.get("TAK_NO_OPEN") != "1" and open_browser:
+    if start_site:
+        # No Start button: opening the app opens the portal and begins recording.
+        def boot() -> None:
+            global SESSION
+            try:
+                with SESSION_LOCK:
+                    SESSION = Session(start_site, profile=profile, port=chrome_port, ui_port=port)
+                    SESSION.start(url=start_url)
+                print(f"recording: {start_site.get('id')} (auto-started)", flush=True)
+            except Exception as error:  # noqa: BLE001 - report, keep the app up for /status
+                print(f"ERROR: could not start the recording: {error}", file=sys.stderr, flush=True)
+
+        threading.Thread(target=boot, daemon=True).start()
+    if open_browser and os.environ.get("TAK_NO_OPEN") != "1":
         opener = find_browser()
         if opener:
             subprocess.Popen([opener, "--new-window", "--app=" + url],
@@ -528,7 +641,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8766, help="local UI port")
     parser.add_argument("--chrome-port", type=int, default=CHROME_PORT)
     parser.add_argument("--profile", default=DEFAULT_PROFILE)
-    parser.add_argument("--no-open", action="store_true", help="do not open a browser window for the UI")
+    parser.add_argument("--url", help="open this page instead of the portal entry (tests/mocks)")
+    parser.add_argument("--panel", action="store_true",
+                        help="also open the status page in its own window (diagnostics only)")
+    parser.add_argument("--no-open", action="store_true",
+                        help="kept for the desktop shell: the panel docks inside the portal")
     parser.add_argument("--list", action="store_true", help="list portal ids and exit")
     args = parser.parse_args(argv)
 
@@ -545,7 +662,9 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: Chrome/Chromium not found (set TAK_BROWSER)", file=sys.stderr)
         return 2
 
-    serve(args.port, sites, open_browser=not args.no_open)
+    serve(args.port, sites, open_browser=bool(args.panel),
+          start_site=pick_site(sites, args.site), start_url=args.url,
+          profile=args.profile, chrome_port=args.chrome_port)
     return 0
 
 

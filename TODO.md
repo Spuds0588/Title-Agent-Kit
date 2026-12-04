@@ -3,8 +3,11 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-04:** 219 tests green (~7 s, one opt-in live test skipped by
-default). Every baselined portal passes `scripts/verify_live_adapters.py` against
+**State as of 2026-12-04:** 227 tests green (~7 s, one opt-in live test skipped by
+default). The recorder is one window: the steps, landmark and counters dock inside
+the portal page, recording starts on launch, and Done saves, closes Chrome and exits.
+Anoka is captured and ingested (`recorded`, adapter `recipe_unverified`); Scott,
+Washington, Dakota, Carver and MCRO are still `needs_recording`. Every baselined portal passes `scripts/verify_live_adapters.py` against
 the live site in one cold-profile run (4 checks: Hennepin parcel, Hennepin taxes
 due, MNSOS entity, Ramsey parcel). Ramsey moved `recorded -> automated` from a real
 live run and reads six fields out of Beacon's tables. The recorder app and the
@@ -33,11 +36,12 @@ here is "maybe doable".
 
 | Open item | Class | What unblocks it (one human step) |
 | :--- | :--- | :--- |
-| P0-2 Anoka, P0-3 Scott, P0-4 Washington, P0-6 Dakota, P0-7 Carver | needs recording | `python3 scripts/capture_daemon.py --site <id>`, do the lookup, click Done, hand over `recordings/<site>-<utc>.json`. Without a capture the selectors are documentation guesses, so a "pass" would prove nothing. |
+| P0-3 Scott, P0-4 Washington, P0-6 Dakota, P0-7 Carver | needs recording | `python3 scripts/capture_daemon.py --site <id>` (or no `--site` for the next one): the portal opens with the steps docked beside it and recording already running. Do the lookup, press **Done — save recording** on the parcel page, hand over `recordings/<site>-<utc>.json`. Without a capture the selectors are documentation guesses, so a "pass" would prove nothing. |
+| P0-2 Anoka | recorded, needs confirmation | `recordings/anoka_tax-20261204T183348Z.json` is ingested and the adapter is written, but `live_checks.json` may only list adapters a human has confirmed in a browser. Confirm the parcel's tax year / address / class / owner on the page, then it can get a baseline and be promoted. |
 | P0-5 MCRO | needs recording | same flow with `--site mcro_courts`; the case-detail header is only visible after a real search. |
 | P0-8 delinquency, P0-9 land system | needs those recordings | They read fields that only appear on the county detail pages. Hennepin already ships both (`hennepin_tax_due`, Torrens); Ramsey's page never states a land system, so Ramsey is documented as intentionally dropped rather than guessed. |
 | P2-1 outstate batch (10 counties) | needs recordings + portals | Each is a new portal entry: add the site, get a capture, ingest, baseline, promote. No capture → no adapter worth writing. |
-| P2-3 Beacon reuse, P2-4 GCS reuse | needs Scott/Anoka captures | A shared template can only be shaped by two real pages. With one side captured, the other side would be invented selectors. |
+| P2-3 Beacon reuse, P2-4 GCS reuse | needs Scott capture | Anoka (GCS) is now captured, so the GCS side of the shared template has a real page; Scott is the missing second Beacon/GCS side. With one side only, the other side would be invented selectors. |
 | P1-1b issue-relay deploy | account + token | `cd worker && npx wrangler deploy`, then `wrangler secret put GITHUB_TOKEN` (fine-grained, Issues: write) and `GITHUB_REPO`, then set `diagnostics.issue_worker_url`. A local worker has no URL to POST to, and a committed token is a leak. |
 | P0-0b live verifier in CI | policy decision | Your call whether GitHub's shared runners may send traffic to county portals. The job is a five-line workflow once you say yes; it is not a coding question. |
 | P1-5 first real order walkthrough | human walkthrough | Needs a title processor and one real intake to time. The `<5 min setup` / `<2 min per order` claims stay unproven until then; no test can stand in. |

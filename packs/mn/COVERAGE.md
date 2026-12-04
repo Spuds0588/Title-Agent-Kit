@@ -14,7 +14,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 ## Totals
 
 - Sites tracked: 9
-- Counties: 87 automated 2, manual 80, needs_recording 5
+- Counties: 87 automated 2, manual 80, needs_recording 4, recorded 1
 
 ## Automated and recorded sites
 
@@ -23,12 +23,12 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Hennepin County tax + taxes due | automated | `hennepin_tax.json, hennepin_tax_due.json` | 2026-12-04 | https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128 |
 | MNSOS entity standing | automated | `mnsos_entities.json` | 2026-12-04 | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
 | Ramsey County (Beacon) | automated | `ramsey_tax.json` | 2026-12-04 | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
+| Anoka County (GCS Public Access) | recorded | `anoka_tax.json` | — | https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined |
 
 ## Waiting on one recording
 
 | Site | Landmark to use | Why it is not automated yet |
 | :--- | :--- | :--- |
-| Anoka County (GCS Public Access) | 2100 3rd Ave, Anoka (county government center) | Accept the disclaimer (#btAgree) as the first recorded click. If the page says 'The System is currently unavailable due to maintenance', that is a county outage — stop and wait. |
 | Scott County (GCS PropertyInfo) | Scott County Government Center, Shakopee | The records portal is the www2 host, not scottcountymn.gov. |
 | Washington County (Aumentum) | Washington County Government Center, Stillwater | Accept the cookie banner (#btn-accept). The Search button stays disabled until the PIN field has a value, so record a real click after typing. |
 | Dakota County (Esri) | Dakota County Government Center, Hastings | The search box is a suggestion combobox: type, pause, click the suggestion, then open the info panel. That suggestion click is the step automation is missing. |
@@ -40,7 +40,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | County | Status | Site |
 | :--- | :--- | :--- |
 | Aitkin | manual | — |
-| Anoka | needs_recording | anoka_tax |
+| Anoka | recorded | anoka_tax |
 | Becker | manual | — |
 | Beltrami | manual | — |
 | Benton | manual | — |
