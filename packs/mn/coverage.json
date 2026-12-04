@@ -20,7 +20,7 @@
       ],
       "recorder_entry": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
       "landmark": "Parcel 22-029-24-42-0128 (350 5th St N, Minneapolis \u2014 county building)",
-      "verified_utc": "2026-12-04T16:08:42Z",
+      "verified_utc": "2026-12-04T17:12:13Z",
       "summary": "Works out of the box; verified against the live portal.",
       "notes": "Deep link by PID. The detail page prints 'Abstract or Torrens'; the Treasurer page prints the installment rows and the 'no prior year taxes due' sentence.",
       "guide_steps": []
@@ -34,9 +34,9 @@
       "adapters": [
         "mnsos_entities.json"
       ],
-      "recorder_entry": "https://mblsportal.sos.mn.us/Business/BusinessSearch",
+      "recorder_entry": "https://mblsportal.sos.mn.gov/Business/BusinessSearch",
       "landmark": "Target Corporation (public company)",
-      "verified_utc": "2026-12-04T16:08:56Z",
+      "verified_utc": "2026-12-04T17:12:48Z",
       "summary": "Works out of the box; verified live.",
       "notes": "Search by Business Name with Begins With + Active. Returns name, status, type and the details link.",
       "guide_steps": []
@@ -191,25 +191,6 @@
         "Run the search with 'Target Corporation' and open one result header.",
         "Stop on the results or case header and download the .json."
       ]
-    }
-  ],
-  "fixtures": [
-    {
-      "id": "synthetic_demo",
-      "label": "Synthetic Demo County (test fixture)",
-      "county": null,
-      "kind": "county_tax",
-      "status": "needs_recording",
-      "adapters": [
-        "synthetic_demo_tax.json"
-      ],
-      "recorder_entry": "https://example.gov/synthetic",
-      "landmark": "1 Test Fixture Way (invented, not a real parcel)",
-      "verified_utc": null,
-      "summary": "TEST FIXTURE ONLY. Never published; proves the ingest pipeline flips a site to recorded.",
-      "notes": "Synthetic entry used by tests/test_coverage_pipeline.py. It must never appear on the published page or in the guide.",
-      "guide_steps": [],
-      "synthetic": true
     }
   ],
   "counties": [
@@ -735,5 +716,6 @@
       "site_id": null,
       "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
     }
-  ]
+  ],
+  "fixtures": []
 }

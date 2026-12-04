@@ -21,7 +21,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Site | Status | Adapter(s) | Recorder entry |
 | :--- | :--- | :--- | :--- |
 | Hennepin County tax + taxes due | automated | `hennepin_tax.json, hennepin_tax_due.json` | https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128 |
-| MNSOS entity standing | automated | `mnsos_entities.json` | https://mblsportal.sos.mn.us/Business/BusinessSearch |
+| MNSOS entity standing | automated | `mnsos_entities.json` | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
 
 ## Waiting on one recording
 

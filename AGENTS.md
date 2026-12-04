@@ -139,6 +139,15 @@ Every public claim about which counties are covered comes from that one file.
 - To add a portal: add the site (entry URL, landmark, `guide_steps`) to the data
   file, regenerate, then record. `scripts/ingest_recording.py` refuses a trace
   whose host is not in the data file, on purpose.
+- **`automated` is granted only by `scripts/promote_coverage.py`**, from a real
+  `scripts/verify_live_adapters.py --report` run. It writes
+  `live_checks.json` -> `verification.<site>` (checked host, landmark present,
+  labels read, timestamp, report SHA-256, per-adapter result) and only then flips
+  `recorded -> automated`. Never hand-set `automated` and never write a baseline by
+  hand; `validate.py` fails when a status has no matching passing evidence.
+- Ingest stops at `recorded`, promotion starts there. A failing verifier run
+  demotes an `automated` site back to `recorded` and clears `verified_utc`; that is
+  the intended revocation path, not a bug to work around.
 
 ## 4. Order lifecycle & idempotency
 

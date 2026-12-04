@@ -87,6 +87,18 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 ## 3. Closed 2026-12-05 (do not redo)
 
+- [x] **`automated` is now an outcome of the tooling.** `scripts/promote_coverage.py`
+      consumes a `scripts/verify_live_adapters.py --report` run, requires a pass for
+      every adapter from the site's own host with all adapter labels present and a
+      fresh timestamp, writes `live_checks.json` -> `verification.<site>` (host,
+      landmark, labels, timestamp, report SHA-256, per-adapter result) and only then
+      flips `recorded -> automated`, regenerating the page and docs. A failing run
+      demotes back to `recorded`. `validate.py` fails loudly on any `automated` site
+      without a matching passing baseline (and on a pass baseline left at
+      `recorded`). Ingest still stops at `recorded`. 16 tests in
+      `tests/test_promotion.py` cover accept, every reject, demotion, the
+      needs_recording guard and committed-data backing.
+
 - [x] **Coverage is a pipeline, not prose.** `packs/mn/coverage.json` lists all 87
       counties and 9 portal sites with status, recorder entry, landmark and notes;
       `scripts/build_coverage.py` generates the `index.html` table, `packs/mn/COVERAGE.md`

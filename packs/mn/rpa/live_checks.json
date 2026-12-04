@@ -11,47 +11,245 @@
       "id": "hennepin_tax",
       "adapter": "hennepin_tax",
       "county": "Hennepin",
-      "args": ["--county", "Hennepin", "--parcel", "22-029-24-42-0128"],
+      "args": [
+        "--county",
+        "Hennepin",
+        "--parcel",
+        "22-029-24-42-0128"
+      ],
       "landmark": "350 5TH ST N #001, Minneapolis MN (public building, zero PII)",
       "why": "Proves the shipped labeled_lines extractor reads the live PINS detail page.",
       "expect": [
-        { "field": "property_id", "match": "digits", "value": "2202924420128", "required": true },
-        { "field": "owner_name", "match": "contains", "value": "BIT NLG III INVESTORS LLC", "required": true },
-        { "field": "land_system", "match": "equals", "value": "TORRENS", "required": true },
-        { "field": "municipality", "match": "contains", "value": "MINNEAPOLIS", "required": true },
-        { "field": "total_tax", "match": "money", "value": "18.27", "required": true },
-        { "field": "total_special_assessments", "match": "absent", "required": true }
+        {
+          "field": "property_id",
+          "match": "digits",
+          "value": "2202924420128",
+          "required": true
+        },
+        {
+          "field": "owner_name",
+          "match": "contains",
+          "value": "BIT NLG III INVESTORS LLC",
+          "required": true
+        },
+        {
+          "field": "land_system",
+          "match": "equals",
+          "value": "TORRENS",
+          "required": true
+        },
+        {
+          "field": "municipality",
+          "match": "contains",
+          "value": "MINNEAPOLIS",
+          "required": true
+        },
+        {
+          "field": "total_tax",
+          "match": "money",
+          "value": "18.27",
+          "required": true
+        },
+        {
+          "field": "total_special_assessments",
+          "match": "absent",
+          "required": true
+        }
       ]
     },
     {
       "id": "hennepin_tax_due",
       "adapter": "hennepin_tax_due",
       "county": "Hennepin",
-      "args": ["--county", "Hennepin", "--parcel", "22-029-24-42-0128"],
+      "args": [
+        "--county",
+        "Hennepin",
+        "--parcel",
+        "22-029-24-42-0128"
+      ],
       "landmark": "350 5TH ST N #001, Minneapolis MN (public building, zero PII)",
       "why": "Proves the delinquency page is reachable, that rows with a parenthetical label ('1st half tax (due 05/15/2026)') are read, and that the page's own prior-year sentence is captured.",
       "expect": [
-        { "field": "owner_name", "match": "contains", "value": "BIT NLG III INVESTORS LLC", "required": true },
-        { "field": "first_half_tax", "match": "money", "value": "18.27", "required": true },
-        { "field": "total_due_row", "match": "money_any", "required": true },
-        { "field": "prior_year_statement", "match": "contains", "value": "no prior year taxes due", "required": true }
+        {
+          "field": "owner_name",
+          "match": "contains",
+          "value": "BIT NLG III INVESTORS LLC",
+          "required": true
+        },
+        {
+          "field": "first_half_tax",
+          "match": "money",
+          "value": "18.27",
+          "required": true
+        },
+        {
+          "field": "total_due_row",
+          "match": "money_any",
+          "required": true
+        },
+        {
+          "field": "prior_year_statement",
+          "match": "contains",
+          "value": "no prior year taxes due",
+          "required": true
+        }
       ]
     },
     {
       "id": "mnsos_entities",
       "adapter": "mnsos_entities",
       "county": null,
-      "args": ["--entity", "Target Corporation"],
+      "args": [
+        "--entity",
+        "Target Corporation"
+      ],
       "landmark": "Target Corporation (public company)",
       "requires_headed": true,
       "why": "Proves the shipped css extractor reads the live Business Filings results table, including an href attribute.",
       "stuck_notes": "Headless Chromium gets ERR_CONNECTION_RESET from mblsportal.sos.mn.gov (observed 2026-12-04T16:06Z); the verifier reports that as Stuck. Run headed.",
       "expect": [
-        { "field": "entity_name", "match": "equals", "value": "Target Corporation", "required": true },
-        { "field": "entity_status", "match": "equals", "value": "Active", "required": true },
-        { "field": "entity_type", "match": "contains", "value": "Business Corporation", "required": true },
-        { "field": "details_href", "match": "contains", "value": "/Business/SearchDetails", "required": true }
+        {
+          "field": "entity_name",
+          "match": "equals",
+          "value": "Target Corporation",
+          "required": true
+        },
+        {
+          "field": "entity_status",
+          "match": "equals",
+          "value": "Active",
+          "required": true
+        },
+        {
+          "field": "entity_type",
+          "match": "contains",
+          "value": "Business Corporation",
+          "required": true
+        },
+        {
+          "field": "details_href",
+          "match": "contains",
+          "value": "/Business/SearchDetails",
+          "required": true
+        }
       ]
     }
-  ]
+  ],
+  "verification": {
+    "hennepin_tax": {
+      "result": "pass",
+      "verified_utc": "2026-12-04T17:12:13Z",
+      "checked_host": "www16.co.hennepin.mn.us",
+      "entry_url": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
+      "landmark": "350 5TH ST N #001, Minneapolis MN (public building, zero PII)",
+      "landmark_present": true,
+      "labels": [
+        "addition_name",
+        "construction_year",
+        "estimated_market_value",
+        "land_system",
+        "metes_and_bounds",
+        "municipality",
+        "owner_name",
+        "parcel_size",
+        "property_address",
+        "property_id",
+        "school_district",
+        "taxable_market_value",
+        "taxpayer_name_and_address",
+        "total_net_tax",
+        "total_tax"
+      ],
+      "adapters": {
+        "hennepin_tax": {
+          "result": "pass",
+          "url": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
+          "checked_utc": "2026-12-04T17:12:08Z",
+          "labels_present": [
+            "addition_name",
+            "construction_year",
+            "estimated_market_value",
+            "land_system",
+            "metes_and_bounds",
+            "municipality",
+            "owner_name",
+            "parcel_size",
+            "property_address",
+            "property_id",
+            "school_district",
+            "taxable_market_value",
+            "taxpayer_name_and_address",
+            "total_net_tax",
+            "total_tax"
+          ],
+          "labels_expected_absent": [
+            "total_special_assessments"
+          ],
+          "fields_read": [
+            "addition_name",
+            "construction_year",
+            "estimated_market_value",
+            "land_system",
+            "metes_and_bounds",
+            "municipality",
+            "owner_name",
+            "parcel_size",
+            "property_address",
+            "property_id",
+            "school_district",
+            "taxable_market_value",
+            "taxpayer_name_and_address",
+            "total_net_tax",
+            "total_tax"
+          ]
+        },
+        "hennepin_tax_due": {
+          "result": "pass",
+          "url": "https://www16.co.hennepin.mn.us/taxpayments/taxesdue.jsp?pid=2202924420128",
+          "checked_utc": "2026-12-04T17:12:13Z",
+          "labels_present": [],
+          "labels_expected_absent": [],
+          "fields_read": [
+            "first_half_tax",
+            "owner_name",
+            "prior_year_statement",
+            "property_id_and_class",
+            "second_half_tax",
+            "total_due_row"
+          ]
+        }
+      },
+      "report": "tak-live-hennepin.json",
+      "report_sha256": "7b285c9c2177fc0a52b9e6fd6a318643aaf7df3dbec9bb4674e2dea9121a5387",
+      "report_checked_utc": "2026-12-04T17:12:13Z"
+    },
+    "mnsos_entities": {
+      "result": "pass",
+      "verified_utc": "2026-12-04T17:12:48Z",
+      "checked_host": "mblsportal.sos.mn.gov",
+      "entry_url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch",
+      "landmark": "Target Corporation (public company)",
+      "landmark_present": true,
+      "labels": [],
+      "adapters": {
+        "mnsos_entities": {
+          "result": "pass",
+          "url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch?BusinessName=Target%20Corporation&IncludePriorNames=False&Status=Active&Type=Contains",
+          "checked_utc": "2026-12-04T17:12:48Z",
+          "labels_present": [],
+          "labels_expected_absent": [],
+          "fields_read": [
+            "details_href",
+            "entity_name",
+            "entity_name_type",
+            "entity_status",
+            "entity_type"
+          ]
+        }
+      },
+      "report": "tak-live-mnsos.json",
+      "report_sha256": "716a3366845cff146a2870f25486310792ce3c82a31eab989f9baf5a0dbf40b9",
+      "report_checked_utc": "2026-12-04T17:12:48Z"
+    }
+  }
 }

@@ -285,6 +285,79 @@ def check_coverage(root: str, problems: Problems, counties: list[dict]) -> None:
                      "every county must be listed")
 
 
+def check_verification_baselines(root: str, problems: Problems) -> None:
+    """An `automated` claim needs a passing, matching baseline entry.
+
+    Promotion (`scripts/promote_coverage.py`) is the only writer of both sides, so a
+    hand-edited status shows up here as a coverage site with no evidence.
+    """
+    coverage = load_json(os.path.join(root, "packs", "mn", "coverage.json"), problems)
+    checks = load_json(os.path.join(root, "packs", "mn", "rpa", "live_checks.json"), problems)
+    if not isinstance(coverage, dict) or not isinstance(checks, dict):
+        return
+    baseline = checks.get("verification") or {}
+    if not isinstance(baseline, dict):
+        problems.add("packs/mn/rpa/live_checks.json: 'verification' must be an object")
+        return
+    known = {str(check.get("id")) for check in checks.get("checks") or []}
+    sites = list(coverage.get("sites") or []) + list(coverage.get("fixtures") or [])
+    ids = {site.get("id") for site in sites}
+
+    for site in sites:
+        site_id = site.get("id")
+        entry = baseline.get(site_id)
+        if site.get("status") == "automated":
+            if not site.get("verified_utc"):
+                problems.add(f"coverage site '{site_id}': automated without verified_utc")
+            if not isinstance(entry, dict):
+                problems.add(
+                    f"coverage site '{site_id}': automated but packs/mn/rpa/live_checks.json "
+                    f"has no 'verification.{site_id}' baseline. Run "
+                    "scripts/promote_coverage.py --report <verifier.json>; never hand-edit the status.")
+                continue
+            if entry.get("result") != "pass":
+                problems.add(f"coverage site '{site_id}': automated but baseline result is "
+                             f"{entry.get('result')!r}, not 'pass'")
+            if entry.get("verified_utc") != site.get("verified_utc"):
+                problems.add(
+                    f"coverage site '{site_id}': verified_utc {site.get('verified_utc')!r} does not "
+                    f"match baseline verified_utc {entry.get('verified_utc')!r}")
+            entry_host = str(entry.get("entry_url") or "")
+            site_host = str(site.get("recorder_entry") or "")
+            if entry_host and site_host and entry_host.split("//")[-1].split("/")[0].lower() != \
+                    site_host.split("//")[-1].split("/")[0].lower():
+                problems.add(f"coverage site '{site_id}': baseline entry_url host does not "
+                             f"match recorder_entry ({entry_host} vs {site_host})")
+            if not entry.get("checked_host"):
+                problems.add(f"coverage site '{site_id}': baseline is missing checked_host")
+            if not entry.get("landmark_present"):
+                problems.add(f"coverage site '{site_id}': baseline is missing landmark_present=true")
+            if not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("report_sha256") or "")):
+                problems.add(f"coverage site '{site_id}': baseline has no report_sha256 provenance")
+            adapters = entry.get("adapters") or {}
+            for name in site.get("adapters") or []:
+                adapter_id = name[:-5] if name.endswith(".json") else name
+                record = adapters.get(adapter_id) or {}
+                if record.get("result") != "pass":
+                    problems.add(f"coverage site '{site_id}': baseline has no passing result for "
+                                 f"adapter '{adapter_id}'")
+                if adapter_id not in known:
+                    problems.add(f"coverage site '{site_id}': adapter '{adapter_id}' has no check "
+                                 "in live_checks.json to promote against")
+            if not entry.get("labels") and not entry.get("adapters"):
+                problems.add(f"coverage site '{site_id}': baseline records no labels or adapters")
+        elif isinstance(entry, dict) and entry.get("result") == "pass":
+            problems.add(
+                f"coverage site '{site_id}': has a passing baseline but status is "
+                f"{site.get('status')!r}. Run scripts/promote_coverage.py --report <verifier.json> "
+                "or re-run the verifier if the claim was revoked.")
+
+    for key in baseline:
+        if key not in ids:
+            problems.add(f"packs/mn/rpa/live_checks.json: baseline 'verification.{key}' has no "
+                         "matching coverage site")
+
+
 def check_adapters(root: str, problems: Problems) -> list[dict]:
     directory = os.path.join(root, "packs", "mn", "rpa", "adapters")
     if not os.path.isdir(directory):
@@ -360,6 +433,7 @@ def check_required_files(root: str, problems: Problems) -> None:
         "extension/RECORDING_GUIDE.md",
         "scripts/build_coverage.py",
         "scripts/ingest_recording.py",
+        "scripts/promote_coverage.py",
         "packs/_template/PACK.md",
         "templates/defect_builder.html",
         "templates/seller_info_clarification.md",
@@ -399,6 +473,7 @@ def validate(root: str = ".") -> Problems:
     check_config(root, problems)
     counties = check_counties(root, problems)
     check_coverage(root, problems, counties)
+    check_verification_baselines(root, problems)
     check_adapters(root, problems)
     check_required_files(root, problems)
     return problems

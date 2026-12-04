@@ -102,7 +102,7 @@ config/     workspace.schema.json, workspace.default.json
 skills/     onboard-shop, intake-order, precheck-mn, defect-outreach, report-portal-issue
 packs/      _template/ and mn/ (PACK.md, counties.json, playbooks/, rpa/)
 scripts/    state_manager.py, update_kit.py, scrub_and_report.py, validate.py,
-            build_coverage.py, ingest_recording.py
+            build_coverage.py, ingest_recording.py, promote_coverage.py
 templates/  defect_builder.html, four outreach drafts
 vendor/     maillayer.js (vendored composer, no CDN)
 extension/  MV3 Chrome/Edge recorder + recipe runner
@@ -181,7 +181,30 @@ written. `recorded` never means `automated`: that still requires
 
 Sites marked `synthetic` in the data file are test fixtures. They are never
 rendered on the page or in the docs (`--include-synthetic` exists only for tests),
-so a fixture can never be mistaken for real coverage.
+so a fixture can never be mistaken for real coverage. The committed
+`packs/mn/coverage.json` carries none: the test fixture lives in
+`tests/fixtures/coverage_synthetic.json` and is injected into a temporary copy.
+
+### `automated` is evidence, not an edit
+
+```bash
+python3 scripts/verify_live_adapters.py --json --report /tmp/live.json
+python3 scripts/promote_coverage.py --report /tmp/live.json
+```
+
+Promotion requires a passing run for every adapter the site declares, read from the
+site's own host, with every adapter label present and a fresh timestamp
+(`--max-age-days`, default 30). It writes the baseline into
+`packs/mn/rpa/live_checks.json` under `verification.<site>` — checked host, landmark
+presence, labels read, timestamp, the report's SHA-256, and a result per adapter —
+and only then flips `recorded -> automated`, regenerating the page and docs in the
+same step. A failing run **demotes** an `automated` site back to `recorded` and
+clears `verified_utc`, so the claim is revocable by the same tooling that granted it.
+
+`python3 scripts/validate.py` fails if any `automated` site has no matching passing
+baseline, if the baseline timestamp or host disagrees with the data file, or if a
+site has a passing baseline but is still marked `recorded` — so hand-editing the
+status cannot survive CI. Ingest still stops at `recorded`.
 
 ## Contributing
 

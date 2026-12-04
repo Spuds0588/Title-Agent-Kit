@@ -5,7 +5,67 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-05 (latest) — coverage became a pipeline
+## 2026-12-05 (latest) — `automated` became evidence
+
+Coverage was reproducible up to a point: `needs_recording -> recorded` came from a
+trace, but `recorded -> automated` was a hand edit. The claim that mattered most was
+the only one the tooling could not grant — or take back.
+
+### What shipped
+
+- **`scripts/promote_coverage.py`** reads a `verify_live_adapters.py --report` run and
+  requires, per adapter, a `pass` status, the site's own host in the result URL, at
+  least one extracted field, every adapter label present (minus fields the baseline
+  marks legitimately absent), and a timestamp inside `--max-age-days` (default 30).
+- It writes `packs/mn/rpa/live_checks.json` -> `verification.<site>`: checked host,
+  entry URL, landmark, `landmark_present`, labels read, per-adapter result, the
+  report's SHA-256 and checked time. Only then does it flip `recorded -> automated`,
+  and it regenerates the page and docs in the same step so the claim appears
+  everywhere or nowhere.
+- **Revocation is the same command.** A failing, stuck or mismatched run on a site
+  that is already `automated` sets it back to `recorded`, clears `verified_utc` and
+  records the failure reason in the baseline.
+- **`validate.py`** fails when an `automated` site has no baseline, when the result
+  is not `pass`, when `verified_utc` or the host disagrees with the data file, when an
+  adapter has no passing record, or when a passing baseline sits on a site still
+  marked `recorded`. Ingest is untouched and still cannot promote.
+- **The synthetic fixture left the committed data.** `packs/mn/coverage.json` now has
+  an empty `fixtures` array; the fixture is `tests/fixtures/coverage_synthetic.json`
+  and is injected into temp copies, so "no synthetic site in committed data" is a
+  literal fact rather than a rendering convention.
+
+### Proven with real runs, not stand-ins
+
+The two shipped `automated` sites were verified again from this machine:
+Hennepin headless (exit 0, `2026-12-04T17:12:13Z`, both `hennepin_tax` and
+`hennepin_tax_due` passing) and MNSOS headed as its adapter requires (exit 0,
+`2026-12-04T17:12:48Z`). Those two reports are what the baselines now record.
+
+Two real problems surfaced while doing it:
+
+- **MNSOS was pointed at the wrong host.** `coverage.json` said
+  `mblsportal.sos.mn.us`; the adapter and the live portal are `.mn.gov`. Promotion
+  refused the evidence and **demoted** the site — exactly the behaviour wanted — so the
+  data was corrected and the site re-promoted from the same run. The public row is
+  unchanged; only `packs/mn/COVERAGE.md` now carries the right URL.
+- **Promotion rendered one status behind.** It generated the page before persisting
+  the new status, so `--check` reported drift immediately afterwards. The order is
+  now: write status and baseline, then render.
+
+### Verified
+
+- 149 tests pass (16 new in `tests/test_promotion.py`), `validate.py` OK on the
+  committed data, `build_coverage.py --check` clean.
+- The synthetic site walked `needs_recording -> recorded` (ingest) `-> automated`
+  (promotion with a synthetic report) in a temp copy, rendered as `Automated`, then
+  was demoted by a failing run and rendered as `Recorded`; every reject case left the
+  temp data byte-identical.
+- `index.html` is unchanged by this work — no real status moved — and the live page
+  still matches the data file.
+
+---
+
+## 2026-12-05 (earlier) — coverage became a pipeline
 
 The coverage table was hand-written prose that would rot the moment a recording
 landed: one set of claims in the HTML table, another in the README, and a TODO table

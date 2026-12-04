@@ -71,13 +71,15 @@ class CoverageDataTest(unittest.TestCase):
             self.assertIn(site["status"], allowed, site["id"])
             self.assertTrue(site["recorder_entry"].startswith("https://"), site["id"])
 
-    def test_fixture_is_clearly_marked_synthetic(self):
-        fixtures = self.data["fixtures"]
-        self.assertTrue(fixtures)
-        for fixture in fixtures:
-            self.assertTrue(fixture.get("synthetic"), fixture["id"])
-            self.assertNotIn(fixture["label"], [c["name"] for c in self.data["counties"]])
-            self.assertNotIn(fixture["label"], [s["label"] for s in self.data["sites"]])
+    def test_fixture_is_clearly_marked_synthetic_and_lives_outside_committed_data(self):
+        self.assertEqual(self.data["fixtures"], [],
+                         "synthetic sites must not live in the committed coverage data")
+        fixture = json.loads(read(os.path.join("tests", "fixtures", "coverage_synthetic.json")))
+        self.assertTrue(fixture.get("synthetic"), fixture["id"])
+        self.assertIn("Synthetic", fixture["label"])
+        self.assertNotIn(fixture["label"], [c["name"] for c in self.data["counties"]])
+        self.assertNotIn(fixture["label"], [s["label"] for s in self.data["sites"]])
+        self.assertEqual(fixture["recorder_entry"], "https://example.gov/synthetic")
 
 
 class RegenerationTest(unittest.TestCase):
@@ -116,6 +118,12 @@ class RegenerationTest(unittest.TestCase):
                         if s["status"] == "automated")
         self.assertEqual(rows.count("pill-ok"), automated)
 
+    def test_committed_coverage_data_has_no_synthetic_site(self):
+        text = read(os.path.join("packs", "mn", "coverage.json"))
+        self.assertNotIn("Synthetic Demo County", text)
+        self.assertNotIn("example.gov", text)
+        self.assertNotIn("synthetic", text.lower())
+
     def test_synthetic_fixture_never_appears_in_published_outputs(self):
         outputs = build_coverage.build(ROOT)
         for relative, content in outputs.items():
@@ -126,7 +134,8 @@ class RegenerationTest(unittest.TestCase):
     @staticmethod
     def data_with_fixture():
         data = json.loads(read(os.path.join("packs", "mn", "coverage.json")))
-        data["sites"] = data["sites"] + data["fixtures"]
+        fixture = json.loads(read(os.path.join("tests", "fixtures", "coverage_synthetic.json")))
+        data["sites"] = data["sites"] + [fixture]
         return data
 
 
@@ -156,6 +165,14 @@ class IngestTest(unittest.TestCase):
         shutil.copytree(os.path.join(ROOT, "packs"), os.path.join(self.root, "packs"))
         shutil.copy(os.path.join(ROOT, "index.html"), self.root)
         self.trace = os.path.join(ROOT, "tests", "fixtures", "trace_synthetic_county.json")
+        # The fixture site is injected into the temp copy only.
+        path = os.path.join(self.root, "packs", "mn", "coverage.json")
+        data = load_json_file(path)
+        fixture = load_json_file(os.path.join(ROOT, "tests", "fixtures", "coverage_synthetic.json"))
+        data["fixtures"] = [fixture]
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, indent=2)
+            handle.write("\n")
 
     def tearDown(self):
         self.tmp.cleanup()

@@ -1,0 +1,17 @@
+{
+  "id": "synthetic_demo",
+  "label": "Synthetic Demo County (test fixture)",
+  "county": null,
+  "kind": "county_tax",
+  "status": "needs_recording",
+  "adapters": [
+    "synthetic_demo_tax.json"
+  ],
+  "recorder_entry": "https://example.gov/synthetic",
+  "landmark": "1 Test Fixture Way (invented, not a real parcel)",
+  "verified_utc": null,
+  "summary": "TEST FIXTURE ONLY. Never published; proves the ingest pipeline flips a site to recorded.",
+  "notes": "Synthetic entry used by tests/test_coverage_pipeline.py. It must never appear on the published page or in the guide.",
+  "guide_steps": [],
+  "synthetic": true
+}
