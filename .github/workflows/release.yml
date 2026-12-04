@@ -35,20 +35,11 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           git archive --format=zip --prefix='' -o dist/Title-Agent-Kit.zip "$TAG"
-          python3 - <<'PY'
-          import os, zipfile
-          path = "dist/Title-Agent-Kit.zip"
-          names = zipfile.ZipFile(path).namelist()
-          required = ("AGENTS.md", "README.md", "skills/onboard-shop/SKILL.md",
-                      "packs/mn/PACK.md", "scripts/validate.py", "extension/manifest.json")
-          for name in required:
-              if name not in names:
-                  raise SystemExit(f"ERROR: {name} is not at the zip root")
-          leaked = [n for n in names if n.startswith(("orders/", "config/workspace.local.json", ".git/"))]
-          if leaked:
-              raise SystemExit(f"ERROR: private files in the zip: {leaked[:5]}")
-          print(f"{len(names)} files, root layout ok, {os.path.getsize(path)} bytes")
-          PY
+          # Fails on any top-level entry that is not an intended kit file, any missing
+          # required file, and anything private or scratch-like. The allowlist lives in
+          # the script so tests can prove it against a locally built archive.
+          python3 scripts/check_release_archive.py dist/Title-Agent-Kit.zip
+          echo "asset bytes: $(stat -c%s dist/Title-Agent-Kit.zip)"
 
       - name: Write release notes
         run: |
