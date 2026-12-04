@@ -18,11 +18,11 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 
 ## Automated and recorded sites
 
-| Site | Status | Adapter(s) | Recorder entry |
-| :--- | :--- | :--- | :--- |
-| Hennepin County tax + taxes due | automated | `hennepin_tax.json, hennepin_tax_due.json` | https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128 |
-| MNSOS entity standing | automated | `mnsos_entities.json` | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
-| Ramsey County (Beacon) | automated | `ramsey_tax.json` | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
+| Site | Status | Adapter(s) | Verified live | Recorder entry |
+| :--- | :--- | :--- | :--- | :--- |
+| Hennepin County tax + taxes due | automated | `hennepin_tax.json, hennepin_tax_due.json` | 2026-12-04 | https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128 |
+| MNSOS entity standing | automated | `mnsos_entities.json` | 2026-12-04 | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
+| Ramsey County (Beacon) | automated | `ramsey_tax.json` | 2026-12-04 | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
 
 ## Waiting on one recording
 

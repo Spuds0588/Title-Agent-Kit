@@ -189,7 +189,7 @@
   "verification": {
     "hennepin_tax": {
       "result": "pass",
-      "verified_utc": "2026-12-04T17:12:13Z",
+      "verified_utc": "2026-12-04T18:21:43Z",
       "checked_host": "www16.co.hennepin.mn.us",
       "entry_url": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
       "landmark": "350 5TH ST N #001, Minneapolis MN (public building, zero PII)",
@@ -215,7 +215,7 @@
         "hennepin_tax": {
           "result": "pass",
           "url": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
-          "checked_utc": "2026-12-04T17:12:08Z",
+          "checked_utc": "2026-12-04T18:21:38Z",
           "labels_present": [
             "addition_name",
             "construction_year",
@@ -257,7 +257,7 @@
         "hennepin_tax_due": {
           "result": "pass",
           "url": "https://www16.co.hennepin.mn.us/taxpayments/taxesdue.jsp?pid=2202924420128",
-          "checked_utc": "2026-12-04T17:12:13Z",
+          "checked_utc": "2026-12-04T18:21:43Z",
           "labels_present": [],
           "labels_expected_absent": [],
           "fields_read": [
@@ -270,13 +270,13 @@
           ]
         }
       },
-      "report": "tak-live-hennepin.json",
-      "report_sha256": "7b285c9c2177fc0a52b9e6fd6a318643aaf7df3dbec9bb4674e2dea9121a5387",
-      "report_checked_utc": "2026-12-04T17:12:13Z"
+      "report": "tak-live-all-2.json",
+      "report_sha256": "b5ad754e69695fcc2f2eca9d56b21533ee7245009d74d7f597f9861df5a5b7a8",
+      "report_checked_utc": "2026-12-04T18:22:04Z"
     },
     "mnsos_entities": {
       "result": "pass",
-      "verified_utc": "2026-12-04T17:12:48Z",
+      "verified_utc": "2026-12-04T18:21:54Z",
       "checked_host": "mblsportal.sos.mn.gov",
       "entry_url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch",
       "landmark": "Target Corporation (public company)",
@@ -286,7 +286,7 @@
         "mnsos_entities": {
           "result": "pass",
           "url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch?BusinessName=Target%20Corporation&IncludePriorNames=False&Status=Active&Type=Contains",
-          "checked_utc": "2026-12-04T17:12:48Z",
+          "checked_utc": "2026-12-04T18:21:54Z",
           "labels_present": [],
           "labels_expected_absent": [],
           "fields_read": [
@@ -298,13 +298,13 @@
           ]
         }
       },
-      "report": "tak-live-mnsos.json",
-      "report_sha256": "716a3366845cff146a2870f25486310792ce3c82a31eab989f9baf5a0dbf40b9",
-      "report_checked_utc": "2026-12-04T17:12:48Z"
+      "report": "tak-live-all-2.json",
+      "report_sha256": "b5ad754e69695fcc2f2eca9d56b21533ee7245009d74d7f597f9861df5a5b7a8",
+      "report_checked_utc": "2026-12-04T18:22:04Z"
     },
     "ramsey_tax": {
       "result": "pass",
-      "verified_utc": "2026-12-04T18:17:09Z",
+      "verified_utc": "2026-12-04T18:22:04Z",
       "checked_host": "beacon.schneidercorp.com",
       "entry_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
       "landmark": "15 Kellogg Blvd W, Saint Paul MN (Ramsey County courthouse; parcel 062822130220, zero PII)",
@@ -320,8 +320,8 @@
       "adapters": {
         "ramsey_tax": {
           "result": "pass",
-          "url": "https://beacon.schneidercorp.com/application.aspx?AppID=959&LayerID=18852&PageTypeID=4&PageID=8397&Q=238938742&KeyValue=062822130220",
-          "checked_utc": "2026-12-04T18:17:09Z",
+          "url": "https://beacon.schneidercorp.com/application.aspx?AppID=959&LayerID=18852&PageTypeID=4&PageID=8397&Q=1662442374&KeyValue=062822130220",
+          "checked_utc": "2026-12-04T18:22:04Z",
           "labels_present": [
             "assessed_value",
             "owner_name",
@@ -341,9 +341,9 @@
           ]
         }
       },
-      "report": "tak-live-ramsey.json",
-      "report_sha256": "255f54fe82e814c216c61546212dbd4307031901f368cf4c929beb33f3377e84",
-      "report_checked_utc": "2026-12-04T18:17:09Z"
+      "report": "tak-live-all-2.json",
+      "report_sha256": "b5ad754e69695fcc2f2eca9d56b21533ee7245009d74d7f597f9861df5a5b7a8",
+      "report_checked_utc": "2026-12-04T18:22:04Z"
     }
   }
 }

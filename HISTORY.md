@@ -5,7 +5,51 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-05 (latest) — Ramsey is live-verified, and the extractor had to change
+## 2026-12-04 (later) — every baselined portal re-verified after the shared-code change
+
+The previous turn changed code under every adapter (a new `labeled_table`
+extraction, the verifier's county gate, promotion/ingest county syncing) and only
+re-ran Ramsey. Hennepin and MNSOS were therefore claims about code that no longer
+existed in the form that produced them.
+
+### What was run
+
+`scripts/verify_live_adapters.py --headed --report …` across **all four** checks in
+one pass: `hennepin_tax` (parcel), `hennepin_tax_due`, `mnsos_entities`,
+`ramsey_tax`. Each check gets its own temporary Chrome profile, so every portal was
+driven cold — no cookie, no accepted terms, no cached session.
+
+**4 passed, 0 drifted, 0 failed, 0 stuck**, twice in a row. No adapter, ingest or
+comparison needed repair: the new extractor only added a strategy, and no other
+adapter uses it. That is the answer to "may the others disagree now" — they do not.
+
+### Provenance refreshed, not hand-edited
+
+Both runs were promoted (`promote_coverage.py --report …`), so the committed
+baselines now come from the second full run rather than from a 2026-12-04 morning
+session: `hennepin_tax` (covering both Hennepin adapters), `mnsos_entities` and
+`ramsey_tax` each carry `verified_utc` from that run, `checked_host`, the labels
+read, and the report's SHA-256. `validate.py` re-checks that the site's
+`verified_utc` equals the baseline's.
+
+### Docs now show the evidence date
+
+`packs/mn/COVERAGE.md` gained a **Verified live** column generated from
+`site.verified_utc` (the promotion timestamp), so the date next to a portal is a
+live-run fact rather than a hand-typed claim. TODO carries the per-check table
+(host, landmark, what each proves) and HISTORY records the run. Dates were also
+corrected to the actual UTC evidence day (2026-12-04), which the timestamps in
+`live_checks.json` confirm.
+
+### Still owner-only
+
+Anoka, Scott, Washington, Dakota, Carver and MCRO have no capture. Their recipes
+stay `needs_recording` and the verifier refuses them until a recorded session
+exists (by design: a pass against an unrecorded adapter would prove nothing).
+
+---
+
+## 2026-12-04 (earlier) — Ramsey is live-verified, and the extractor had to change
 
 The recorded Ramsey adapter was `recorded` but not usable: it mapped owner, tax
 year, total tax and market value to *page-text* labels (`Owner:`, `Total Tax`,
@@ -65,7 +109,7 @@ Driven over CDP on landmark parcel 062822130220, the property-tax page has no
 
 ---
 
-## 2026-12-05 (later) — the recorder is a desktop app, not an extension
+## 2026-12-04 (earlier still) — the recorder is a desktop app, not an extension
 
 The owner tried the extension once and it failed for reasons that were structural, not
 cosmetic: the content script loads after the portal tab, so the first page is never

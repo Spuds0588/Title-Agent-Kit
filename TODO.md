@@ -3,13 +3,28 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-05:** 211 tests green (~6 s, one opt-in live test skipped by
-default). Hennepin (parcel + delinquency), MNSOS and now **Ramsey** are proven
-through the shipped runner by `scripts/verify_live_adapters.py` against committed
-baselines; Ramsey moved `recorded -> automated` from a real live run and reads six
-fields out of Beacon's tables. The recorder app and the recording→adapter converter
-both run under test. GitHub Pages serves a plain-English landing page at the site
-root, with the Defect Builder at `/defect_builder.html`.
+**State as of 2026-12-04:** 211 tests green (~6 s, one opt-in live test skipped by
+default). Every baselined portal passes `scripts/verify_live_adapters.py` against
+the live site in one cold-profile run (4 checks: Hennepin parcel, Hennepin taxes
+due, MNSOS entity, Ramsey parcel). Ramsey moved `recorded -> automated` from a real
+live run and reads six fields out of Beacon's tables. The recorder app and the
+recording→adapter converter both run under test. GitHub Pages serves a plain-English
+landing page at the site root, with the Defect Builder at `/defect_builder.html`.
+
+## Live verification status (2026-12-04, cold Chrome profile per check)
+
+| Check | Adapter | Host | Landmark | Expectation |
+| :--- | :--- | :--- | :--- | :--- |
+| Hennepin parcel | `hennepin_tax` | www16.co.hennepin.mn.us | 350 5th St N #001, Minneapolis | PASS — PID, owner, Torrens, municipality, total tax |
+| Hennepin taxes due | `hennepin_tax_due` | www16.co.hennepin.mn.us | same parcel | PASS — owner, 1st-half tax, total-due row, no-prior-year line |
+| MNSOS entity | `mnsos_entities` | mblsportal.sos.mn.gov | Target Corporation | PASS — name, Active status, entity type, details link |
+| Ramsey parcel | `ramsey_tax` | beacon.schneidercorp.com | 15 Kellogg Blvd W, Saint Paul (parcel 062822130220) | PASS — parcel, address, owner, tax year, total tax, market value |
+
+Both sites with a baseline carry `verification.<site>` in `live_checks.json` from
+that run: `hennepin_tax` (covers both Hennepin adapters), `mnsos_entities`, and
+`ramsey_tax`, all with the same report SHA-256. Re-run any time with
+`python3 scripts/verify_live_adapters.py --headed --report /tmp/live.json`; a
+failing run demotes the site until a new pass refreshes the baseline.
 
 **Everything left in this file needs the product owner.** There is nothing else
 self-contained to build without a recording, an account, or a publish decision.
@@ -38,7 +53,7 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 | # | Portal | What the recording must capture | Blocks |
 |---|---|---|---|
-| P0-1 | ~~**Ramsey** (Beacon)~~ **automated 2026-12-05** | done: recorded, converted to a table extractor, live-verified against `live_checks.json`; 6 fields read (owner, address, tax year, total tax, estimated market value, parcel) | none |
+| P0-1 | ~~**Ramsey** (Beacon)~~ **automated 2026-12-04** | done: recorded, converted to a table extractor, live-verified against `live_checks.json`; 6 fields read (owner, address, tax year, total tax, estimated market value, parcel) | none |
 | P0-2 | **Anoka** (GCS Public Access) | result page + tax tab (portal was down 2026-12-04) | 1 metro county |
 | P0-3 | **Scott** (GCS PropertyInfo) | result page + valuation/tax labels | 1 metro county |
 | P0-4 | **Washington** (Aumentum) | result page for a valid PIN | 1 metro county |
@@ -58,7 +73,7 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 - [ ] **P0-8 Delinquency per county.** Hennepin has `hennepin_tax_due`; the others
       show prior-year lines somewhere in their detail pages.
 - [ ] **P0-9 Land system per county.** Only Hennepin prints "Abstract or Torrens".
-      Ramsey's Beacon tax page never states it (verified live 2026-12-05), so Ramsey's
+      Ramsey's Beacon tax page never states it (verified live 2026-12-04), so Ramsey's
       adapter documents `land_system` as intentionally dropped rather than guessing;
       a Ramsey Abstract/Torrens claim needs the recorded document or the county's own
       land-records lookup.

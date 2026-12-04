@@ -143,14 +143,18 @@ def render_coverage_doc(data: dict) -> str:
         "",
         "## Automated and recorded sites",
         "",
-        "| Site | Status | Adapter(s) | Recorder entry |",
-        "| :--- | :--- | :--- | :--- |",
+        "| Site | Status | Adapter(s) | Verified live | Recorder entry |",
+        "| :--- | :--- | :--- | :--- | :--- |",
     ]
     for site in sites:
         if site.get("status") not in ("automated", "recorded"):
             continue
         adapters = ", ".join(site.get("adapters") or []) or "—"
-        out.append(f"| {site['label']} | {site['status']} | `{adapters}` | {site.get('recorder_entry') or '—'} |")
+        # Promotion writes verified_utc from the live run that passed, so this date
+        # is evidence, not an intention. A `recorded` site has no date yet.
+        verified = (site.get("verified_utc") or "")[:10] or "—"
+        out.append(f"| {site['label']} | {site['status']} | `{adapters}` | {verified} | "
+                   f"{site.get('recorder_entry') or '—'} |")
     out += [
         "",
         "## Waiting on one recording",

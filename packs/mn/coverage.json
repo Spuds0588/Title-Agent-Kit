@@ -20,7 +20,7 @@
       ],
       "recorder_entry": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
       "landmark": "Parcel 22-029-24-42-0128 (350 5th St N, Minneapolis \u2014 county building)",
-      "verified_utc": "2026-12-04T17:12:13Z",
+      "verified_utc": "2026-12-04T18:21:43Z",
       "summary": "Works out of the box; verified against the live portal.",
       "notes": "Deep link by PID. The detail page prints 'Abstract or Torrens'; the Treasurer page prints the installment rows and the 'no prior year taxes due' sentence.",
       "guide_steps": []
@@ -36,7 +36,7 @@
       ],
       "recorder_entry": "https://mblsportal.sos.mn.gov/Business/BusinessSearch",
       "landmark": "Target Corporation (public company)",
-      "verified_utc": "2026-12-04T17:12:48Z",
+      "verified_utc": "2026-12-04T18:21:54Z",
       "summary": "Works out of the box; verified live.",
       "notes": "Search by Business Name with Begins With + Active. Returns name, status, type and the details link.",
       "guide_steps": []
@@ -52,7 +52,7 @@
       ],
       "recorder_entry": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
       "landmark": "15 Kellogg Blvd W, Saint Paul (parcel 062822130220)",
-      "verified_utc": "2026-12-04T18:17:09Z",
+      "verified_utc": "2026-12-04T18:22:04Z",
       "summary": "Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.",
       "notes": "A Terms and Conditions dialog blocks interaction until Agree is clicked; record that click first. Beacon also returns 403 to plain HTTP requests, which is why a real browser session is required.",
       "guide_steps": [
