@@ -1,0 +1,51 @@
+name: pages
+
+# Publishes the Defect Request Builder so agents can hand a human a clickable
+# https:// link. Only the builder and its vendored composer are published —
+# no config, no orders, no scripts.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "templates/defect_builder.html"
+      - "vendor/maillayer.js"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          mkdir -p _site/vendor
+          cp templates/defect_builder.html _site/index.html
+          cp vendor/maillayer.js _site/vendor/maillayer.js
+          # Fail the build rather than publish a page that cannot load its composer.
+          grep -q "MailLayer" _site/vendor/maillayer.js
+          grep -q "vendor/maillayer.js" _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

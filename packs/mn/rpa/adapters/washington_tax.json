@@ -1,0 +1,36 @@
+{
+  "id": "washington_tax",
+  "county": "Washington",
+  "state": "MN",
+  "portal_host": "mn-washington.publicaccessnow.com",
+  "portal_name": "Washington County Property Tax Search (Aumentum)",
+  "target_kind": "parcel",
+  "start_url": "https://mn-washington.publicaccessnow.com/",
+  "verified_utc": null,
+  "verification_evidence": "Cookie banner (#btn-accept), input[name=ParcelID] and the disabled-until-typed search button (title='Search') confirmed live 2026-12-04. No valid PIN was available to complete a lookup, so results are unverified.",
+  "data_as_of_hint": "None displayed; record the retrieval date",
+  "steps": [
+    { "action": "navigate", "url": "https://mn-washington.publicaccessnow.com/", "settle": 1.2 },
+    { "action": "dismiss", "selector": "#btn-accept", "optional": true, "settle": 0.8 },
+    { "action": "waitFor", "selector": "input[name='ParcelID']", "timeout": 20 },
+    { "action": "fill", "selector": "input[name='ParcelID']", "value": "{{parcel_id}}" },
+    { "action": "click", "selector": "button[title='Search']" },
+    { "action": "wait", "seconds": 2.0 }
+  ],
+  "extract": {
+    "strategy": "labeled_lines",
+    "labels": {
+      "parcel_id": "Parcel ID",
+      "owner_name": "Owner",
+      "property_address": "Property Address",
+      "tax_year": "Tax Year",
+      "total_tax": "Total Tax",
+      "land_system": "Torrens"
+    }
+  },
+  "notes": [
+    "PIN format is 11.022.33.44.0001; dashes/dots are not required.",
+    "washingtoncountymn.gov/PayPropertyTax redirects to this host, so the county site remains the canonical starting point for humans.",
+    "The search button stays disabled until the PIN field has a value; if a click does nothing, the field was not committed."
+  ]
+}

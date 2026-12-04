@@ -1,0 +1,36 @@
+{
+  "id": "scott_tax",
+  "county": "Scott",
+  "state": "MN",
+  "portal_host": "www2.co.scott.mn.us",
+  "portal_name": "Scott County Property Information",
+  "target_kind": "parcel",
+  "start_url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
+  "verified_utc": null,
+  "verification_evidence": "Fields #piPID, #piHouseNo, #piStreet and the Search anchor #searchPropInfo confirmed live 2026-12-04. Result page selectors need one recorded session.",
+  "data_as_of_hint": "Scott states records update weekly; record the search date",
+  "steps": [
+    { "action": "navigate", "url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx", "settle": 1.0 },
+    { "action": "fill", "selector": "#piPID", "value": "{{parcel_id_stripped}}" },
+    { "action": "click", "selector": "#searchPropInfo" },
+    { "action": "wait", "seconds": 2.0 },
+    { "action": "clickFirst", "selector": "table a[href*='propertyinfo'], a[href*='PropertyInfo']", "optional": true, "settle": 1.5 }
+  ],
+  "extract": {
+    "strategy": "labeled_lines",
+    "labels": {
+      "parcel_id": "Property ID",
+      "owner_name": "Owner",
+      "property_address": "Property Address",
+      "tax_year": "Tax Year",
+      "total_tax": "Total Tax",
+      "assessed_value": "Estimated Market Value",
+      "land_system": "Torrens"
+    }
+  },
+  "notes": [
+    "Address search: leave #piPID empty and use #piHouseNo + #piStreet. Scott's own guidance: do not include the street type (Drive/Avenue) in the street field.",
+    "Scott County's main site (scottcountymn.gov) is a different host from the records portal (www2.co.scott.mn.us). Use the records portal.",
+    "This portal explicitly prohibits automated bulk extraction; the kit only does one parcel per human-triggered lookup."
+  ]
+}

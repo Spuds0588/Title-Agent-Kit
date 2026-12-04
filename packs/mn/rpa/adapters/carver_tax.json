@@ -1,0 +1,34 @@
+{
+  "id": "carver_tax",
+  "county": "Carver",
+  "state": "MN",
+  "portal_host": "gis.carvercountymn.gov",
+  "portal_name": "Carver County Property Information",
+  "target_kind": "parcel",
+  "start_url": "https://gis.carvercountymn.gov/property/?page=Map&PID={{parcel_id_stripped}}",
+  "verified_utc": null,
+  "verification_evidence": "App loads and accepts ?PID=, but the parcel is not auto-selected; confirmation on 2026-12-04 showed only the welcome panel. Search is an Esri suggestion widget.",
+  "data_as_of_hint": "None displayed; record the retrieval date",
+  "steps": [
+    { "action": "navigate", "url": "https://gis.carvercountymn.gov/property/?page=Map&PID={{parcel_id_stripped}}", "settle": 3.0 },
+    { "action": "dismiss", "text": "Agree", "optional": true, "settle": 1.0 },
+    { "action": "waitFor", "selector": "input[placeholder='Search on address, property ID, or addition name']", "timeout": 10, "optional": true },
+    { "action": "wait", "seconds": 2.0 }
+  ],
+  "extract": {
+    "strategy": "labeled_lines",
+    "labels": {
+      "owner_name": "Taxpayer",
+      "property_address": "Property Address",
+      "parcel_id": "Property ID",
+      "total_tax": "Total Tax",
+      "land_system": "Torrens"
+    }
+  },
+  "automation": "partial",
+  "notes": [
+    "The application is map-first (Esri): the human must pick a suggestion from the search box before the Results / Property Links panes populate.",
+    "Useful deep link for a human: ?page=Map&PID=<property id>.",
+    "Carver also links out to LandShark for recorded documents (separate, not free)."
+  ]
+}

@@ -1,2 +1,125 @@
-# Title-Agent-Kit
-an open-source, copy-paste-to-setup agent kit built for title processors. Pastes one setup prompt into their AI tool, answers a brief onboarding interview, and gains an automated Pre-Check Copilot that collects free public records, flags discrepancies early with saved evidence, and streamlines defect follow-up emails.
+# Title Agent Kit
+
+An open-source, **copy-paste-to-setup** agent kit for title processors. Paste one
+prompt into a desktop AI tool, answer a short interview, and get an automated
+**Pre-Check Copilot** that pulls free public records, flags discrepancies early
+with saved evidence, and prepares defect follow-up drafts.
+
+> **AUTOMATED PRE-CHECK ONLY — NOT A TITLE SEARCH, COMMITMENT, OR LEGAL OPINION.**
+> This kit reduces portal clicking and surfaces problems early. It does not
+> examine title, cure defects, or clear anything for closing or insuring.
+
+- **No git, no terminal, no API keys.** Zip download + local AI tool.
+- **No paid records.** Free public portals only, sequential and rate-limited.
+- **No auto-send.** Every email is a draft a human reviews.
+- **v1 jurisdiction:** Minnesota — 7-county metro tax portals, statewide MCRO
+  court records and MNSOS entity standing.
+
+## What v1 actually does
+
+| Capability | Status in v1 |
+| :--- | :--- |
+| Order intake from chat paste or `orders/inbox/` drop, deterministic deal folders, re-run diffs | **Working** — `scripts/state_manager.py`, tested |
+| County tax pre-check, 7 metro counties (Hennepin, Ramsey, Dakota, Anoka, Washington, Scott, Carver) | **Automation-ready, selectors unverified** — browser recipes ship with every field mapped; first run on a portal needs one recorded session to confirm selectors. Playbooks let a browser MCP do it today with no recipe at all. |
+| Statewide MCRO case search (with common-name circuit breaker) | **Playbook + recipe, unverified selectors** |
+| Statewide MNSOS entity standing | **Playbook + recipe, unverified selectors** |
+| Remaining 80 MN counties | **Manual lookup cards** generated from `packs/mn/counties.json`; no automation until a contributor records the portal |
+| Cross-check flags (owner mismatch, delinquency, split parcels, Torrens, entity inactive, open cases) | **Working** — pure Python, tested |
+| Defect emails: drafts via email MCP, or `#hash` Defect Builder page with Gmail / M365 / Outlook / mailto / copy | **Working** — local page + vendored composer, no CDN |
+| Follow-up due tracking | **Working** — `state_manager.py followups --due` |
+| Sanitized portal bug relay | **Working client**, Cloudflare Worker deploy is a documented Phase 4 step |
+| Helper Chrome extension to record a portal's inputs/pages into a reusable recipe | **Working** — `extension/` |
+
+Why the county rows say *unverified selectors*: those portals sit behind
+session cookies, WAFs, and WebGL GIS apps. Beacon returns HTTP 403 to plain
+requests; Hennepin/Anoka/Washington/MNSOS redirect into session flows. Any claim
+of hands-off scraping would be a lie, so the kit ships (a) human/agent playbooks
+that work in any browser MCP today, (b) a CDP runner that drives the user's real
+Chrome, and (c) a recorder extension so a real session turns into a verified
+recipe in about two minutes. See `extension/RECORDING_CHECKLIST.md` for the exact
+pages to record.
+
+## Quickstart
+
+1. Download the latest release zip and unzip it to a folder you control, e.g.
+   `Documents/TitleAgentKit`.
+2. Open that folder in a desktop AI tool with file access (Claude Code, Cowork,
+   Cursor, Freebuff, etc.). **Web-only chat cannot write files and will stop at
+   Step 0.**
+3. Paste this prompt:
+
+```text
+You are in my Title Agent Kit folder. Read AGENTS.md, then run
+skills/onboard-shop/SKILL.md starting with the Step-0 environment probe.
+Interview me in the 3 batches it describes, write my answers to
+config/workspace.local.json per config/workspace.schema.json, confirm nothing
+with me that you can read from disk, and finish with the zero-PII landmark
+canary test. Do not run any county portal check until I confirm the browser
+setup. Keep every output inside this folder.
+```
+
+4. Give it your first order (paste text or drop a 1–3 page order sheet in
+   `orders/inbox/`) and say *"run the pre-check"*.
+
+## Your first order
+
+```
+orders/<order_key>/
+├── order_state.json        # checks, parcels, flags, follow-ups, run history
+├── precheck_summary.md     # evidence-backed report with the disclaimer
+├── 01_intake/              # the order sheet as received
+├── 02_public_checks/       # tax PDFs/screenshots, MCRO/MNSOS captures, JSON
+├── runs/<timestamp>/       # prior snapshots used for "Changes Since Last Check"
+└── logs/audit.jsonl        # every step, in order
+```
+
+Re-running an order snapshots the previous state first, so the Finish handoff can
+lead with what changed.
+
+## Helper extension (portal recorder)
+
+County portals change. Instead of guessing selectors, record one real lookup:
+
+1. `chrome://extensions` → Developer mode → **Load unpacked** → select
+   `app/extension/`.
+2. Open the portal, click **Start recording**, do the lookup you would do by hand,
+   click **Stop**.
+3. **Copy recipe JSON** and save it as
+   `app/packs/mn/rpa/adapters/<county>_tax.json` (or paste it to your AI tool and
+   ask it to merge).
+
+Nothing leaves the browser. The recording never includes your cookies or
+passwords.
+
+## Repository layout
+
+```
+config/     workspace.schema.json, workspace.default.json
+skills/     onboard-shop, intake-order, precheck-mn, defect-outreach, report-portal-issue
+packs/      _template/ and mn/ (PACK.md, counties.json, playbooks/, rpa/)
+scripts/    state_manager.py, update_kit.py, scrub_and_report.py, validate.py
+templates/  defect_builder.html, four outreach drafts
+vendor/     maillayer.js (vendored composer, no CDN)
+extension/  MV3 Chrome/Edge recorder + recipe runner
+tests/      stdlib unittest suite, no third-party deps
+```
+
+All Python is **standard library only** (3.10+), and the browser runner speaks the
+Chrome DevTools Protocol directly — no Playwright download, no pip install.
+
+## Develop
+
+```bash
+python3 -m unittest discover -s tests -v      # full suite
+python3 scripts/validate.py                   # config, counties, adapters in sync
+python3 packs/mn/rpa/runner.py --help         # CDP runner
+```
+
+## Contributing
+
+See `CONTRIBUTING.md`. Coverage work is tracked in `TODO.md`; what has been
+verified, and how, is in `HISTORY.md`.
+
+## License
+
+MIT — see `LICENSE`.

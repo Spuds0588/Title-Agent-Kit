@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/Spuds0588/Title-Agent-Kit/config/workspace.schema.json",
+  "title": "Title Agent Kit workspace configuration",
+  "description": "User-specific settings for a Title Agent Kit install. Lives at <kit-root>/config/workspace.local.json and is preserved across updates. app/ is replaceable; this file is not.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "config_version",
+    "versions",
+    "shop",
+    "jurisdictions",
+    "paths",
+    "intake",
+    "handoffs",
+    "browser",
+    "email",
+    "rails",
+    "privacy",
+    "diagnostics"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "config_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Schema version. Used to run additive onboarding prompts on upgrade."
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kit_version", "maillayer_version", "last_update_check_utc"],
+      "properties": {
+        "kit_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "maillayer_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "last_update_check_utc": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "shop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["company_name", "processor_name", "signature_block", "contact_email"],
+      "properties": {
+        "company_name": { "type": "string", "maxLength": 120 },
+        "processor_name": { "type": "string", "maxLength": 120 },
+        "signature_block": { "type": "string", "maxLength": 600 },
+        "contact_email": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "jurisdictions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary_state", "priority_counties", "include_statewide"],
+      "properties": {
+        "primary_state": { "type": "string", "enum": ["MN"] },
+        "priority_counties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 87,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "include_statewide": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mcro", "mnsos"],
+          "properties": {
+            "mcro": { "type": "boolean" },
+            "mnsos": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inbox_dir", "active_orders_dir", "browser_profile_dir"],
+      "properties": {
+        "inbox_dir": { "type": "string", "minLength": 1 },
+        "active_orders_dir": { "type": "string", "minLength": 1 },
+        "browser_profile_dir": { "type": "string", "minLength": 1 }
+      }
+    },
+    "intake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources"],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["chat_paste", "inbox_folder", "gmail_mcp", "outlook_mcp", "slack_mcp"]
+          }
+        }
+      }
+    },
+    "handoffs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["notify_channel", "pause_on_captcha"],
+      "properties": {
+        "notify_channel": {
+          "type": "string",
+          "enum": ["chat", "local_report", "email_mcp", "slack_mcp"]
+        },
+        "pause_on_captcha": { "const": true }
+      }
+    },
+    "browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "confirmed_by_user", "chosen_binary", "debug_port"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["existing_mcp", "local_chrome", "local_edge", "manual_only"]
+        },
+        "confirmed_by_user": { "type": "boolean" },
+        "chosen_binary": { "type": ["string", "null"] },
+        "debug_port": { "type": "integer", "minimum": 1024, "maximum": 65535 }
+      }
+    },
+    "email": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary_mode", "web_provider", "defect_builder_url", "include_eml", "copy_fallback"],
+      "properties": {
+        "primary_mode": { "type": "string", "enum": ["email_mcp", "web_builder"] },
+        "web_provider": {
+          "type": "string",
+          "enum": ["gmail_web", "m365_outlook", "outlook_live", "mailto"]
+        },
+        "defect_builder_url": { "type": "string", "maxLength": 500 },
+        "include_eml": { "type": "boolean" },
+        "copy_fallback": { "const": true }
+      }
+    },
+    "rails": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_delay_seconds",
+        "max_delay_seconds",
+        "circuit_breaker_failures",
+        "mcro_common_name_limit",
+        "municipal_assessment_cities"
+      ],
+      "properties": {
+        "min_delay_seconds": { "type": "number", "minimum": 1, "maximum": 30 },
+        "max_delay_seconds": { "type": "number", "minimum": 1, "maximum": 60 },
+        "circuit_breaker_failures": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "mcro_common_name_limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "municipal_assessment_cities": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 2 }
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["llm_transparency_acknowledged", "local_files_only"],
+      "properties": {
+        "llm_transparency_acknowledged": { "type": "boolean" },
+        "local_files_only": { "const": true }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issue_worker_url", "telemetry"],
+      "properties": {
+        "issue_worker_url": { "type": "string", "maxLength": 300 },
+        "telemetry": { "const": false }
+      }
+    }
+  }
+}

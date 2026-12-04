@@ -1,0 +1,21 @@
+# User state — never commit (see AGENTS.md §2)
+config/workspace.local.json
+orders/
+browser-profile/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local test output
+_site/
+*.local.json

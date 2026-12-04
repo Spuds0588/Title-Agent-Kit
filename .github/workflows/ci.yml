@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate config, counties, adapters, extension manifest
+        run: python3 scripts/validate.py
+
+      - name: JSON is well formed
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          failures = []
+          for path in pathlib.Path('.').rglob('*.json'):
+              if '.git' in path.parts:
+                  continue
+              try:
+                  json.loads(path.read_text(encoding='utf-8'))
+              except Exception as error:
+                  failures.append(f"{path}: {error}")
+          print("\n".join(failures) or "all JSON parses")
+          sys.exit(1 if failures else 0)
+          PY
+
+      - name: JavaScript syntax
+        run: |
+          for file in extension/background.js extension/content.js extension/popup.js vendor/maillayer.js; do
+            node --check "$file"
+            echo "ok $file"
+          done
+
+      - name: Python syntax
+        run: |
+          python3 -m compileall -q scripts packs/mn/rpa tests
+
+      - name: Unit and end-to-end tests
+        env:
+          TAK_CHROME_DISABLE_SHM: "1"
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Disclaimer survives in every skill
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          missing = []
+          for skill in pathlib.Path('skills').glob('*/SKILL.md'):
+              text = skill.read_text(encoding='utf-8')
+              if 'NOT A TITLE SEARCH' not in text and skill.parent.name not in ('intake-order', 'report-portal-issue'):
+                  missing.append(str(skill))
+          for pack in pathlib.Path('packs').rglob('PACK.md'):
+              if 'NOT A TITLE SEARCH' not in pack.read_text(encoding='utf-8'):
+                  missing.append(str(pack))
+          print("\n".join(missing) or "disclaimer present")
+          sys.exit(1 if missing else 0)
+          PY
+
+      - name: No CDN scripts on payload pages
+        run: |
+          if grep -RniE '<script[^>]*src="https?://' templates/ ; then
+            echo "defect_builder must not load remote scripts" >&2
+            exit 1
+          fi
+          echo "no remote scripts in templates/"
+
+      - name: No secrets committed
+        run: |
+          if grep -RniE '(ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY)' \
+              --exclude-dir=.git . ; then
+            echo "possible secret in repository" >&2
+            exit 1
+          fi
+          echo "no obvious secrets"

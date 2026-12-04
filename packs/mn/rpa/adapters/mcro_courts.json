@@ -1,0 +1,41 @@
+{
+  "id": "mcro_courts",
+  "county": null,
+  "state": "MN",
+  "portal_host": "publicaccess.courts.state.mn.us",
+  "portal_name": "Minnesota Court Records Online (MCRO)",
+  "target_kind": "party",
+  "start_url": "https://publicaccess.courts.state.mn.us/CaseSearch",
+  "verified_utc": null,
+  "verification_evidence": "Form structure confirmed live 2026-12-04 (tabs, LastName/FirstName/MiddleName, CaseCategoryKeys checkboxes, Soundex). A full name search was not completed, so result selectors are unverified.",
+  "data_as_of_hint": "None displayed; record the search date",
+  "steps": [
+    { "action": "navigate", "url": "https://publicaccess.courts.state.mn.us/CaseSearch", "settle": 1.5 },
+    { "action": "dismiss", "text": "Accept", "optional": true, "settle": 0.5 },
+    { "action": "click", "selector": "#MpaCaseSearchNameTypeTab", "optional": true },
+    { "action": "click", "selector": "#MpaCaseSearchNameTypePersonTab", "optional": true },
+    { "action": "fill", "selector": "#LastName", "value": "{{last_name}}" },
+    { "action": "fill", "selector": "#FirstName", "value": "{{first_name}}" },
+    { "action": "click", "selector": "input[type='submit'], button[type='submit']" },
+    { "action": "wait", "seconds": 3.0 }
+  ],
+  "extract": {
+    "strategy": "table_rows",
+    "row_selector": "table tbody tr",
+    "columns": {
+      "case_number": "col1",
+      "case_title": "col2",
+      "case_type": "col3",
+      "filed_date": "col4",
+      "status": "col5"
+    },
+    "max_rows": 50
+  },
+  "notes": [
+    "The name search is EXACT. Use a wildcard (Jo*) after two characters, or check Soundex, or run several variants (with/without middle initial).",
+    "Common-name circuit breaker: if filtered matches exceed rails.mcro_common_name_limit (25) without a middle initial or DOB, stop inspecting and flag COMMON NAME — MANUAL CLEARANCE REQUIRED.",
+    "Case category checkboxes are input[name='CaseCategoryKeys'] with codes CV, CR, and others; check the relevant civil/probate/dissolution/foreclosure/tax-warrant codes before reading cases.",
+    "Pending criminal cases do not return on a defendant-name search. That is a portal rule, not an all-clear.",
+    "Judgment Search (/JudgmentSearch) is a separate tab for docketed money judgments and is the fastest way to see liens of record by debtor name."
+  ]
+}

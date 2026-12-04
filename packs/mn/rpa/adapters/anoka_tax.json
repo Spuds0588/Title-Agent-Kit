@@ -1,0 +1,37 @@
+{
+  "id": "anoka_tax",
+  "county": "Anoka",
+  "state": "MN",
+  "portal_host": "prtpublicweb.co.anoka.mn.us",
+  "portal_name": "Anoka County Property Records & Taxation — Public Access",
+  "target_kind": "parcel",
+  "start_url": "https://prtpublicweb.co.anoka.mn.us/Search/Disclaimer.aspx?FromUrl=../search/commonsearch.aspx?mode=combined",
+  "verified_utc": null,
+  "verification_evidence": "Disclaimer gate (#btAgree), Basic Search fields (inpParid/inpNumber/inpStreet) and #btSearch confirmed live 2026-12-04. Every search that day returned 'The System is currently unavailable due to maintenance', so the result page is unverified.",
+  "data_as_of_hint": "'Data Current as of <date>' on the Basic Search page",
+  "steps": [
+    { "action": "navigate", "url": "https://prtpublicweb.co.anoka.mn.us/Search/Disclaimer.aspx?FromUrl=../search/commonsearch.aspx?mode=combined", "settle": 0.8 },
+    { "action": "dismiss", "selector": "#btAgree", "optional": true, "settle": 1.0 },
+    { "action": "waitFor", "selector": "#inpParid", "timeout": 20 },
+    { "action": "fill", "selector": "#inpParid", "value": "{{parcel_id_stripped}}" },
+    { "action": "click", "selector": "#btSearch" },
+    { "action": "wait", "seconds": 2.0 }
+  ],
+  "extract": {
+    "strategy": "labeled_lines",
+    "labels": {
+      "parcel_id": "Parcel ID",
+      "owner_name": "Owner",
+      "property_address": "Property Address",
+      "tax_year": "Tax Year",
+      "total_tax": "Total Tax",
+      "assessment": "Special Assessment",
+      "land_system": "Torrens"
+    }
+  },
+  "notes": [
+    "If the page contains 'currently unavailable due to maintenance', stop and emit a Stuck handoff. Do not retry more than the circuit breaker allows.",
+    "Address search uses #inpNumber + #inpStreet (street name only, no type suffix).",
+    "Anoka is GCS/Aumentum Public Access; Scott County uses the same vendor family, so extraction patterns transfer."
+  ]
+}

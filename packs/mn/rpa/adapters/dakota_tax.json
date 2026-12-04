@@ -1,0 +1,36 @@
+{
+  "id": "dakota_tax",
+  "county": "Dakota",
+  "state": "MN",
+  "portal_host": "gis.co.dakota.mn.us",
+  "portal_name": "Dakota County Property Information Search",
+  "target_kind": "parcel",
+  "start_url": "https://gis.co.dakota.mn.us/PropertyInformation/?views=-Property-Information-",
+  "verified_utc": null,
+  "verification_evidence": "Page and search widget confirmed live 2026-12-04. The widget requires picking an autocomplete suggestion, which this recipe cannot do reliably yet; extraction selectors are unknown.",
+  "data_as_of_hint": "None displayed; record the retrieval date",
+  "steps": [
+    { "action": "navigate", "url": "https://gis.co.dakota.mn.us/PropertyInformation/?views=-Property-Information-", "settle": 3.0 },
+    { "action": "dismiss", "text": "OK", "optional": true, "settle": 0.8 },
+    { "action": "fill", "selector": "input[placeholder='Address or Parcel ID']", "value": "{{parcel_id}}" },
+    { "action": "press", "key": "ArrowDown", "selector": "input[placeholder='Address or Parcel ID']", "optional": true },
+    { "action": "press", "key": "Enter", "selector": "input[placeholder='Address or Parcel ID']" },
+    { "action": "wait", "seconds": 4.0 }
+  ],
+  "extract": {
+    "strategy": "labeled_lines",
+    "labels": {
+      "owner_name": "Owner",
+      "property_address": "Address",
+      "parcel_id": "Parcel ID",
+      "total_tax": "Total Tax",
+      "land_system": "Torrens"
+    }
+  },
+  "automation": "partial",
+  "notes": [
+    "Dakota's app is an Esri WebGL mapping application: the search box is a suggestion combobox, and the data lives in a side panel rather than a document. Treat a failed extraction as expected and hand the human a manual card.",
+    "A parcel can also be reached by clicking the map, which is not automatable.",
+    "The county's commercial RecordEASE product is paid; never use it."
+  ]
+}

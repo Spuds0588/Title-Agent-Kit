@@ -1,0 +1,86 @@
+{
+  "$schema": "./workspace.schema.json",
+  "config_version": 1,
+  "versions": {
+    "kit_version": "1.0.0",
+    "maillayer_version": "1.0.0",
+    "last_update_check_utc": null
+  },
+  "shop": {
+    "company_name": "",
+    "processor_name": "",
+    "signature_block": "",
+    "contact_email": ""
+  },
+  "jurisdictions": {
+    "primary_state": "MN",
+    "priority_counties": [
+      "Hennepin",
+      "Ramsey",
+      "Dakota",
+      "Anoka",
+      "Washington",
+      "Scott",
+      "Carver"
+    ],
+    "include_statewide": {
+      "mcro": true,
+      "mnsos": true
+    }
+  },
+  "paths": {
+    "inbox_dir": "orders/inbox",
+    "active_orders_dir": "orders",
+    "browser_profile_dir": "browser-profile"
+  },
+  "intake": {
+    "sources": [
+      "chat_paste",
+      "inbox_folder"
+    ]
+  },
+  "handoffs": {
+    "notify_channel": "chat",
+    "pause_on_captcha": true
+  },
+  "browser": {
+    "mode": "manual_only",
+    "confirmed_by_user": false,
+    "chosen_binary": null,
+    "debug_port": 9222
+  },
+  "email": {
+    "primary_mode": "web_builder",
+    "web_provider": "gmail_web",
+    "defect_builder_url": "https://spuds0588.github.io/Title-Agent-Kit/",
+    "include_eml": false,
+    "copy_fallback": true
+  },
+  "rails": {
+    "min_delay_seconds": 2,
+    "max_delay_seconds": 4,
+    "circuit_breaker_failures": 2,
+    "mcro_common_name_limit": 25,
+    "municipal_assessment_cities": [
+      "Minneapolis",
+      "St. Paul",
+      "Saint Paul",
+      "Bloomington",
+      "Duluth",
+      "Rochester",
+      "Eden Prairie",
+      "Plymouth",
+      "Woodbury",
+      "St. Cloud",
+      "Saint Cloud"
+    ]
+  },
+  "privacy": {
+    "llm_transparency_acknowledged": false,
+    "local_files_only": true
+  },
+  "diagnostics": {
+    "issue_worker_url": "",
+    "telemetry": false
+  }
+}

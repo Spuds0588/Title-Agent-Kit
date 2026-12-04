@@ -1,0 +1,941 @@
+{
+  "$schema": "./counties.schema.note.md",
+  "pack": "mn",
+  "state": "MN",
+  "generated_utc": "2026-12-04T00:00:00Z",
+  "county_count": 87,
+  "tiers": {
+    "automated": "Recipe completed and verified end-to-end against a real lookup.",
+    "recipe_unverified": "Portal URL and search inputs confirmed live; extraction selectors need one recorded session.",
+    "manual": "No automation. The agent must produce a manual lookup card and offer to record the portal."
+  },
+  "statewide": {
+    "mcro": {
+      "name": "Minnesota Court Records Online (MCRO)",
+      "portal_url": "https://publicaccess.courts.state.mn.us/CaseSearch",
+      "adapter": "mcro_courts.json",
+      "search_by": [
+        "person_name",
+        "business_name",
+        "case_number"
+      ],
+      "data_as_of_hint": "None displayed; record the search date"
+    },
+    "mnsos": {
+      "name": "Minnesota Secretary of State Business Filings",
+      "portal_url": "https://mblsportal.sos.mn.gov/Business/Search",
+      "adapter": "mnsos_entities.json",
+      "search_by": [
+        "business_name",
+        "file_number"
+      ],
+      "data_as_of_hint": "Status as displayed at retrieval; record the date"
+    }
+  },
+  "counties": [
+    {
+      "name": "Aitkin",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Anoka",
+      "state": "MN",
+      "tier": "recipe_unverified",
+      "portal_url": "https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined",
+      "search_by": [
+        "parcel",
+        "address"
+      ],
+      "portal_vendor": "GCS/Aumentum Public Access",
+      "adapter": "anoka_tax.json",
+      "data_as_of_hint": "'Data Current as of <date>' on the Basic Search page",
+      "evidence_notes": "Confirmed live 2026-12-04: disclaimer (#btAgree) gates search; Basic Search uses inpParid / inpNumber / inpStreet; #btSearch submits. Every search that day returned 'The System is currently unavailable due to maintenance'.",
+      "lookup_hint": "Accept the disclaimer, then Basic Search by Parcel ID (no dashes) or address number + street name."
+    },
+    {
+      "name": "Becker",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Beltrami",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Benton",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Big Stone",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Blue Earth",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Brown",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Carlton",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Carver",
+      "state": "MN",
+      "tier": "recipe_unverified",
+      "portal_url": "https://gis.carvercountymn.gov/property/",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
+      "portal_vendor": "Esri (county GIS, WebGL)",
+      "adapter": "carver_tax.json",
+      "evidence_notes": "Confirmed live 2026-12-04: disclaimer with Agree; ?PID= opens the app but does not select a parcel; search is an Esri suggestion widget. Partial automation only.",
+      "lookup_hint": "Agree to the disclaimer, search by property ID (e.g. 300502780) or address, then open 'View Tax Summary'."
+    },
+    {
+      "name": "Cass",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Chippewa",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Chisago",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Clay",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Clearwater",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Cook",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Cottonwood",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Crow Wing",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Dakota",
+      "state": "MN",
+      "tier": "recipe_unverified",
+      "portal_url": "https://gis.co.dakota.mn.us/PropertyInformation/?views=-Property-Information-",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
+      "portal_vendor": "Esri Experience Builder (county GIS, WebGL)",
+      "adapter": "dakota_tax.json",
+      "evidence_notes": "Confirmed live 2026-12-04: page loads, search widget placeholder 'Address or Parcel ID'. Typing + Enter does not submit because a suggestion must be picked, so automation is partial.",
+      "lookup_hint": "Search widget accepts address or parcel ID; choose a suggestion, then read the Property Information panel. WebGL is required."
+    },
+    {
+      "name": "Dodge",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Douglas",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Faribault",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Fillmore",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Freeborn",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Goodhue",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Grant",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Hennepin",
+      "state": "MN",
+      "tier": "automated",
+      "portal_url": "https://www16.co.hennepin.mn.us/pins/?articleId=by_address",
+      "search_by": [
+        "pid",
+        "address"
+      ],
+      "portal_vendor": "Hennepin County PINS (in-house)",
+      "adapter": "hennepin_tax.json",
+      "related_adapters": [
+        "hennepin_tax_due.json"
+      ],
+      "data_as_of_hint": "Database updated daily Mon-Fri ~9:15pm CT (stated on page)",
+      "evidence_notes": "Verified end-to-end 2026-12-04 on PID 22-029-24-42-0128 (350 5TH ST N, Minneapolis): deep-link detail page, owner, taxpayer, 'Abstract or Torrens' = TORRENS, total tax and the separate taxes-due page all read correctly.",
+      "lookup_hint": "Deep link: /pins/pidresult.jsp?pid=<13-digit PID without dashes>. Address search: /pins/?articleId=by_address using house number + street name only (e.g. 350 + 5th)."
+    },
+    {
+      "name": "Houston",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Hubbard",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Isanti",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Itasca",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Jackson",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Kanabec",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Kandiyohi",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Kittson",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Koochiching",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Lac qui Parle",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Lake",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Lake of the Woods",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Le Sueur",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Lincoln",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Lyon",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Mahnomen",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Marshall",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Martin",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "McLeod",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Meeker",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Mille Lacs",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Morrison",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Mower",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Murray",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Nicollet",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Nobles",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Norman",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Olmsted",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Otter Tail",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Pennington",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Pine",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Pipestone",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Polk",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Pope",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Ramsey",
+      "state": "MN",
+      "tier": "recipe_unverified",
+      "portal_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
+      "portal_vendor": "Schneider Geospatial Beacon",
+      "adapter": "ramsey_tax.json",
+      "data_as_of_hint": "'Last Data Upload' timestamp in the page footer",
+      "evidence_notes": "Confirmed live 2026-12-04: Terms dialog blocks the page until Agree; address search '15 Kellogg Blvd W' returned parcel 062822130220; results URL carries AppID=959&PageTypeID=3. Detail-page labels not yet confirmed.",
+      "lookup_hint": "Agree on the Terms dialog first. Address search returns a results list; parcel search accepts the PIN with or without delimiters."
+    },
+    {
+      "name": "Red Lake",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Redwood",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Renville",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Rice",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Rock",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Roseau",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Scott",
+      "state": "MN",
+      "tier": "recipe_unverified",
+      "portal_url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
+      "search_by": [
+        "parcel",
+        "address"
+      ],
+      "portal_vendor": "GCS PropertyInfo",
+      "adapter": "scott_tax.json",
+      "evidence_notes": "Confirmed live 2026-12-04: fields #piPID, #piHouseNo, #piStreet; Search is an anchor (#searchPropInfo). Result page not yet inspected. Same vendor family as Anoka.",
+      "lookup_hint": "Property ID, or House # + Street (omit the street type such as Drive/Avenue)."
+    },
+    {
+      "name": "Sherburne",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Sibley",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "St. Louis",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Stearns",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Steele",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Stevens",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Swift",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Todd",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Traverse",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Wabasha",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Wadena",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Waseca",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Washington",
+      "state": "MN",
+      "tier": "recipe_unverified",
+      "portal_url": "https://mn-washington.publicaccessnow.com/",
+      "search_by": [
+        "parcel"
+      ],
+      "portal_vendor": "Aumentum TaxSearch",
+      "adapter": "washington_tax.json",
+      "data_as_of_hint": "None displayed; record the retrieval date",
+      "evidence_notes": "Confirmed live 2026-12-04: cookie banner (#btn-accept), single input[name=ParcelID], and a search button (title='Search') that stays disabled until the field has a value. No valid PIN was available to finish a lookup.",
+      "lookup_hint": "PIN format 11.022.33.44.0001 (dots optional). washingtoncountymn.gov/PayPropertyTax redirects here."
+    },
+    {
+      "name": "Watonwan",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Wilkin",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Winona",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Wright",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    },
+    {
+      "name": "Yellow Medicine",
+      "state": "MN",
+      "tier": "manual",
+      "portal_url": null,
+      "search_by": [],
+      "adapter": null,
+      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "needs_recording": true
+    }
+  ]
+}

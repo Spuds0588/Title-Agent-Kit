@@ -1,0 +1,34 @@
+{
+  "id": "mnsos_entities",
+  "county": null,
+  "state": "MN",
+  "portal_host": "mblsportal.sos.mn.gov",
+  "portal_name": "Minnesota Secretary of State — Business Filings Online",
+  "target_kind": "entity",
+  "start_url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch?BusinessName={{entity}}&IncludePriorNames=False&Status=Active&Type=Contains",
+  "verified_utc": "2026-12-04T00:00:00Z",
+  "verification_evidence": "Live 2026-12-04: GET search URL returned 'Target Corporation' with status Active; the selectors below were executed against the live DOM and returned name/status/type correctly.",
+  "data_as_of_hint": "Status as displayed at retrieval; record the date",
+  "steps": [
+    { "action": "navigate", "url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch?BusinessName={{entity}}&IncludePriorNames=False&Status=Active&Type=Contains", "settle": 1.5 },
+    { "action": "waitFor", "selector": "table.table-hover.selectable", "timeout": 20 },
+    { "action": "wait", "seconds": 0.5 }
+  ],
+  "extract": {
+    "strategy": "css",
+    "selectors": {
+      "entity_name": "table.table-hover.selectable tr:nth-child(2) strong",
+      "entity_status": "table.table-hover.selectable tr:nth-child(2) small > div.row:nth-child(2) > div:nth-child(1) span",
+      "entity_type": "table.table-hover.selectable tr:nth-child(2) small > div.row:nth-child(2) > div:nth-child(2) span",
+      "entity_name_type": "table.table-hover.selectable tr:nth-child(2) small > div.row:nth-child(2) > div:nth-child(3) span",
+      "details_href": "table.table-hover.selectable tr:nth-child(2) a"
+    }
+  },
+  "result_count_url_param": "Type",
+  "notes": [
+    "Search is a plain GET: /Business/BusinessSearch?BusinessName=<name>&IncludePriorNames=False&Status=Active&Type=BeginsWith|Contains. No form filling needed.",
+    "Status text is authoritative: 'Active', 'Active / In Good Standing', or 'Inactive'. Record the exact string; do not paraphrase it.",
+    "Details page: /Business/SearchDetails?filingGuid=<guid> — read 'Status', 'File Number', 'Registered Office Address', 'Chief Executive Officer' as labelled lines when the agent needs more than standing.",
+    "Check both BeginsWith and Contains for short or generic names, and re-run with Status=Inactive to distinguish 'never existed' from 'dissolved'."
+  ]
+}

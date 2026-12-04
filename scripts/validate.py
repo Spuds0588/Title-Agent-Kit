@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""Validate kit data: workspace config, counties, adapters, and required files.
+
+Runs with no third-party packages so it works inside a plain `.zip` install and
+in CI. Implements a deliberately small JSON Schema subset (the keywords the
+kit's own schemas use) rather than pulling in `jsonschema`.
+
+    python3 scripts/validate.py [--root DIR] [--quiet]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+
+TYPES = {
+    "object": dict,
+    "array": list,
+    "string": str,
+    "number": (int, float),
+    "integer": int,
+    "boolean": bool,
+    "null": type(None),
+}
+
+STATE_NAMES = {"MN"}
+ADAPTER_ACTIONS = {"navigate", "fill", "click", "clickFirst", "press", "wait", "waitFor",
+                   "extract", "screenshot", "dismiss"}
+EXTRACT_STRATEGIES = {"labeled_lines", "css", "table_rows", "regex"}
+
+MN_COUNTY_COUNT = 87
+TIER_VALUES = {"automated", "recipe_unverified", "manual"}
+
+
+class Problems:
+    def __init__(self) -> None:
+        self.items: list[str] = []
+
+    def add(self, message: str) -> None:
+        self.items.append(message)
+
+    def __bool__(self) -> bool:
+        return bool(self.items)
+
+
+def load_json(path: str, problems: Problems):
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except FileNotFoundError:
+        problems.add(f"missing file: {path}")
+    except json.JSONDecodeError as error:
+        problems.add(f"invalid JSON in {path}: {error}")
+    return None
+
+
+def matches_type(value, name: str) -> bool:
+    if name == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if name == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if name == "boolean":
+        return isinstance(value, bool)
+    return isinstance(value, TYPES[name])
+
+
+def validate_node(value, schema: dict, path: str, problems: Problems) -> None:
+    if not isinstance(schema, dict):
+        return
+
+    if "const" in schema and value != schema["const"]:
+        problems.add(f"{path}: must equal {schema['const']!r} (got {value!r})")
+
+    if "enum" in schema and value not in schema["enum"]:
+        problems.add(f"{path}: {value!r} not one of {schema['enum']}")
+
+    expected = schema.get("type")
+    if expected:
+        names = expected if isinstance(expected, list) else [expected]
+        if not any(matches_type(value, name) for name in names):
+            problems.add(f"{path}: expected type {expected}, got {type(value).__name__}")
+            return
+
+    if isinstance(value, str):
+        if "minLength" in schema and len(value) < schema["minLength"]:
+            problems.add(f"{path}: shorter than {schema['minLength']}")
+        if "maxLength" in schema and len(value) > schema["maxLength"]:
+            problems.add(f"{path}: longer than {schema['maxLength']}")
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            problems.add(f"{path}: {value!r} does not match {schema['pattern']}")
+
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            problems.add(f"{path}: {value} < minimum {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            problems.add(f"{path}: {value} > maximum {schema['maximum']}")
+
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                problems.add(f"{path}: missing required property '{key}'")
+        properties = schema.get("properties", {})
+        if schema.get("additionalProperties") is False:
+            for key in value:
+                if key not in properties:
+                    problems.add(f"{path}: unexpected property '{key}'")
+        for key, subschema in properties.items():
+            if key in value:
+                validate_node(value[key], subschema, f"{path}.{key}", problems)
+
+    if isinstance(value, list):
+        if "minItems" in schema and len(value) < schema["minItems"]:
+            problems.add(f"{path}: fewer than {schema['minItems']} items")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            problems.add(f"{path}: more than {schema['maxItems']} items")
+        if schema.get("uniqueItems"):
+            seen, dupes = set(), set()
+            for item in value:
+                marker = json.dumps(item, sort_keys=True) if isinstance(item, (dict, list)) else item
+                if marker in seen:
+                    dupes.add(marker)
+                seen.add(marker)
+            if dupes:
+                problems.add(f"{path}: duplicate items {sorted(map(str, dupes))}")
+        items = schema.get("items")
+        if isinstance(items, dict):
+            for index, item in enumerate(value):
+                validate_node(item, items, f"{path}[{index}]", problems)
+
+
+def check_config(root: str, problems: Problems) -> dict | None:
+    schema_path = os.path.join(root, "config", "workspace.schema.json")
+    default_path = os.path.join(root, "config", "workspace.default.json")
+    schema = load_json(schema_path, problems)
+    default = load_json(default_path, problems)
+    if schema is None or default is None:
+        return None
+    validate_node(default, schema, "workspace.default", problems)
+
+    local_path = os.path.join(root, "config", "workspace.local.json")
+    if os.path.isfile(local_path):
+        local = load_json(local_path, problems)
+        if local is not None:
+            validate_node(local, schema, "workspace.local", problems)
+    return default
+
+
+def check_counties(root: str, problems: Problems) -> list[dict]:
+    path = os.path.join(root, "packs", "mn", "counties.json")
+    data = load_json(path, problems)
+    if not isinstance(data, dict):
+        return []
+    counties = data.get("counties")
+    if not isinstance(counties, list):
+        problems.add("packs/mn/counties.json: expected a 'counties' array")
+        return []
+
+    if len(counties) != MN_COUNTY_COUNT:
+        problems.add(f"packs/mn/counties.json: expected {MN_COUNTY_COUNT} counties, found {len(counties)}")
+
+    names = set()
+    adapters_dir = os.path.join(root, "packs", "mn", "rpa", "adapters")
+    for index, county in enumerate(counties):
+        where = f"counties[{index}]"
+        name = county.get("name")
+        if not name:
+            problems.add(f"{where}: missing name")
+            continue
+        where = f"county '{name}'"
+        if name in names:
+            problems.add(f"{where}: duplicate county name")
+        names.add(name)
+
+        tier = county.get("tier")
+        if tier not in TIER_VALUES:
+            problems.add(f"{where}: tier {tier!r} not in {sorted(TIER_VALUES)}")
+        if county.get("state", "MN") not in STATE_NAMES:
+            problems.add(f"{where}: unexpected state {county.get('state')!r}")
+
+        portal = county.get("portal_url")
+        if tier in {"automated", "recipe_unverified"}:
+            if not portal:
+                problems.add(f"{where}: {tier} county needs portal_url")
+            elif not str(portal).startswith("https://"):
+                problems.add(f"{where}: portal_url should be https ({portal})")
+            if not county.get("search_by"):
+                problems.add(f"{where}: {tier} county needs search_by")
+
+        adapter = county.get("adapter")
+        if adapter:
+            adapter_path = os.path.join(adapters_dir, adapter)
+            if not os.path.isfile(adapter_path):
+                problems.add(f"{where}: adapter file not found: packs/mn/rpa/adapters/{adapter}")
+        elif tier == "automated":
+            problems.add(f"{where}: tier 'automated' requires an adapter")
+
+        if tier == "manual" and not county.get("lookup_hint"):
+            problems.add(f"{where}: manual counties need a lookup_hint")
+    return counties
+
+
+def check_adapters(root: str, problems: Problems) -> list[dict]:
+    directory = os.path.join(root, "packs", "mn", "rpa", "adapters")
+    if not os.path.isdir(directory):
+        problems.add("missing directory: packs/mn/rpa/adapters")
+        return []
+    adapters = []
+    for filename in sorted(os.listdir(directory)):
+        if not filename.endswith(".json"):
+            continue
+        path = os.path.join(directory, filename)
+        data = load_json(path, problems)
+        if not isinstance(data, dict):
+            continue
+        adapters.append(data)
+        where = f"adapter {filename}"
+        for field in ("id", "portal_host", "start_url", "steps"):
+            if field not in data:
+                problems.add(f"{where}: missing '{field}'")
+        if not str(data.get("start_url", "")).startswith("https://"):
+            problems.add(f"{where}: start_url must be https")
+        steps = data.get("steps") or []
+        if not isinstance(steps, list) or not steps:
+            problems.add(f"{where}: needs a non-empty steps array")
+        for index, step in enumerate(steps):
+            action = step.get("action")
+            if action not in ADAPTER_ACTIONS:
+                problems.add(f"{where}: steps[{index}] unknown action {action!r}")
+            if action in {"fill", "click", "clickFirst", "waitFor", "press"} and not step.get("selector"):
+                problems.add(f"{where}: steps[{index}] ({action}) needs a selector")
+            if action == "navigate" and not step.get("url"):
+                problems.add(f"{where}: steps[{index}] (navigate) needs a url")
+        extract = data.get("extract")
+        if not isinstance(extract, dict) or extract.get("strategy") not in EXTRACT_STRATEGIES:
+            problems.add(f"{where}: extract.strategy must be one of {sorted(EXTRACT_STRATEGIES)}")
+        if "verified_utc" not in data:
+            problems.add(f"{where}: missing verified_utc (use null when unverified)")
+    return adapters
+
+
+def check_required_files(root: str, problems: Problems) -> None:
+    required = [
+        "AGENTS.md",
+        "README.md",
+        "LICENSE",
+        "TODO.md",
+        "HISTORY.md",
+        "config/workspace.schema.json",
+        "config/workspace.default.json",
+        "skills/onboard-shop/SKILL.md",
+        "skills/intake-order/SKILL.md",
+        "skills/precheck-mn/SKILL.md",
+        "skills/defect-outreach/SKILL.md",
+        "skills/report-portal-issue/SKILL.md",
+        "packs/mn/PACK.md",
+        "packs/mn/counties.json",
+        "packs/_template/PACK.md",
+        "templates/defect_builder.html",
+        "templates/seller_info_clarification.md",
+        "templates/municipal_assessment_request.md",
+        "templates/hoa_estoppel_request.md",
+        "templates/payoff_prep_request.md",
+        "vendor/maillayer.js",
+        "scripts/state_manager.py",
+        "scripts/update_kit.py",
+        "scripts/scrub_and_report.py",
+        "extension/manifest.json",
+    ]
+    for relative in required:
+        if not os.path.isfile(os.path.join(root, relative)):
+            problems.add(f"missing required file: {relative}")
+
+    for playbook in (
+        "hennepin_tax.md", "ramsey_tax.md", "dakota_tax.md", "anoka_tax.md",
+        "washington_tax.md", "scott_carver_tax.md", "mcro_courts.md",
+        "mnsos_entities.md", "manual_county_card.md",
+    ):
+        path = os.path.join(root, "packs", "mn", "playbooks", playbook)
+        if not os.path.isfile(path):
+            problems.add(f"missing playbook: packs/mn/playbooks/{playbook}")
+
+    manifest_path = os.path.join(root, "extension", "manifest.json")
+    manifest = load_json(manifest_path, problems) if os.path.isfile(manifest_path) else None
+    if isinstance(manifest, dict):
+        if manifest.get("manifest_version") != 3:
+            problems.add("extension/manifest.json: manifest_version must be 3")
+        if not manifest.get("version"):
+            problems.add("extension/manifest.json: missing version")
+
+
+def validate(root: str = ".") -> Problems:
+    problems = Problems()
+    check_config(root, problems)
+    check_counties(root, problems)
+    check_adapters(root, problems)
+    check_required_files(root, problems)
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate Title Agent Kit data files")
+    parser.add_argument("--root", default=".")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    problems = validate(args.root)
+    if problems:
+        print(f"{len(problems.items)} problem(s):", file=sys.stderr)
+        for item in problems.items:
+            print(f"  - {item}", file=sys.stderr)
+        return 1
+    if not args.quiet:
+        print("OK — config, counties, adapters, playbooks and extension manifest all valid.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

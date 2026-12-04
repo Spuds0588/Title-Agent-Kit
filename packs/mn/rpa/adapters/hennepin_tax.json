@@ -1,0 +1,45 @@
+{
+  "id": "hennepin_tax",
+  "county": "Hennepin",
+  "state": "MN",
+  "portal_host": "www16.co.hennepin.mn.us",
+  "portal_name": "Hennepin County PINS property information",
+  "target_kind": "parcel",
+  "start_url": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid={{parcel_id_stripped}}",
+  "verified_utc": "2026-12-04T00:00:00Z",
+  "verification_evidence": "Full lookup of PID 22-029-24-42-0128 (350 5TH ST N #001, Minneapolis) completed 2026-12-04; every field below was read off the live page.",
+  "data_as_of_hint": "Page states: database updated daily Mon-Fri ~9:15pm CT",
+  "steps": [
+    { "action": "navigate", "url": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid={{parcel_id_stripped}}", "settle": 1.0 },
+    { "action": "waitFor", "selector": "body", "timeout": 15 },
+    { "action": "wait", "seconds": 0.8 }
+  ],
+  "extract": {
+    "strategy": "labeled_lines",
+    "labels": {
+      "property_id": "Property ID number",
+      "property_address": "Address",
+      "municipality": "Municipality",
+      "school_district": "School district",
+      "construction_year": "Construction year",
+      "owner_name": "Owner name",
+      "taxpayer_name_and_address": "Taxpayer name and address",
+      "addition_name": "Addition name",
+      "parcel_size": "Approximate parcel size",
+      "metes_and_bounds": "Metes & Bounds",
+      "land_system": "Abstract or Torrens",
+      "estimated_market_value": "Estimated market value",
+      "taxable_market_value": "Taxable market value",
+      "total_net_tax": "Total net tax",
+      "total_special_assessments": "Total special assessments",
+      "total_tax": "Total Tax"
+    },
+    "multiline": ["taxpayer_name_and_address"]
+  },
+  "notes": [
+    "The parcel detail page is deep-linkable; no form filling is needed, which makes this the most reliable metro adapter.",
+    "Tax year tabs (2026..2022) exist on the page; the default is the current payable year.",
+    "Delinquency is NOT decided here — run hennepin_tax_due.json, which states whether prior-year taxes are due.",
+    "Torrens parcels show 'Abstract or Torrens: TORRENS'."
+  ]
+}
