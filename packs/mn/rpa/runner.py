@@ -385,9 +385,13 @@ def run_adapter(chrome: Chrome, adapter: dict, context: dict, screenshot_path: s
     failures = 0
     breaker = int(rails.get("circuit_breaker_failures", 2))
     length_s = adapter.get("response_wait_seconds", 1.5)
+    followed_tabs: list = []
     try:
         for step in adapter.get("steps", []):
             action = step.get("action")
+            opened_before = (chrome.page_ids()
+                             if action in {"click", "clickFirst", "fill", "press", "dismiss"}
+                             else None)
             try:
                 if action == "navigate":
                     chrome.navigate(render(step["url"], context), settle=step.get("settle", 0.6))
@@ -461,6 +465,15 @@ def run_adapter(chrome: Chrome, adapter: dict, context: dict, screenshot_path: s
                 if step.get("optional"):
                     continue
                 raise error
+            if opened_before is not None:
+                # A menu option or result link can open the record in a new tab; the
+                # rest of the recipe belongs to that tab, not the search page.
+                try:
+                    switched = chrome.follow_popup(opened_before)
+                except CDPError:
+                    switched = None
+                if switched:
+                    followed_tabs.append(switched)
     except CDPError as error:
         failures += 1
         return {
@@ -496,6 +509,9 @@ def run_adapter(chrome: Chrome, adapter: dict, context: dict, screenshot_path: s
         "url": safe_url(chrome),
         "screenshot": screenshot_path,
     }
+    if followed_tabs:
+        # Proof that a popup opened and the recipe continued on it, not the search page.
+        result["followed_tab"] = followed_tabs
     if status != "ok":
         # A short page excerpt is usually enough to tell a selector miss from a
         # maintenance banner or a block page, without dumping HTML or PII.

@@ -14,6 +14,7 @@ import tempfile
 import threading
 import unittest
 import urllib.request
+from unittest import mock
 from http.server import ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,6 +94,36 @@ class RecipeTests(unittest.TestCase):
             self.assertTrue(os.path.basename(path).startswith("ramsey_tax-"))
             self.assertTrue(path.endswith(".json"))
             self.assertEqual(json.loads(read(path))["id"], "beacon_tax")
+
+
+class TabFollowingTests(unittest.TestCase):
+    """Scott's tax page opens in a popup; the recorder must move with the owner."""
+
+    def setUp(self):
+        self.session = daemon.Session(dict(SITE))
+
+    def target_ids(self, targets):
+        with mock.patch.object(daemon, "http_json", return_value=targets):
+            target = self.session._target()
+        return target.get("id") if target else None
+
+    def test_a_tab_that_just_opened_wins_over_the_entry_page(self):
+        targets = [
+            {"id": "A", "type": "page", "url": "https://beacon.schneidercorp.com/search"},
+            {"id": "B", "type": "page", "url": "https://publicaccess.scottcountymn.gov/datalet"},
+        ]
+        self.assertEqual(self.target_ids(targets), "B")
+
+    def test_it_stays_on_the_current_page_until_a_new_one_appears(self):
+        self.session._seen_targets = {"A"}
+        self.session._page = type("P", (), {"target": {"id": "A"}})()
+        targets = [{"id": "A", "type": "page", "url": "https://beacon.schneidercorp.com/"}]
+        self.assertEqual(self.target_ids(targets), "A")
+
+    def test_background_targets_are_not_recorded(self):
+        targets = [{"id": "A", "type": "page", "url": "https://example.gov/"},
+                   {"id": "S", "type": "service_worker", "url": "https://example.gov/sw.js"}]
+        self.assertEqual(self.target_ids(targets), "A")
 
 
 class PageScriptTests(unittest.TestCase):

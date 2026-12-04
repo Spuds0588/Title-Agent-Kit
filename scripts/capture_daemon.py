@@ -314,10 +314,34 @@ class Session:
         if not self.browser_up():
             raise RuntimeError("Chrome did not open its debugging port")
 
+    def _target(self) -> dict | None:
+        """The tab the owner is on: a tab that just opened wins over the old one.
+
+        Scott's tax detail opens from a dropdown option in a new tab. Staying pinned
+        to the entry host recorded the results grid and lost the tax page entirely.
+        """
+        try:
+            targets = [t for t in http_json(f"http://127.0.0.1:{self.port}/json/list")
+                       if t.get("type") == "page"]
+        except Exception:  # noqa: BLE001 - browser not up yet
+            return None
+        if not targets:
+            return None
+        seen = getattr(self, "_seen_targets", set())
+        unseen = [t for t in targets if t.get("id") not in seen]
+        if unseen:
+            return unseen[-1]
+        current = self._page.target.get("id") if self._page else None
+        for target in targets:
+            if target.get("id") == current:
+                return target
+        return targets[-1]
+
     def page(self) -> Page:
-        target = page_target(self.port, host_of(self.site.get("entry_url")))
+        target = self._target()
         if not target:
             raise RuntimeError("No page to record. Open the portal first.")
+        self._seen_targets = getattr(self, "_seen_targets", set()) | {target.get("id")}
         if self._page and self._page.target.get("id") == target.get("id"):
             return self._page
         if self._page:
@@ -376,11 +400,11 @@ class Session:
         self.finished_utc = None
         return self.status()
 
-    def poll(self) -> dict:
-        """Drain new events and note page changes; called by the UI while recording."""
-        if not self.recording:
-            return self.status()
-        page = self.page()
+    def _drain(self) -> None:
+        """Pull the recorder's queued events out of the attached page."""
+        page = self._page
+        if page is None:
+            return
         try:
             state = page.evaluate("window.__TAK_RECORDER__ ? window.__TAK_STATE() : null")
             if not state:
@@ -394,6 +418,19 @@ class Session:
                                        "captured_utc": utc_now()})
                 self.last_error = None
         except Exception as error:  # noqa: BLE001 - a page mid-navigation is normal
+            self.last_error = str(error)
+            self._drop_page()
+
+    def poll(self) -> dict:
+        """Drain new events and follow a tab the owner just opened."""
+        if not self.recording:
+            return self.status()
+        # Drain the page they were on first: the click that opened the popup lives there.
+        self._drain()
+        try:
+            self.page()
+            self._drain()
+        except Exception as error:  # noqa: BLE001
             self.last_error = str(error)
             self._drop_page()
         return self.status()

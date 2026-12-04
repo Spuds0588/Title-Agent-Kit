@@ -5,7 +5,42 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-04 (latest) — Washington is automated, and the runner learned to type
+## 2026-12-04 (latest) — recording and replay now follow a tab that opens
+
+Scott's parcel menu opens the tax detail in a **new tab**. The recorder stayed pinned
+to the results tab, so the 19:23Z re-record captured only the grid
+(`Property ID`, `275500460`, `Select to View…`) and the tax page was never seen. The
+guard refused it with the honest reason:
+
+```
+skipped scott_tax-20261204T192345Z.json: landing page has no parcel/tax labels
+(Property ID, 275500460) — re-record from the parcel page
+```
+
+### What changed
+
+- **Recorder follows popups (`capture_daemon.Session._target`).** A page target it
+  has never attached to wins over the current one, whatever its host — Scott's
+  datalet lives on `publicaccess.scottcountymn.gov`, not the search host. `poll()`
+  drains the old tab (where the click lives) before switching, then injects the
+  panel and recorder into the new tab.
+- **Runner follows popups (`Chrome.follow_popup`).** After a click, fill, press or
+  dismiss, a newly appeared page target becomes the attached page for the rest of
+  the recipe; `followed_tab` records the URL it moved to.
+- **Converter turns a URL-valued menu into a navigation.** GCS menus navigate by
+  option value (`Datalet.aspx?UseSearch=no&pin=275500460`); assigning that to a
+  `<select>` never goes anywhere. The option URL becomes a `navigate` step with the
+  recorded parcel replaced by `{{parcel_id_stripped}}`.
+
+### Verified
+
+Headless session on the Scott portal, then a second target opened at the results
+page: after two polls the recorder was attached to
+`SearchPropertyInfo_Results.aspx?street=kestrel&houseno=2071`, the new tab was in the
+page list, and `window.__TAK_RECORDER__` was present. 265 tests pass; Scott still
+needs a re-record that ends on the tax tab.
+
+## 2026-12-04 — Washington is automated, and the runner learned to type
 
 Washington's recording captured the real ACCOUNT page (owner, mailing address,
 parcel number, property address, taxing district, payment history), but the converted

@@ -229,6 +229,28 @@ def infer_labels(recipe: dict) -> tuple[dict, list[dict]]:
     return labels, unmapped
 
 
+def _recorded_parcel(recipe: dict) -> str:
+    """Digits-only parcel id the recording captured, if any."""
+    for pair in recipe.get("page_fields") or []:
+        if match_field(str(pair.get("label") or "")) == "parcel_id":
+            value = re.sub(r"[^0-9A-Za-z]", "", str(pair.get("value") or ""))
+            if value:
+                return value
+    return ""
+
+
+def _parameterize_url(url: str, recipe: dict) -> str:
+    """Swap the recorded parcel out of a portal-built URL.
+
+    Scott's parcel menu links to `Datalet.aspx?UseSearch=no&pin=275500460`; typed
+    verbatim, every later lookup would read the landmark parcel.
+    """
+    parcel = _recorded_parcel(recipe)
+    if parcel and parcel in url:
+        return url.replace(parcel, "{{parcel_id_stripped}}")
+    return url
+
+
 def build_steps(recipe: dict, start_url: str) -> tuple[list, list]:
     """Adapter steps plus the issues a human must resolve before this can run."""
     steps: list = [{"action": "navigate", "url": start_url, "settle": 1.2}]
@@ -244,6 +266,19 @@ def build_steps(recipe: dict, start_url: str) -> tuple[list, list]:
             if not selector or selector in filled:
                 continue
             filled.add(selector)
+            value = str(step.get("value") or "").strip()
+            if str(step.get("tag") or "").upper() == "SELECT" and \
+                    value.startswith(("https://", "http://")):
+                # A menu whose options are URLs (GCS "Property Tax Detail /
+                # Statements"). Assigning the URL to a <select> never navigates, so
+                # the option's own URL becomes the step, with the parcel parameterized.
+                url = _parameterize_url(value, recipe)
+                if url == value:
+                    issues.append("menu " + selector + ": kept the recorded URL " + value +
+                                  "; replace any landmark value with {{parcel_id_stripped}}.")
+                steps.append({"action": "navigate", "url": url, "settle": 1.5,
+                              "note": "menu option"})
+                continue
             placeholder = infer_placeholder({**step, "label": _fill_label(step)})
             if placeholder is None:
                 issues.append(

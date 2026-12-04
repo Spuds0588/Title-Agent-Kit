@@ -262,8 +262,33 @@ class Chrome:
     def list_pages(self) -> list[dict]:
         return [t for t in self._http_json("/json/list") if t.get("type") == "page"]
 
-    def attach(self, url: str | None = None) -> dict:
-        """Reuse the first page target (single window, as the polite rules require)."""
+    def page_ids(self) -> set:
+        """Ids of every page target, so a click that opens a tab is visible."""
+        try:
+            return {target.get("id") for target in self.list_pages()}
+        except Exception:  # noqa: BLE001 - a browser mid-restart has no targets
+            return set()
+
+    def follow_popup(self, before: set) -> str | None:
+        """Attach to a page target that appeared since `before`.
+
+        Scott's tax detail opens from a dropdown option in a new tab; staying on
+        the results tab would read the grid and never see the tax page.
+        """
+        try:
+            pages = self.list_pages()
+        except Exception:  # noqa: BLE001
+            return None
+        fresh = [target for target in pages if target.get("id") not in before]
+        if not fresh:
+            return None
+        target = fresh[-1]
+        self.attach(target=target)
+        time.sleep(1.0)
+        return target.get("url")
+
+    def attach(self, url: str | None = None, target: dict | None = None) -> dict:
+        """Reuse one page target (single window, as the polite rules require)."""
         pages = self.list_pages()
         if not pages:
             try:
@@ -274,7 +299,13 @@ class Chrome:
             pages = self.list_pages()
         if not pages:
             raise CDPError("Chrome exposed no page target")
-        target = pages[0]
+        if target is None:
+            target = pages[0]
+        if self.ws is not None:
+            try:
+                self.ws.close()
+            except Exception:  # noqa: BLE001 - closing a dead socket
+                pass
         ws_url = target["webSocketDebuggerUrl"]
         path = ws_url.split(f"127.0.0.1:{self.port}", 1)[-1]
         self.ws = WebSocket("127.0.0.1", self.port, path)

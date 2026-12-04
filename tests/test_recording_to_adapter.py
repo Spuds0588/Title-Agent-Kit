@@ -62,6 +62,21 @@ class ConvertTests(unittest.TestCase):
                                 entry_url="https://example.gov/")
         self.assertIn("PageType=Search", adapter["steps"][0]["url"])
 
+    def test_a_menu_option_that_is_a_url_becomes_a_parameterized_navigation(self):
+        # Scott's "Property Tax Detail / Statements" option is a URL to the datalet;
+        # assigning it to the <select> would never navigate.
+        self.recipe["page_fields"] = [{"label": "Property ID", "value": "275500460"},
+                                      {"label": "Property Address", "value": "2071 KESTREL DR"}]
+        self.recipe["steps"] = [{"action": "fill", "tag": "SELECT", "selector": "#Menu275500460",
+                                 "value": "https://publicaccess.scottcountymn.gov/Datalets/"
+                                          "Datalet.aspx?UseSearch=no&pin=275500460"}]
+        adapter, _ = rc.convert(self.recipe, county="Scott")
+        navigations = [step for step in adapter["steps"] if step["action"] == "navigate"]
+        target = navigations[-1]
+        self.assertIn("{{parcel_id_stripped}}", target["url"])
+        self.assertNotIn("275500460", target["url"])
+        self.assertFalse([step for step in adapter["steps"] if step["action"] == "fill"])
+
     def test_agreement_click_becomes_an_optional_dismiss(self):
         adapter, _ = rc.convert(self.recipe, county="Ramsey")
         dismissals = [step for step in adapter["steps"] if step["action"] == "dismiss"]
