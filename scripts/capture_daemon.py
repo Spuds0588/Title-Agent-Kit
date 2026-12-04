@@ -550,8 +550,8 @@ class Session:
         if not self.fields:
             # A trace taken on the search page cannot seed an adapter. Keep recording so
             # the owner can walk on to the parcel page and press Done again.
-            self.last_error = ("No result fields on this page — finish on the parcel/results "
-                               "page, then press Done again.")
+            self.last_error = ("No result fields on this tab — press Done on the tab showing "
+                               "the parcel/results page.")
             return {**self.status(), "error": self.last_error}
         self.recording = False
         self.finished_utc = utc_now()
