@@ -71,8 +71,9 @@ class PanelWiringTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(EXTENSION, "guide.html")))
 
     def test_the_panel_reads_generated_data_only(self):
-        self.assertIn("walkthroughs.json", self.guide_js)
-        self.assertNotIn("coverage.json", self.guide_js)
+        """One fetch, of the generated bundle — never the data file itself."""
+        self.assertIn('getURL("walkthroughs.json")', self.guide_js)
+        self.assertEqual(self.guide_js.count("fetch("), 1)
         self.assertIn("guide.js", self.guide_html)
 
     def test_the_panel_uses_the_same_recorder_protocol_as_the_popup(self):
