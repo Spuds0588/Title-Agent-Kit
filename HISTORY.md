@@ -62,10 +62,30 @@ button is the only path that closes the app with `saved=[]`. The app is now star
 with `setsid -f` so the recording outlives the shell that launched it.
 
 Dakota's portal is an Esri Experience Builder app: its search suggestion and panels
-are not reachable with `document.querySelectorAll`, and the tax-statement pages that
-open from it carry only PDF links, so a capture that finishes there is refused
-("No result fields"). Which of its panels `__TAK_CAPTURE` can read is still unverified;
-the next Dakota pass has to finish on the property panel and say so if it is refused.
+are not reachable with `document.querySelectorAll` (the text is there, the elements are
+not reachable from the document), and the tax-statement pages that open from it carry
+only PDF links.
+
+### Four refusals, then a window that would not close
+
+The next sitting's log named the cause in four identical lines:
+
+```
+request /done 200: site=dakota_tax recording=True fields=0 saved=0 next=- error=No result fields …
+request /cancel 200: site=dakota_tax recording=False …
+```
+
+The recorder captures from the page it is *attached* to, and Dakota's lookup opens tax
+statement tabs, so Done was read from an empty PDF page while the parcel panel was on
+screen. A headless probe of the real panel (type `12805 Morgan Ave S`, press Enter)
+returns **37 fields** — `2026 Total Estimated Value (Payable 2027) 256,500`,
+`Net Tax (Payable 2026) 2,608.00`, `Homestead Status FULL HOMESTEAD`, building details —
+so the page was readable all along; the daemon was looking at the wrong tab.
+
+Fix: the panel posts `{url, title, fields}` with Done and the daemon records *that*
+page, so a side tab cannot swallow a finished recording. Closing the browser is now
+wrapped so a failure there cannot keep the app open, which is the other half of
+"it wouldn't quit".
 
 ## 2026-12-04 — recording and replay now follow a tab that opens
 

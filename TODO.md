@@ -15,10 +15,11 @@ Dakota, Carver and MCRO are still `needs_recording` — the only manual step lef
 queue sitting for those three, then one pipeline run over the batch. The first Dakota
 pass produced no trace (the app exited with nothing saved; `/done` and Quit now log a
 line each so the next one is explainable). Dakota's Esri app renders its search
-suggestion and panels where `document.querySelectorAll` cannot reach them, and the
-tax-statement tab it opens carries only PDF links, so a capture finished there is
-refused — the pass has to end on the property panel. If it is refused there too,
-`recorder/recorder.js` capture needs a shadow-DOM read. Scott's adapter
+suggestion where `document.querySelectorAll` cannot reach it, but its panel text is
+readable: a headless probe with `12805 Morgan Ave S` + Enter yields 37 fields. The four
+refusals were the recorder reading the tax-statement tab it had followed, not the panel;
+Done now carries the panel's own URL and fields. If a future pass is refused with the
+panel on screen, that is a new capture gap — start from the log line. Scott's adapter
 was repaired from its 20:25Z datalet trace (inline `PARID`, `pin=` menu URL,
 `#piStreet`), and its `evidence_hosts` declares the record host the flow lands on.
 Every baselined portal passes `scripts/verify_live_adapters.py` against
