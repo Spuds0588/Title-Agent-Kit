@@ -32,6 +32,27 @@ The single prompt tells the agent to download the latest release zip from
 `~/TitleAgentKit`, then run `skills/onboard-shop/SKILL.md`. The page no longer
 mentions "Code -> Download ZIP" and no longer asks the user to unzip anything.
 
+### The archive, constrained to the kit
+
+`v1.0.0` shipped `chat-architectural-review-…-2026-12-04-0934.md` at its root: `git
+archive` publishes the whole tracked tree, and the workflow only checked for a few
+known-private paths, so a committed scratch file reached users. Fixed without deleting
+anything from the repo:
+
+- **`.gitattributes`** marks `.github/`, `.gitignore`, `.gitattributes`, `tests/`, the
+  Pages-only files (`llms.txt`, `robots.txt`, `sitemap.xml`, `defect_builder.html`) and
+  `chat-*.md` as `export-ignore`. `index.html` deliberately still ships, because
+  `build_coverage.py` and `promote_coverage.py` render its table — dropping it would
+  break the promotion flow inside the kit.
+- **`scripts/check_release_archive.py`** replaces the ad-hoc check with an allowlist:
+  every top-level entry must be an intended kit file, every required file must exist,
+  and private or scratch patterns (`orders/`, `config/workspace.local.json`, `.github/`,
+  `chat-*.md`, `__pycache__`, `.DS_Store`) fail anywhere in the tree. Run against the
+  old asset it reports eight stray top-level entries; against the new one, none.
+- **`tests/test_release_archive.py`** covers the gate itself (stray root file, unknown
+  directory, private path, missing requirement) and builds the real `git archive` to
+  assert the archive a release would publish is exactly the intended file list.
+
 ### The release gap, closed
 
 That copy pointed at `releases/latest`, which did not exist: the API returned an empty

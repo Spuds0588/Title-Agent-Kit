@@ -85,6 +85,21 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 ## 3. Closed 2026-12-05 (do not redo)
 
+- [x] **P1-2b Kit archive ships only kit files.** `.gitattributes` marks repository
+      machinery, the test suite, the Pages-only files and `chat-*.md` as
+      `export-ignore` (nothing was deleted from the repo), and
+      `scripts/check_release_archive.py` fails the release on any top-level entry that
+      is not an intended kit file. `v1.0.0` was re-pointed at the cleaned commit and its
+      asset replaced; the anonymous download was re-walked and verified.
+
+- [ ] **Owner decision: delete the stray chat export from the repo?**
+      `chat-architectural-review-and-proje-google-ai-studio-2026-12-04-0934.md` is
+      tracked at the repo root. It never ships now (`export-ignore`), so this is only
+      about repo tidiness. Deleting your content is your call — say the word and I will
+      remove it and add `chat-*.md` to `.gitignore` so a future export cannot be
+      committed by accident.
+
+
 - [x] **P1-2 Release published and install verified.** Tag `v1.0.0` with
       `Title-Agent-Kit.zip` attached, built by `.github/workflows/release.yml` on every
       `v*` tag. The anonymous path was walked as the agent would: `releases/latest`

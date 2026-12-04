@@ -61,7 +61,10 @@ not run any county portal check until I confirm the browser setup.
 ```
 
 The asset is `Title-Agent-Kit.zip`, built by `.github/workflows/release.yml` on
-every `v*` tag with the kit files at the archive root.
+every `v*` tag with the kit files at the archive root. `.gitattributes` keeps
+repository-only files (CI config, the test suite, the Pages site, scratch exports) out
+of that archive, and `scripts/check_release_archive.py` fails the release if anything
+unexpected would ship.
 
 Then give it your first order (paste text or drop a 1–3 page order sheet in
 `orders/inbox/`) and say *"run the pre-check"*.
@@ -107,7 +110,8 @@ scripts/    state_manager.py, update_kit.py, scrub_and_report.py, validate.py,
 templates/  defect_builder.html, four outreach drafts
 vendor/     maillayer.js (vendored composer, no CDN)
 extension/  MV3 Chrome/Edge recorder + recipe runner
-tests/      stdlib unittest suite, no third-party deps
+tests/      stdlib unittest suite, no third-party deps (repository only; the release
+            zip ships the kit without the suite)
 ```
 
 All Python is **standard library only** (3.10+), and the browser runner speaks the
