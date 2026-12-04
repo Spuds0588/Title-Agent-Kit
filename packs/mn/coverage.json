@@ -227,6 +227,146 @@
         "Open one case from the results list so a case header is on screen.",
         "Click Done in the recorder app on that results or case page \u2014 Done on the search form is refused, because a query is not a record."
       ]
+    },
+    {
+      "id": "sherburne_tax",
+      "label": "Sherburne County (Beacon via county site)",
+      "county": "Sherburne",
+      "kind": "county_tax",
+      "status": "needs_recording",
+      "adapters": [],
+      "recorder_entry": "https://www.co.sherburne.mn.us/179/Finding-Property-Information",
+      "landmark": "13880 Business Center Dr NW, Elk River (Sherburne County Government Center)",
+      "verified_utc": null,
+      "summary": "Portal and inputs are mapped; one recorded session confirms the selectors.",
+      "notes": "Open the county page, click the Beacon Schneider link, accept the terms, search the landmark under Address Search, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "guide_steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "blue_earth_tax",
+      "label": "Blue Earth County (Beacon via county site)",
+      "county": "Blue Earth",
+      "kind": "county_tax",
+      "status": "needs_recording",
+      "adapters": [],
+      "recorder_entry": "https://www.blueearthcountymn.gov/413/Maps",
+      "landmark": "204 S 5th St, Mankato (Blue Earth County Government Center)",
+      "verified_utc": null,
+      "summary": "Portal and inputs are mapped; one recorded session confirms the selectors.",
+      "notes": "Open the county page, click the Beacon Property Information link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "guide_steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "rice_tax",
+      "label": "Rice County (Beacon via county site)",
+      "county": "Rice",
+      "kind": "county_tax",
+      "status": "needs_recording",
+      "adapters": [],
+      "recorder_entry": "https://www.ricecountymn.gov/232/Property-Taxes",
+      "landmark": "320 3rd St NW, Faribault (Rice County Government Services Building)",
+      "verified_utc": null,
+      "summary": "Portal and inputs are mapped; one recorded session confirms the selectors.",
+      "notes": "Open the county page, click the Property tax records / Beacon link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "guide_steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "wright_tax",
+      "label": "Wright County (Aumentum Public Access)",
+      "county": "Wright",
+      "kind": "county_tax",
+      "status": "needs_recording",
+      "adapters": [],
+      "recorder_entry": "https://propertyaccess.co.wright.mn.us/Search/Disclaimer.aspx",
+      "landmark": "3650 Braddock Ave NE, Buffalo (Wright County Government Center)",
+      "verified_utc": null,
+      "summary": "Portal and inputs are mapped; one recorded session confirms the selectors.",
+      "notes": "Accept the disclaimer, search the landmark by property address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "guide_steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "olmsted_tax",
+      "label": "Olmsted County (iAS World Public Access)",
+      "county": "Olmsted",
+      "kind": "county_tax",
+      "status": "needs_recording",
+      "adapters": [],
+      "recorder_entry": "https://publicaccess.co.olmsted.mn.us/search/commonsearch.aspx?mode=realprop",
+      "landmark": "151 4th St SE, Rochester (Olmsted County Property Records & Licensing)",
+      "verified_utc": null,
+      "summary": "Portal and inputs are mapped; one recorded session confirms the selectors.",
+      "notes": "Accept the disclaimer, search the landmark by street address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "guide_steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "stlouis_tax",
+      "label": "St. Louis County (Property Details Search)",
+      "county": "St. Louis",
+      "kind": "county_tax",
+      "status": "needs_recording",
+      "adapters": [],
+      "recorder_entry": "https://www.stlouiscountymn.gov/departments-a-z/assessor/property-information/property-details-search",
+      "landmark": "100 N 5th Ave W, Duluth (St. Louis County Courthouse)",
+      "verified_utc": null,
+      "summary": "Portal and inputs are mapped; one recorded session confirms the selectors.",
+      "notes": "Scroll to 'Enter in the Physical Address to search for', search the landmark, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "guide_steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "clay_tax",
+      "label": "Clay County (Aumentum Public Access)",
+      "county": "Clay",
+      "kind": "county_tax",
+      "status": "needs_recording",
+      "adapters": [],
+      "recorder_entry": "https://claycountymn.gov/802/Online-Property-Tax-Inquiry",
+      "landmark": "807 11th St N, Moorhead (Clay County Courthouse)",
+      "verified_utc": null,
+      "summary": "Portal and inputs are mapped; one recorded session confirms the selectors.",
+      "notes": "Search the landmark by property address (house number and street only), open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "guide_steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
     }
   ],
   "counties": [
@@ -268,9 +408,9 @@
     },
     {
       "name": "Blue Earth",
-      "status": "manual",
-      "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "status": "needs_recording",
+      "site_id": "blue_earth_tax",
+      "lookup_hint": "Open the county page, click the Beacon Property Information link, accept the terms, search the landmark, open the parcel, then Done."
     },
     {
       "name": "Brown",
@@ -310,9 +450,9 @@
     },
     {
       "name": "Clay",
-      "status": "manual",
-      "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "status": "needs_recording",
+      "site_id": "clay_tax",
+      "lookup_hint": "Search the landmark by property address (house number and street only), open the parcel, then Done on the parcel or tax page."
     },
     {
       "name": "Clearwater",
@@ -372,7 +512,7 @@
       "name": "Freeborn",
       "status": "manual",
       "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "lookup_hint": "Find the county's property/assessor search page, then record it with the recorder app so it can become a recipe."
     },
     {
       "name": "Goodhue",
@@ -522,7 +662,7 @@
       "name": "Morrison",
       "status": "manual",
       "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "lookup_hint": "Find the county's property/assessor search page, then record it with the recorder app so it can become a recipe."
     },
     {
       "name": "Mower",
@@ -540,7 +680,7 @@
       "name": "Nicollet",
       "status": "manual",
       "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "lookup_hint": "Find the county's property/assessor search page, then record it with the recorder app so it can become a recipe."
     },
     {
       "name": "Nobles",
@@ -556,9 +696,9 @@
     },
     {
       "name": "Olmsted",
-      "status": "manual",
-      "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "status": "needs_recording",
+      "site_id": "olmsted_tax",
+      "lookup_hint": "Accept the disclaimer, search the landmark by street address, open the parcel, then Done on the parcel or tax page."
     },
     {
       "name": "Otter Tail",
@@ -622,9 +762,9 @@
     },
     {
       "name": "Rice",
-      "status": "manual",
-      "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "status": "needs_recording",
+      "site_id": "rice_tax",
+      "lookup_hint": "Open the county page, click the Property tax records / Beacon link, accept the terms, search the landmark, open the parcel, then Done."
     },
     {
       "name": "Rock",
@@ -646,9 +786,9 @@
     },
     {
       "name": "Sherburne",
-      "status": "manual",
-      "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "status": "needs_recording",
+      "site_id": "sherburne_tax",
+      "lookup_hint": "Open the county page, click the Beacon Schneider link, accept the terms, search the landmark under Address Search, open the parcel, then Done."
     },
     {
       "name": "Sibley",
@@ -658,9 +798,9 @@
     },
     {
       "name": "St. Louis",
-      "status": "manual",
-      "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "status": "needs_recording",
+      "site_id": "stlouis_tax",
+      "lookup_hint": "Scroll to 'Enter in the Physical Address to search for', search the landmark, open the parcel, then Done on the parcel or tax page."
     },
     {
       "name": "Stearns",
@@ -742,9 +882,9 @@
     },
     {
       "name": "Wright",
-      "status": "manual",
-      "site_id": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe."
+      "status": "needs_recording",
+      "site_id": "wright_tax",
+      "lookup_hint": "Accept the disclaimer, search the landmark by property address, open the parcel, then Done on the parcel or tax page."
     },
     {
       "name": "Yellow Medicine",

@@ -142,6 +142,125 @@
         "Open one case from the results list so a case header is on screen.",
         "Click Done in the recorder app on that results or case page — Done on the search form is refused, because a query is not a record."
       ]
+    },
+    {
+      "id": "sherburne_tax",
+      "label": "Sherburne County (Beacon via county site)",
+      "county": "Sherburne",
+      "status": "needs_recording",
+      "entry_url": "https://www.co.sherburne.mn.us/179/Finding-Property-Information",
+      "landmark": "13880 Business Center Dr NW, Elk River (Sherburne County Government Center)",
+      "notes": "Open the county page, click the Beacon Schneider link, accept the terms, search the landmark under Address Search, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "adapter": "sherburne_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "blue_earth_tax",
+      "label": "Blue Earth County (Beacon via county site)",
+      "county": "Blue Earth",
+      "status": "needs_recording",
+      "entry_url": "https://www.blueearthcountymn.gov/413/Maps",
+      "landmark": "204 S 5th St, Mankato (Blue Earth County Government Center)",
+      "notes": "Open the county page, click the Beacon Property Information link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "adapter": "blue_earth_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "rice_tax",
+      "label": "Rice County (Beacon via county site)",
+      "county": "Rice",
+      "status": "needs_recording",
+      "entry_url": "https://www.ricecountymn.gov/232/Property-Taxes",
+      "landmark": "320 3rd St NW, Faribault (Rice County Government Services Building)",
+      "notes": "Open the county page, click the Property tax records / Beacon link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "adapter": "rice_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "wright_tax",
+      "label": "Wright County (Aumentum Public Access)",
+      "county": "Wright",
+      "status": "needs_recording",
+      "entry_url": "https://propertyaccess.co.wright.mn.us/Search/Disclaimer.aspx",
+      "landmark": "3650 Braddock Ave NE, Buffalo (Wright County Government Center)",
+      "notes": "Accept the disclaimer, search the landmark by property address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "adapter": "wright_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "olmsted_tax",
+      "label": "Olmsted County (iAS World Public Access)",
+      "county": "Olmsted",
+      "status": "needs_recording",
+      "entry_url": "https://publicaccess.co.olmsted.mn.us/search/commonsearch.aspx?mode=realprop",
+      "landmark": "151 4th St SE, Rochester (Olmsted County Property Records & Licensing)",
+      "notes": "Accept the disclaimer, search the landmark by street address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "adapter": "olmsted_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "stlouis_tax",
+      "label": "St. Louis County (Property Details Search)",
+      "county": "St. Louis",
+      "status": "needs_recording",
+      "entry_url": "https://www.stlouiscountymn.gov/departments-a-z/assessor/property-information/property-details-search",
+      "landmark": "100 N 5th Ave W, Duluth (St. Louis County Courthouse)",
+      "notes": "Scroll to 'Enter in the Physical Address to search for', search the landmark, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "adapter": "stlouis_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
+    },
+    {
+      "id": "clay_tax",
+      "label": "Clay County (Aumentum Public Access)",
+      "county": "Clay",
+      "status": "needs_recording",
+      "entry_url": "https://claycountymn.gov/802/Online-Property-Tax-Inquiry",
+      "landmark": "807 11th St N, Moorhead (Clay County Courthouse)",
+      "notes": "Search the landmark by property address (house number and street only), open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "adapter": "clay_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Follow the page's own link to the property search, or accept its terms.",
+        "Search the landmark under the address search.",
+        "Open the parcel that comes back.",
+        "Click Done in the recorder app while the parcel or tax page is on screen."
+      ]
     }
   ]
 }

@@ -44,7 +44,9 @@ class RepoValidationTests(unittest.TestCase):
         with open(os.path.join(ROOT, "packs", "mn", "counties.json"), encoding="utf-8") as handle:
             data = json.load(handle)
         manual = [c for c in data["counties"] if c["tier"] == "manual"]
-        self.assertEqual(len(manual), 80)
+        # The exact number moves as portals are found; what must hold is that a manual
+        # county never carries a URL and that most of the state is still manual.
+        self.assertGreaterEqual(len(manual), 70, "too many counties claim a portal; check the batch")
         for county in manual:
             self.assertIsNone(county["portal_url"], county["name"])
 

@@ -11,6 +11,15 @@ sitting — each Done saves its county and opens the next portal in the same win
 the last one writes `recordings/batch-<utc>.json` and closes the app.
 `scripts/process_recordings.py` finishes recordings end to end (ingest → baseline →
 verify → promote → coverage); Anoka, Washington and Scott are `automated` through it.
+**Queued sitting (one window, seven portals):** Sherburne, Blue Earth, Rice, Wright,
+Olmsted, St. Louis, Clay — `python3 scripts/capture_daemon.py --site sherburne_tax
+--queue blue_earth_tax,rice_tax,wright_tax,olmsted_tax,stlouis_tax,clay_tax`. Each entry
+starts on a page the county publishes; Beacon counties start on the county site because
+the validator allows one site per host. After the sitting: `python3
+scripts/process_recordings.py --headless` over the batch, then promotion with baselines.
+Landmarks are public buildings; if one returns no parcel, the county office address
+printed on the portal page is the fallback (it is always a real parcel).
+
 **MCRO is blocked at the portal, not at the recorder.** Two automated Case Search
 submissions were answered with "The requested URL was rejected…" (block page, zero rows),
 so the circuit breaker stops at two and the county stays `needs_recording`. Next step is

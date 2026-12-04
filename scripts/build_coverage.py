@@ -273,7 +273,9 @@ def render_walkthroughs(data: dict, include_synthetic: bool = False) -> str:
             "entry_url": site.get("recorder_entry") or "",
             "landmark": site.get("landmark") or "",
             "notes": site.get("notes") or "",
-            "adapter": (site.get("adapters") or [None])[0],
+            # A site waiting on its first recording has no adapter file yet; name the
+            # one the recording will fill in rather than showing nothing.
+            "adapter": (site.get("adapters") or [f"{site['id']}.json"])[0],
             "steps": list(site.get("guide_steps") or []),
         })
     payload = {

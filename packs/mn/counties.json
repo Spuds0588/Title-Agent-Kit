@@ -102,12 +102,16 @@
     {
       "name": "Blue Earth",
       "state": "MN",
-      "tier": "manual",
-      "portal_url": null,
-      "search_by": [],
+      "tier": "recipe_unverified",
+      "portal_url": "https://www.blueearthcountymn.gov/413/Maps",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
-      "needs_recording": true
+      "lookup_hint": "Open the county page, click the Beacon Property Information link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "needs_recording": true,
+      "portal_vendor": "Schneider Geospatial Beacon"
     },
     {
       "name": "Brown",
@@ -176,12 +180,16 @@
     {
       "name": "Clay",
       "state": "MN",
-      "tier": "manual",
-      "portal_url": null,
-      "search_by": [],
+      "tier": "recipe_unverified",
+      "portal_url": "https://claycountymn.gov/802/Online-Property-Tax-Inquiry",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
-      "needs_recording": true
+      "lookup_hint": "Search the landmark by property address (house number and street only), open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "needs_recording": true,
+      "portal_vendor": "Aumentum Public Access"
     },
     {
       "name": "Clearwater",
@@ -284,7 +292,7 @@
       "portal_url": null,
       "search_by": [],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "lookup_hint": "Find the county's property/assessor search page, then record it with the recorder app so it can become a recipe.",
       "needs_recording": true
     },
     {
@@ -542,7 +550,7 @@
       "portal_url": null,
       "search_by": [],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "lookup_hint": "Find the county's property/assessor search page, then record it with the recorder app so it can become a recipe.",
       "needs_recording": true
     },
     {
@@ -572,7 +580,7 @@
       "portal_url": null,
       "search_by": [],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
+      "lookup_hint": "Find the county's property/assessor search page, then record it with the recorder app so it can become a recipe.",
       "needs_recording": true
     },
     {
@@ -598,12 +606,16 @@
     {
       "name": "Olmsted",
       "state": "MN",
-      "tier": "manual",
-      "portal_url": null,
-      "search_by": [],
+      "tier": "recipe_unverified",
+      "portal_url": "https://publicaccess.co.olmsted.mn.us/search/commonsearch.aspx?mode=realprop",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
-      "needs_recording": true
+      "lookup_hint": "Accept the disclaimer, search the landmark by street address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "needs_recording": true,
+      "portal_vendor": "Aumentum Public Access"
     },
     {
       "name": "Otter Tail",
@@ -714,12 +726,16 @@
     {
       "name": "Rice",
       "state": "MN",
-      "tier": "manual",
-      "portal_url": null,
-      "search_by": [],
+      "tier": "recipe_unverified",
+      "portal_url": "https://www.ricecountymn.gov/232/Property-Taxes",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
-      "needs_recording": true
+      "lookup_hint": "Open the county page, click the Property tax records / Beacon link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "needs_recording": true,
+      "portal_vendor": "Schneider Geospatial Beacon"
     },
     {
       "name": "Rock",
@@ -759,12 +775,16 @@
     {
       "name": "Sherburne",
       "state": "MN",
-      "tier": "manual",
-      "portal_url": null,
-      "search_by": [],
+      "tier": "recipe_unverified",
+      "portal_url": "https://www.co.sherburne.mn.us/179/Finding-Property-Information",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
-      "needs_recording": true
+      "lookup_hint": "Open the county page, click the Beacon Schneider link, accept the terms, search the landmark under Address Search, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "needs_recording": true,
+      "portal_vendor": "Schneider Geospatial Beacon"
     },
     {
       "name": "Sibley",
@@ -779,12 +799,16 @@
     {
       "name": "St. Louis",
       "state": "MN",
-      "tier": "manual",
-      "portal_url": null,
-      "search_by": [],
+      "tier": "recipe_unverified",
+      "portal_url": "https://www.stlouiscountymn.gov/departments-a-z/assessor/property-information/property-details-search",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
-      "needs_recording": true
+      "lookup_hint": "Scroll to 'Enter in the Physical Address to search for', search the landmark, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "needs_recording": true,
+      "portal_vendor": "Aumentum Public Access"
     },
     {
       "name": "Stearns",
@@ -924,12 +948,16 @@
     {
       "name": "Wright",
       "state": "MN",
-      "tier": "manual",
-      "portal_url": null,
-      "search_by": [],
+      "tier": "recipe_unverified",
+      "portal_url": "https://propertyaccess.co.wright.mn.us/Search/Disclaimer.aspx",
+      "search_by": [
+        "address",
+        "parcel"
+      ],
       "adapter": null,
-      "lookup_hint": "Find the county on the state directory (https://mn.gov/portal/government/local/counties/), open its Property/Assessor or Auditor-Treasurer search page, then record the portal with the helper extension so it can become a recipe.",
-      "needs_recording": true
+      "lookup_hint": "Accept the disclaimer, search the landmark by property address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead.",
+      "needs_recording": true,
+      "portal_vendor": "Aumentum Public Access"
     },
     {
       "name": "Yellow Medicine",

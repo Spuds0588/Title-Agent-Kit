@@ -111,7 +111,9 @@ class RegenerationTest(unittest.TestCase):
         rows = build_coverage.render_index_rows(self.data_with_fixture())
         self.assertIn("Ramsey County (Beacon)", rows)
         self.assertIn("Needs a recording", rows)
-        self.assertIn("Other 80 Minnesota counties", rows)
+        manual = sum(1 for county in self.data_with_fixture()["counties"]
+                     if county["status"] == "manual")
+        self.assertIn(f"Other {manual} Minnesota counties", rows)
         self.assertIn("pill-manual", rows)
         # The page may only claim automation for sites the data file marks automated.
         automated = sum(1 for s in build_coverage.public_sites(self.data_with_fixture())
@@ -144,8 +146,9 @@ class RecordingGuideTest(unittest.TestCase):
         data = json.loads(read(os.path.join("packs", "mn", "coverage.json")))
         guide = read(os.path.join("extension", "RECORDING_GUIDE.md"))
         pending = [site for site in data["sites"] if site["status"] == "needs_recording"]
-        # Ramsey, Anoka, Washington and Scott are captured; the rest wait on the owner.
-        self.assertEqual(len(pending), 3, "the metro + MCRO set changed; update the owner list")
+        # The pending set is deliberate: the metro stragglers, MCRO, and the batch added
+        # for the state push. A change here means the owner list changed.
+        self.assertEqual(len(pending), 10, "the pending set changed; update the owner list")
         for site in pending:
             self.assertIn(site["label"], guide)
             self.assertIn(site["recorder_entry"], guide)

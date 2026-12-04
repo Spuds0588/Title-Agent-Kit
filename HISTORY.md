@@ -5,7 +5,31 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-04 (latest) — MCRO's search is refused by the portal itself
+## 2026-12-04 (latest) — Seven more counties queued for one sitting
+
+Sherburne, Blue Earth, Rice, Wright, Olmsted, St. Louis and Clay are now real sites in
+`coverage.json` (status `needs_recording`), each with a portal URL the county publishes,
+a public-building landmark, and steps that end on the parcel page. All seven are in one
+recorder queue so a single sitting covers them.
+
+Two things shaped the list:
+
+- **A validator rule: one site per host.** Fourteen Minnesota counties share
+  `beacon.schneidercorp.com` (Sherburne, Blue Earth, Rice, Morrison, Nicollet, Freeborn,
+  and others), and `validate.py` refuses a second site on a host it has already seen, on
+  purpose — a trace is attributed to a county by its host, so two counties on one host
+  would let a Sherburne trace be written into Blue Earth. Rather than weaken that guard,
+  the Beacon counties in this batch start on **their own county website**, which links to
+  Beacon; the recording captures that click, and `evidence_hosts` covers the Beacon host
+  at promotion time. Morrison, Nicollet and Freeborn stay `manual` until either a
+  county-page entry or a safe way to tell Beacon app IDs apart lands.
+- **A site waiting on its first recording has no adapter yet.** `render_walkthroughs` now
+  names the adapter the recording will fill in instead of leaving the field empty, so the
+  panel can show it and `validate.py` does not need a placeholder adapter file. Writing
+  empty `labeled_lines` skeletons was the alternative and they fail validation for a good
+  reason: labels come from the page, not from us.
+
+## 2026-12-04 — MCRO's search is refused by the portal itself
 
 Two CDP-driven Case Search submissions — one straight to `/CaseSearch`, one through the
 home page link with 1.5–3.5 s pauses — both came back with MCRO's own block page:

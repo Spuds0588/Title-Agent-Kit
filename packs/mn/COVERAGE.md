@@ -13,8 +13,8 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 
 ## Totals
 
-- Sites tracked: 9
-- Counties: 87 automated 5, manual 80, needs_recording 2
+- Sites tracked: 16
+- Counties: 87 automated 5, manual 73, needs_recording 9
 
 ## Automated and recorded sites
 
@@ -34,6 +34,13 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Dakota County (Esri) | 12805 Morgan Ave S, Burnsville (residential parcel) | The search box is a suggestion combobox: type, pause, click the suggestion, then open the info panel. That suggestion click is the step automation is missing. |
 | Carver County (Esri) | 1952 Park Ridge Ct, Chaska (residential parcel) | Same Esri suggestion-widget pattern as Dakota: the suggestion click is what the recipe needs. |
 | MCRO court search | Business name search for 'Target Corporation' (no client names) | MCRO has no separate business page: Case Search > Name > 'Select Name Type: Business' is the business search. Document Search, Hearing Search and Judgment Search are the other tabs. Record a Business name search (least PII); never record a client name. |
+| Sherburne County (Beacon via county site) | 13880 Business Center Dr NW, Elk River (Sherburne County Government Center) | Open the county page, click the Beacon Schneider link, accept the terms, search the landmark under Address Search, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead. |
+| Blue Earth County (Beacon via county site) | 204 S 5th St, Mankato (Blue Earth County Government Center) | Open the county page, click the Beacon Property Information link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead. |
+| Rice County (Beacon via county site) | 320 3rd St NW, Faribault (Rice County Government Services Building) | Open the county page, click the Property tax records / Beacon link, accept the terms, search the landmark, open the parcel, then Done. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead. |
+| Wright County (Aumentum Public Access) | 3650 Braddock Ave NE, Buffalo (Wright County Government Center) | Accept the disclaimer, search the landmark by property address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead. |
+| Olmsted County (iAS World Public Access) | 151 4th St SE, Rochester (Olmsted County Property Records & Licensing) | Accept the disclaimer, search the landmark by street address, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead. |
+| St. Louis County (Property Details Search) | 100 N 5th Ave W, Duluth (St. Louis County Courthouse) | Scroll to 'Enter in the Physical Address to search for', search the landmark, open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead. |
+| Clay County (Aumentum Public Access) | 807 11th St N, Moorhead (Clay County Courthouse) | Search the landmark by property address (house number and street only), open the parcel, then Done on the parcel or tax page. A landmark is a public building, never a client file. If it returns no parcel, search the address of the county office printed on the page instead. |
 
 ## Counties
 
@@ -45,14 +52,14 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Beltrami | manual | — |
 | Benton | manual | — |
 | Big Stone | manual | — |
-| Blue Earth | manual | — |
+| Blue Earth | needs_recording | blue_earth_tax |
 | Brown | manual | — |
 | Carlton | manual | — |
 | Carver | needs_recording | carver_tax |
 | Cass | manual | — |
 | Chippewa | manual | — |
 | Chisago | manual | — |
-| Clay | manual | — |
+| Clay | needs_recording | clay_tax |
 | Clearwater | manual | — |
 | Cook | manual | — |
 | Cottonwood | manual | — |
@@ -93,7 +100,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Nicollet | manual | — |
 | Nobles | manual | — |
 | Norman | manual | — |
-| Olmsted | manual | — |
+| Olmsted | needs_recording | olmsted_tax |
 | Otter Tail | manual | — |
 | Pennington | manual | — |
 | Pine | manual | — |
@@ -104,13 +111,13 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Red Lake | manual | — |
 | Redwood | manual | — |
 | Renville | manual | — |
-| Rice | manual | — |
+| Rice | needs_recording | rice_tax |
 | Rock | manual | — |
 | Roseau | manual | — |
 | Scott | automated | scott_tax |
-| Sherburne | manual | — |
+| Sherburne | needs_recording | sherburne_tax |
 | Sibley | manual | — |
-| St. Louis | manual | — |
+| St. Louis | needs_recording | stlouis_tax |
 | Stearns | manual | — |
 | Steele | manual | — |
 | Stevens | manual | — |
@@ -124,5 +131,5 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Watonwan | manual | — |
 | Wilkin | manual | — |
 | Winona | manual | — |
-| Wright | manual | — |
+| Wright | needs_recording | wright_tax |
 | Yellow Medicine | manual | — |
