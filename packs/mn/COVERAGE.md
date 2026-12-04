@@ -33,7 +33,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | :--- | :--- | :--- |
 | Dakota County (Esri) | 12805 Morgan Ave S, Burnsville (residential parcel) | The search box is a suggestion combobox: type, pause, click the suggestion, then open the info panel. That suggestion click is the step automation is missing. |
 | Carver County (Esri) | 1952 Park Ridge Ct, Chaska (residential parcel) | Same Esri suggestion-widget pattern as Dakota: the suggestion click is what the recipe needs. |
-| MCRO court search | Business name search for 'Target Corporation' (no client names) | Record a Business name search (least PII). Select the relevant case categories before searching so the recipe captures the filter, not just the name. Never record a client name. |
+| MCRO court search | Business name search for 'Target Corporation' (no client names) | The MCRO home page has no search field: Case Search opens the form with the Business name option and the case-category filters. Record a Business name search (least PII); never record a client name. |
 
 ## Counties
 

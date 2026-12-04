@@ -87,10 +87,11 @@ The `.json` file, the landmark you used, and one sentence on anything surprising
 
 **Steps**
 
-1. Open the recorder entry URL.
-2. Choose Business name search.
-3. Select the relevant case categories (civil, probate, dissolution, foreclosure, eviction, tax warrant).
-4. Run the search with 'Target Corporation' and open one result header.
-5. Click Done in the recorder app while the results or case header is on screen.
+1. Open the recorder entry URL; it is the MCRO home page, and the search boxes live behind Case Search.
+2. Click Case Search in the top navigation.
+3. Choose Business name and type 'Target Corporation' (never a client name).
+4. Pick the relevant case categories (civil, probate, dissolution, foreclosure, eviction, tax warrant) before running the search.
+5. Open one result header.
+6. Click Done in the recorder app while the results or case header is on screen.
 
-**Notes.** Record a Business name search (least PII). Select the relevant case categories before searching so the recipe captures the filter, not just the name. Never record a client name.
+**Notes.** The MCRO home page has no search field: Case Search opens the form with the Business name option and the case-category filters. Record a Business name search (least PII); never record a client name.

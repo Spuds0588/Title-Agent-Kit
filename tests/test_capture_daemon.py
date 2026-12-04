@@ -422,6 +422,37 @@ class BatchRecordingTests(unittest.TestCase):
         self.assertIn("window.location.href", script)
 
 
+class WatchdogTests(unittest.TestCase):
+    """A closed window must not leave the app running with nothing to record into."""
+
+    def test_a_lost_window_is_reopened_once(self):
+        self.assertEqual(daemon.window_lost_action(recording=True, misses=0), "reopen")
+
+    def test_a_second_loss_quits(self):
+        self.assertEqual(daemon.window_lost_action(recording=True, misses=1), "quit")
+
+    def test_a_window_closed_with_nothing_recording_quits(self):
+        self.assertEqual(daemon.window_lost_action(recording=False, misses=0), "quit")
+
+    def test_reopen_starts_a_fresh_capture_of_the_same_portal(self):
+        session = daemon.Session(dict(SITE))
+        session.recording = False
+        session.events = [{"type": "input", "selector": "#stale", "value": "old"}]
+        calls = []
+        session.launch = lambda: calls.append("launch")
+        session.page = lambda: StubPage()
+        session._drop_page = lambda: calls.append("drop")
+        state = session.reopen()
+        self.assertEqual(calls, ["drop", "launch"])
+        self.assertTrue(state["recording"])
+        self.assertEqual(state["events"], 0)
+
+    def test_the_server_starts_the_watchdog(self):
+        source = read(os.path.join(ROOT, "scripts", "capture_daemon.py"))
+        self.assertIn("target=watch_browser", source)
+        self.assertIn("APP_ALIVE.set()", source)
+
+
 class FakeSession:
     """Two-portal session without a browser, for the HTTP hand-off itself."""
 
