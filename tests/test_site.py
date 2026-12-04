@@ -54,8 +54,7 @@ class SiteTests(unittest.TestCase):
         # the page actually shows, so no FAQ or HowTo blocks with hidden content.
         self.assertNotIn("FAQPage", types)
         self.assertNotIn("HowTo", types)
-        self.assertEqual(app["downloadUrl"],
-                         "https://github.com/Spuds0588/Title-Agent-Kit/releases/latest")
+        self.assertEqual(app["downloadUrl"], ASSET_URL)
 
     def test_required_seo_metadata(self):
         for pattern in (
