@@ -340,14 +340,25 @@ class OrderStore:
 
     @staticmethod
     def _flatten(value, prefix="") -> dict:
+        """Flatten state into leaf paths, one path per record in a record list.
+
+        Lists of records (`flags`, `checks`, `sellers`) diff per item, so
+        "Changes Since Last Check" can say *which* parcel or flag moved instead of
+        dumping a whole list as before/after. Volatile keys are skipped at every
+        depth, since only the top level was filtered before.
+        """
         flat = {}
         if isinstance(value, dict):
             for k, v in value.items():
-                if not prefix and k in VOLATILE_KEYS:
+                if k in VOLATILE_KEYS:
                     continue
                 flat.update(OrderStore._flatten(v, f"{prefix}.{k}" if prefix else k))
         elif isinstance(value, list):
-            flat[prefix] = value
+            if all(isinstance(item, dict) for item in value):
+                for index, item in enumerate(value):
+                    flat.update(OrderStore._flatten(item, f"{prefix}[{index}]"))
+            else:
+                flat[prefix] = value
         else:
             flat[prefix] = value
         return flat

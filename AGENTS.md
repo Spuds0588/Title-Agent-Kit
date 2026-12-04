@@ -102,6 +102,26 @@ python3 scripts/verify_live_adapters.py --headless --json --report /tmp/live.jso
   verifier distinguishes a refused connection from a missing selector; do not
   "fix" the adapter when the report says the connection was reset.
 
+### 3.2 From a recording to an adapter
+
+A recorded session becomes an adapter with one command, not hand-written JSON:
+
+```bash
+python3 scripts/recording_to_adapter.py --recording rec.json --county Ramsey \
+    --merge packs/mn/rpa/adapters/ramsey_tax.json --write packs/mn/rpa/adapters/ramsey_tax.json
+```
+
+- The converter replaces recorded landmark values with `{{address}}` /
+  `{{parcel_id}}` / `{{entity}}` placeholders; a value it cannot map is kept
+  verbatim and reported as an `ISSUE`. Resolve every issue before running it.
+- Labels come from the results page captured when recording stopped. Unmapped
+  labels are listed so a human can decide; nothing is guessed.
+- It refuses to overwrite an adapter with a `verified_utc` unless `--force`, and
+  it always clears `verified_utc` on merge, because new steps need re-verification.
+- A converted adapter is **unverified**. Promote the county only after
+  `scripts/verify_live_adapters.py` passes with a baseline added in the same
+  commit.
+
 ## 4. Order lifecycle & idempotency
 
 - **Intake boundary.** Extract only search inputs: `order_id`,

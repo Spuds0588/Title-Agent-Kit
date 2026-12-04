@@ -5,6 +5,62 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
+## 2026-12-05 — recording→adapter converter, results-page capture, per-record diffs
+
+Every remaining portal is blocked on one recorded session, so this session attacked
+the cost of *using* a recording. Before: a human exported JSON from the extension
+and hand-wrote adapter steps and labels. Now: one command.
+
+### Built
+
+- **`packs/mn/rpa/recording_converter.py`** (+ `scripts/recording_to_adapter.py`
+  shim, beside the runner it feeds): turns a recorder export into an adapter.
+  - Recorded landmark values become `{{address}}`, `{{parcel_id}}`,
+    `{{parcel_id_stripped}}`, `{{entity}}`, name-part placeholders — chosen from
+    the field's label/name/selector, never from the value beyond "has digits only".
+  - A value it cannot map is kept verbatim **and reported as an ISSUE**, so nobody
+    ships an adapter with a landmark address baked in.
+  - Agreement/cookie dialogs (`Agree`, `Accept`, `Close`) become optional `dismiss`
+    steps, which is what Ramsey, Anoka and Washington each needed.
+  - Duplicate click events (the browser fires twice) collapse to one step, and a
+    trailing `wait` lets asynchronous result pages paint.
+  - Extraction labels are mapped from the results-page labels captured in the
+    recording; unmapped labels are listed, never guessed.
+  - Merge mode preserves hand-tuned labels and notes, keeps the existing
+    `start_url`, and **refuses to overwrite a verified adapter** without `--force`.
+    Any merge clears `verified_utc`: new steps need re-verification.
+  - Refuses a recording whose `schema_version` is newer than the kit, and refuses
+    one containing something shaped like an SSN.
+- **Recorder capture.** Pressing Stop now asks the page for label/value pairs
+  (`dl/dt/dd`, table rows, `label[for]`, and a "Label:" line fallback) and the
+export carries them as `page_fields`. That is what makes the label mapping
+  automatic instead of a research task.
+- **Drift, not failure (P0-0a).** `verify_live_adapters.py` now prints
+  `baseline_suggestion` lines for a `data_drift` result: the exact JSON to paste
+  into `live_checks.json` when a tax total or status legitimately changes.
+- **Per-record diffs (P2-7).** `state_manager.py diff` flattens lists of records
+  per item (`flags[0].code`) and skips volatile keys at every depth, so "Changes
+  Since Last Check" names the parcel or flag that moved.
+
+### Verified
+
+- 71 tests pass (17 new), `scripts/validate.py` OK, `node --check` clean on the
+  three extension files.
+- Converter exercised end-to-end on `tests/fixtures/recording_ramsey.json` (a
+  synthetic, zero-PII export): 1 fill → `{{address}}`, 3 click/dismiss steps,
+  6 labels mapped, `Neighborhood` reported unmapped, and the generated adapter
+  passes the real `validate.check_adapters()`. A CLI test proves the shim writes
+  the file and that `--merge` against a verified adapter exits 2.
+
+### Not verified (honest gaps)
+
+- **The extension's field capture has never run in a browser.** This host has no
+  way to drive a popup, so it is syntax-checked only. Stopping one real recording
+  and checking for a non-empty `page_fields` array is the confirmation step
+  (`TODO.md` P0-11).
+- No adapter was promoted, no county tier changed, `live_checks.json` untouched,
+  and no network call was made to a `recipe_unverified` county.
+
 ## 2026-12-04 (later) — adapters proven through the shipped runner
 
 Until this run, only the *engine* had been tested (against a local mock page). The

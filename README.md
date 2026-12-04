@@ -130,6 +130,21 @@ missing values; `4` means Stuck (portal blocked, down, or no browser) and prints
 the reason. The verifier refuses to contact counties marked `recipe_unverified`,
 because they have no baseline and a "pass" would be meaningless.
 
+Turn a recorded portal session into an adapter:
+
+```bash
+python3 scripts/recording_to_adapter.py --recording ramsey_tax.json --county Ramsey
+python3 scripts/recording_to_adapter.py --recording rec.json \
+    --merge packs/mn/rpa/adapters/ramsey_tax.json --write packs/mn/rpa/adapters/ramsey_tax.json
+```
+
+The recorder (`extension/`) captures the fields you type into, the buttons you
+press, and the label/value pairs printed on the results page. The converter
+replaces your landmark values with `{{address}}` / `{{parcel_id}}` placeholders,
+turns agreement dialogs into optional `dismiss` steps, maps the printed labels to
+adapter fields, and refuses to overwrite an adapter that is already verified.
+It never sets `verified_utc`: that only comes from the live verifier.
+
 ## Contributing
 
 See `CONTRIBUTING.md`. Coverage work is tracked in `TODO.md`; what has been

@@ -50,7 +50,7 @@
     <button id="copy">Copy recipe JSON</button>
     <button id="download" class="secondary">Download .json</button>
   </div>
-  <p class="hint">Save it as <code>packs/mn/rpa/adapters/&lt;county&gt;_tax.json</code>, then fill in the <code>extract</code> block from the results page.</p>
+  <p class="hint">Stop on the results page so its labels are captured. Then run <code>python3 scripts/recording_to_adapter.py --recording &lt;file&gt;</code> to generate the steps and extraction labels.</p>
   <textarea id="recipe" readonly placeholder="Recipe appears here after you stop recording."></textarea>
 </section>
 

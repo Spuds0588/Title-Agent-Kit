@@ -287,6 +287,18 @@ def run_check(check: dict, args, artifacts_root: str | None) -> dict:
         all_present = not result["missing_fields"]
         result["status"] = "data_drift" if all_present else "mismatch"
         result["reason"] = "; ".join(failures)
+        if result["status"] == "data_drift":
+            # Nothing is broken: the page printed different values (a new tax year,
+            # a payment, a status change). Hand back the exact expectations to
+            # paste in instead of making the reader retype them.
+            failed_fields = {item["field"] for item in comparisons if not item["ok"]}
+            result["baseline_suggestion"] = [
+                {"field": expectation["field"],
+                 "match": expectation.get("match", "equals"),
+                 "value": str(fields.get(expectation["field"]) or "")[:120]}
+                for expectation in check["expect"]
+                if expectation["field"] in failed_fields
+            ]
     else:
         result["status"] = "pass"
 
@@ -373,6 +385,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"    {marker} {comparison['message']}")
             for line in outcome.get("stderr_tail", []):
                 print(f"    runner: {line}")
+            if outcome.get("baseline_suggestion"):
+                print("    baseline moved — refresh packs/mn/rpa/live_checks.json with:")
+                for item in outcome["baseline_suggestion"]:
+                    print(f"      {json.dumps(item)}")
             print()
 
     passed = [r for r in results if r["status"] == "pass"]

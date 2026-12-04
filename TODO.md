@@ -3,11 +3,17 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left, in priority order. Update both at the end of a session.
 
-**State as of 2026-12-04:** v1.0.0 built and tested (54 tests). Hennepin (parcel +
+**State as of 2026-12-05:** v1.0.0 built and tested (71 tests). Hennepin (parcel +
 delinquency) and MNSOS are **proven through the shipped runner** by
 `scripts/verify_live_adapters.py` (3/3 pass, `live_checks.json` baselines).
 6 of 7 metro counties + MCRO remain `recipe_unverified` (mapped, one recorded
 session needed each); 80 counties manual.
+
+A recording is now one command away from an adapter
+(`scripts/recording_to_adapter.py`), and the recorder captures the results-page
+labels that the converter needs. **The only thing still blocking more automation
+is the recordings themselves**, plus one smoke test of the recorder's new capture
+(P0-11).
 
 ---
 
@@ -35,10 +41,15 @@ Each recording: 2 minutes, public landmark only, export JSON, merge into
 - [x] **P0-0** Adapters executed through the real runner against live portals
       (`hennepin_tax`, `hennepin_tax_due`, `mnsos_entities`) — see `HISTORY.md`
       2026-12-04 (later). Three extraction bugs found and fixed.
-- [ ] **P0-0a Baseline currency.** `live_checks.json` asserts the Hennepin 2026
-      figures (`$18.27`). A new tax year or a payment moves them, and the run will
-      correctly report `data_drift`. Decide the policy: annotate the baseline with
-      the tax year, or compare only stable fields and report money separately.
+- [x] **P0-0a Baseline currency.** Policy: a moved value is `data_drift`, never an
+      adapter failure, and the verifier now prints the exact replacement lines
+      (`baseline_suggestion`) to paste into `live_checks.json`. Refreshing a
+      baseline is a deliberate edit in the same commit that documents it — the
+      verifier still exits `1` until someone does it.
+- [ ] **P0-11 Recorder field capture smoke test.** The extension now reads
+      label/value pairs off the results page when you press Stop. That code is
+      syntax-checked only; it has not run in a real browser. Record one portal and
+      confirm the export contains a non-empty `page_fields` array.
 - [ ] **P0-0b The verifier is not in CI**, by design (no government traffic from
       shared runners). Consider a `workflow_dispatch`-only job with a manual
       trigger, or leave it local. Do not put it on a schedule.
@@ -70,9 +81,9 @@ Each recording: 2 minutes, public landmark only, export JSON, merge into
 - [ ] **P1-3 Email MCP path**: `skills/defect-outreach/SKILL.md` describes it;
       no adapter code exists because MCPs are client-specific. Document one
       worked Gmail-MCP example.
-- [ ] **P1-4 Canary harness script**: `scripts/canary.py` running the three
-      public-landmark checks (Hennepin PID, Ramsey address, MNSOS entity) and
-      diffing output against expectations, so onboarding Step 5 is one command.
+- [x] **P1-4 Canary harness.** No separate `canary.py`: onboarding Step 5 now runs
+      `scripts/verify_live_adapters.py --only hennepin_tax`, which already drives the
+      real runner and diffs against a zero-PII baseline. One command, one truth.
 - [ ] **P1-5 First real order walkthrough** with a title processor: intake →
       pre-check → defect draft, timed. The `<5 min setup` / `<2 min per order`
       metrics in the master doc are unproven until this happens.
@@ -95,8 +106,9 @@ Each recording: 2 minutes, public landmark only, export JSON, merge into
       Chrome; the e2e test adds ~4 s. Keep it that way.
 - [ ] **P2-6** Windows path audit for `update_kit.py` and the runner profile dir
       (untested — no Windows host available during the build).
-- [ ] **P2-7** `state_manager.py diff` truncates large lists to a single value;
-      nested parcels list diffs would read better as per-item changes.
+- [x] **P2-7** `state_manager.py diff` now flattens record lists per item
+      (`flags[0].code`, `checks.<parcel>…`) instead of one before/after blob, and
+      volatile keys are skipped at every depth.
 - [ ] **P2-8** Extension: optional `all_frames` manifest variant for portals that
       embed their search in an iframe (Washington is a candidate).
 
@@ -104,8 +116,9 @@ Each recording: 2 minutes, public landmark only, export JSON, merge into
 
 See `HISTORY.md`. Highlights: 87-county registry, 9 adapters, CDP runner with
 circuit breaker, 5 skills, defect builder + vendored composer, PII scrubber,
-schema validator, updater with zip-slip protection, MV3 recorder extension,
-49 passing tests, CI + Pages workflows.
+schema validator, updater with zip-slip protection, MV3 recorder extension with
+results-page label capture, recording→adapter converter, live adapter verifier
+with baselines, 71 passing tests, CI + Pages workflows.
 
 ## Explicitly out of scope for v1 (do not build)
 

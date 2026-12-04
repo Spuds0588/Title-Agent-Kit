@@ -115,6 +115,15 @@ class StoreTestCase(unittest.TestCase):
         self.assertEqual(fields[target]["before"], "$1.00")
         self.assertEqual(fields[target]["after"], "$2.50")
 
+    def test_diff_names_the_changed_record_in_a_list(self):
+        state, _ = self.store.init(self.order)
+        key = state["order_key"]
+        self.store.snapshot(key)
+        self.store.add_flag(key, "OWNER_MISMATCH", "seller differs", "high")
+        paths = {change["field"] for change in self.store.diff(key)}
+        self.assertIn("flags[0].code", paths)
+        self.assertNotIn("flags", paths, "a record list should diff per item, not as one blob")
+
     def test_diff_ignores_volatile_timestamps(self):
         state, _ = self.store.init(self.order)
         key = state["order_key"]

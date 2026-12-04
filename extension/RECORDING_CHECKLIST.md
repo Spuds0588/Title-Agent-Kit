@@ -28,11 +28,23 @@ The kit already automates what it could verify on its own:
    - Scott/Dakota/Carver: their government center
    - MCRO: `Target Corporation` (business) or a county name
    - MNSOS: `Target Corporation`
-5. Open the parcel, expand the tax/value section, stop recording.
-6. **Download .json**, then either:
-   - drop it in `app/packs/mn/rpa/adapters/` yourself, or
-   - paste it to your AI tool with: *"merge this recording into
-     packs/mn/rpa/adapters/<county>_tax.json and set the extract labels"*.
+5. Open the parcel, expand the tax/value section, **stop recording while the
+   results page is on screen** — stopping captures that page's labels.
+6. **Download .json**, then run one command:
+
+   ```bash
+   python3 scripts/recording_to_adapter.py --recording <file>.json --county <County> \
+       --merge packs/mn/rpa/adapters/<county>_tax.json \
+       --write packs/mn/rpa/adapters/<county>_tax.json
+   ```
+
+   It prints the steps it built, the labels it inferred, and anything it refused
+   to guess (`ISSUE` lines). Fix those, run `python3 scripts/validate.py`, then
+   one real lookup, then add a baseline and run
+   `scripts/verify_live_adapters.py --only <adapter>`.
+
+   No adapter yet for that county? Drop `--merge`/`--write` and the command prints
+   a draft plus the exact next steps.
 
 ## Per-portal notes
 
@@ -76,4 +88,6 @@ For each portal you record:
 - the parcel/address/entity you used
 - one sentence on anything surprising (a modal, a redirect, a CAPTCHA)
 
-That is enough to turn the recipe into a verified adapter.
+That is enough to turn the recipe into a verified adapter. The converter does the
+JSON work; a human still confirms the labels and the live verifier still has to
+pass before the adapter counts as automated.

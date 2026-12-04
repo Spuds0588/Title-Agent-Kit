@@ -87,11 +87,17 @@ building:
 Run:
 
 ```bash
-python3 app/packs/mn/rpa/runner.py --county Hennepin --parcel 22-029-24-42-0128 --headed --json
+python3 app/scripts/verify_live_adapters.py --only hennepin_tax --artifacts /tmp/tak-canary
 ```
 
-Expect a JSON result with `status: "ok"` and an owner name. Then send one Finish
-handoff confirming the canary and stating that no client data was used.
+This drives the shipped Hennepin adapter through the real runner and compares the
+result with a zero-PII baseline, so it checks the whole path, not just that a
+browser opened. Exit `0` prints `PASS` with the owner name, parcel ID and total
+tax; exit `4` prints the Stuck reason (no browser, portal blocked, connection
+refused). Report which one happened and never describe a Stuck as a pass.
+
+Then send one Finish handoff confirming the canary and stating that no client
+data was used.
 
 If the canary fails: report the exact error, do **not** silently fall back to
 manual mode, and offer to record the portal with the helper extension.

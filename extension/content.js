@@ -449,6 +449,77 @@
     };
   }
 
+  // ---------- results-page field capture ----------
+
+  function pushPair(out, seen, label, value) {
+    const cleanLabel = String(label || "")
+      .replace(/\s+/g, " ")
+      .replace(/:\s*$/, "")
+      .trim()
+      .slice(0, 80);
+    const cleanValue = String(value || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (cleanLabel.length < 2 || !cleanValue) return;
+    const key = cleanLabel.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ label: cleanLabel, value: cleanValue });
+  }
+
+  /* What the results page actually prints, as label/value pairs, so a recorded
+   * session can seed an adapter's extraction instead of the human hand-copying
+   * labels. Read-only: nothing here changes the page. */
+  function capturePageFields() {
+    const out = [];
+    const seen = new Set();
+    const body = document.body;
+    if (!body) return out;
+
+    Array.from(body.querySelectorAll("dl")).forEach(function (list) {
+      const children = Array.from(list.children);
+      children.forEach(function (node, index) {
+        if (node.tagName !== "DT") return;
+        const dd = children[index + 1];
+        if (dd && dd.tagName === "DD") pushPair(out, seen, node.innerText, dd.innerText);
+      });
+    });
+
+    Array.from(body.querySelectorAll("table tr")).forEach(function (row) {
+      const cells = Array.from(row.children).filter(function (cell) {
+        return cell.tagName === "TH" || cell.tagName === "TD";
+      });
+      if (cells.length < 2) return;
+      const rest = cells
+        .slice(1)
+        .map(function (cell) {
+          return cell.innerText;
+        })
+        .join(" ");
+      pushPair(out, seen, cells[0].innerText, rest);
+    });
+
+    Array.from(body.querySelectorAll("label[for]")).forEach(function (label) {
+      const target = document.getElementById(label.getAttribute("for"));
+      if (!target || !target.value) return;
+      pushPair(out, seen, label.innerText, target.value);
+    });
+
+    // Last resort for label-on-its-own-line layouts.
+    const lines = (body.innerText || "")
+      .split("\n")
+      .map(function (line) {
+        return line.trim();
+      })
+      .filter(Boolean);
+    for (let i = 0; i < lines.length - 1 && out.length < 250; i += 1) {
+      const match = lines[i].match(/^([A-Za-z][A-Za-z0-9 &/()'.,-]{1,60}):$/);
+      if (!match) continue;
+      const next = lines[i + 1];
+      if (!next || /^[A-Za-z][A-Za-z0-9 &/()'.,-]{1,60}:$/.test(next)) continue;
+      pushPair(out, seen, match[1], next);
+    }
+    return out.slice(0, 250);
+  }
+
   chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     if (!message) return;
     if (message.type === "tak:state") {
@@ -463,6 +534,17 @@
           sendResponse({ ok: false, error: String(error.message || error) });
         });
       return true;
+    }
+    if (message.type === "tak:capture-fields") {
+      try {
+        const fields = capturePageFields();
+        // Persist through the service worker so the export carries them.
+        send({ type: "tak:page-fields", fields: fields });
+        sendResponse({ ok: true, count: fields.length });
+      } catch (error) {
+        sendResponse({ ok: false, error: String(error.message || error) });
+      }
+      return;
     }
     if (message.type === "tak:ping") {
       sendResponse({ ok: true, url: window.location.href });

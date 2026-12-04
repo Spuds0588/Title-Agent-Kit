@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "ramsey_tax",
+  "portal_host": "beacon.schneidercorp.com",
+  "recorded_utc": "2026-12-05T10:00:00Z",
+  "recorded_by": "title-agent-kit-recorder/1.0.0",
+  "verified_utc": null,
+  "verification_evidence": null,
+  "target_kind": "parcel",
+  "start_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
+  "steps": [
+    { "action": "fill", "selector": "#ctlBodyPane_ctl01_ctl01_txtAddress", "value": "15 Kellogg Blvd W", "note": "field: Address" },
+    { "action": "click", "selector": "#ctlBodyPane_ctl01_ctl01_btnAgree", "note": "Agree" },
+    { "action": "click", "selector": "#ctlBodyPane_ctl01_ctl01_btnSearch", "note": "Search" },
+    { "action": "click", "selector": "#ctlBodyPane_ctl01_ctl01_btnSearch", "note": "Search" },
+    { "action": "click", "selector": "table a[href*='PageType=Property']", "note": "15 KELLOGG BLVD W" }
+  ],
+  "pages": [
+    { "url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search", "title": "Property Search" },
+    { "url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Property&KeyValue=062822130220", "title": "Property Detail" }
+  ],
+  "page_fields": [
+    { "label": "Parcel ID", "value": "062822130220" },
+    { "label": "Owner", "value": "RAMSEY COUNTY" },
+    { "label": "Property Address", "value": "15 KELLOGG BLVD W" },
+    { "label": "Tax Year", "value": "2026" },
+    { "label": "Total Tax", "value": "$1,234.56" },
+    { "label": "Abstract or Torrens", "value": "Abstract" },
+    { "label": "Neighborhood", "value": "Downtown" }
+  ],
+  "captured_fields": [
+    { "label": "Address", "selector": "#ctlBodyPane_ctl01_ctl01_txtAddress", "value": "15 Kellogg Blvd W", "name": "txtAddress", "id": "ctlBodyPane_ctl01_ctl01_txtAddress" }
+  ]
+}

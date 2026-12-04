@@ -64,6 +64,12 @@ $("stop").addEventListener("click", async () => {
     chrome.tabs.sendMessage(tab.id, { type: "tak:state", recording: false }, () => {
       void chrome.runtime.lastError;
     });
+    // Grab the results-page labels while the tab still shows them; the converter
+    // turns them into the adapter's extraction block.
+    chrome.tabs.sendMessage(tab.id, { type: "tak:capture-fields" }, () => {
+      void chrome.runtime.lastError;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
   const response = await send({ type: "tak:recipe" });
   if (response.recipe) {

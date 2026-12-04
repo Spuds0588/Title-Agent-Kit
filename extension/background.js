@@ -12,7 +12,8 @@ const emptySession = () => ({
   started_utc: null,
   stopped_utc: null,
   events: [],
-  pages: []
+  pages: [],
+  page_fields: []
 });
 
 async function getSession() {
@@ -120,6 +121,9 @@ function buildRecipe(session) {
         "Fill this in from a results page: map each field you care about to the label printed next to its value, e.g. \"owner_name\": \"Owner name\". No guessing."
     },
     pages,
+    // Label/value pairs read off the results page when recording stopped. They
+    // become the adapter's extraction labels via recording_converter.py.
+    page_fields: Array.isArray(session.page_fields) ? session.page_fields.slice(0, 250) : [],
     captured_fields: session.events
       .filter((event) => event.type === "input" || event.type === "change")
       .map((event) => ({
@@ -175,6 +179,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         case "tak:page": {
           sendResponse(await notePage({ ...message.page, tab_id: sender?.tab?.id }));
+          break;
+        }
+        case "tak:page-fields": {
+          const session = await getSession();
+          const fields = Array.isArray(message.fields) ? message.fields.slice(0, 250) : [];
+          // Keep the newest capture; it is the results page, not the search form.
+          if (fields.length) session.page_fields = fields;
+          await setSession(session);
+          sendResponse({ ok: true, count: (session.page_fields || []).length });
           break;
         }
         case "tak:start": {
