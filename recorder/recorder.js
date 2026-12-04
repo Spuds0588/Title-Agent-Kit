@@ -244,7 +244,15 @@
 
     Array.prototype.forEach.call(body.querySelectorAll("label[for]"), function (label) {
       var target = document.getElementById(label.getAttribute("for"));
-      if (target && target.value) pushPair(out, seen, label.innerText, target.value);
+      if (!target || !target.value) return;
+      // A control the owner can still type into is the query, not a record: MCRO's
+      // Done on its search page saved "Aitkin = 173" for 87 counties and the business
+      // name as if they were case data, and that trace was refused downstream anyway.
+      // Only a value the page is showing (read only or disabled) counts as data.
+      var editable = /^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(target.tagName)
+        && !target.readOnly && !target.disabled;
+      if (editable) return;
+      pushPair(out, seen, label.innerText, target.value);
     });
 
     var lines = (body.innerText || "").split("\n").map(function (line) {

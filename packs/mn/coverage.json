@@ -223,9 +223,9 @@
         "Open the recorder entry URL; it is the MCRO home page and has no search field of its own.",
         "Click Case Search in the top navigation.",
         "Stay on the Name tab and set 'Select Name Type' to Business (the toggle beside Person).",
-        "Type 'Target Corporation' into the name box and run the search (never a client name).",
-        "Optionally narrow with Case Category (Civil, Family, Probate or Mental Health), then open one result header.",
-        "Click Done in the recorder app while the results list or case header is on screen."
+        "Type 'Target Corporation' into the name box and run the search (add a trailing * if the exact name finds nothing; never a client name).",
+        "Open one case from the results list so a case header is on screen.",
+        "Click Done in the recorder app on that results or case page \u2014 Done on the search form is refused, because a query is not a record."
       ]
     }
   ],

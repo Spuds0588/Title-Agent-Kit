@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Case Search</title></head>
+<body>
+  <h1>Case Search</h1>
+  <form id="caseSearch" action="/CaseSearch" method="post">
+    <button type="button" id="MpaCaseSearchNameTypeBusinessTab">Business</button>
+
+    <label for="SoundsLike">Sounds Like</label>
+    <input type="checkbox" id="SoundsLike" name="SoundsLike" value="true">
+
+    <label for="LastName">Enter Business Name</label>
+    <input type="text" id="LastName" name="LastName" value="target corporation">
+
+    <label for="CaseStatus">Case Status</label>
+    <select id="CaseStatus" name="CaseStatus">
+      <option value="0">All</option>
+      <option value="1">Active</option>
+      <option value="2">Inactive</option>
+    </select>
+
+    <fieldset>
+      <legend>Court Locations</legend>
+      <label for="county173">Aitkin</label>
+      <input type="checkbox" id="county173" name="County" value="173">
+      <label for="county112">Dakota</label>
+      <input type="checkbox" id="county112" name="County" value="112">
+      <label for="county130">Hennepin</label>
+      <input type="checkbox" id="county130" name="County" value="130">
+    </fieldset>
+
+    <button type="submit" id="btnCaseSearch">Search</button>
+  </form>
+
+  <dl>
+    <dt>Search Results</dt>
+    <dd>No cases matched</dd>
+  </dl>
+</body>
+</html>

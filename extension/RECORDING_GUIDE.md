@@ -90,8 +90,8 @@ The `.json` file, the landmark you used, and one sentence on anything surprising
 1. Open the recorder entry URL; it is the MCRO home page and has no search field of its own.
 2. Click Case Search in the top navigation.
 3. Stay on the Name tab and set 'Select Name Type' to Business (the toggle beside Person).
-4. Type 'Target Corporation' into the name box and run the search (never a client name).
-5. Optionally narrow with Case Category (Civil, Family, Probate or Mental Health), then open one result header.
-6. Click Done in the recorder app while the results list or case header is on screen.
+4. Type 'Target Corporation' into the name box and run the search (add a trailing * if the exact name finds nothing; never a client name).
+5. Open one case from the results list so a case header is on screen.
+6. Click Done in the recorder app on that results or case page — Done on the search form is refused, because a query is not a record.
 
 **Notes.** MCRO has no separate business page: Case Search > Name > 'Select Name Type: Business' is the business search. Document Search, Hearing Search and Judgment Search are the other tabs. Record a Business name search (least PII); never record a client name.
