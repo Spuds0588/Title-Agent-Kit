@@ -52,6 +52,15 @@ anything from the repo:
 - **`tests/test_release_archive.py`** covers the gate itself (stray root file, unknown
   directory, private path, missing requirement) and builds the real `git archive` to
   assert the archive a release would publish is exactly the intended file list.
+- **The first anchoring attempt broke the kit, and the kit said so.**
+  `defect_builder.html export-ignore` is unanchored, so it also removed
+  `templates/defect_builder.html`; extracting the republished zip and running
+  `validate.py` reported `missing required file: templates/defect_builder.html`. Every
+  root-only pattern now starts with `/`, the gate requires the files `validate.py`
+  checks for, and the archive test extracts the zip and runs the validator, so the
+  release cannot regress this way. `v1.0.0` was re-pointed twice within the hour (both
+  times with zero downloads) and its asset rebuilt; the final asset is 187,913 bytes
+  and 84 files.
 
 ### The release gap, closed
 
