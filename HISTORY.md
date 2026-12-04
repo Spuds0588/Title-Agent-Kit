@@ -5,7 +5,48 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-05 (latest) — `automated` became evidence
+## 2026-12-05 (latest) — one-prompt install, minimal page
+
+The owner's read: the page had too many tags and too much text, and the install
+flow was wrong. Downloading a ZIP by hand then opening a folder is three steps for
+the user; the agent can do the download itself.
+
+### What changed
+
+- **The page is one screen and one action.** Removed the primary nav, the CTA pair,
+  the five badges, the six "what it does" cards, the five-item guardrails list and
+  the eight-question FAQ. What remains: a one-line promise, the honest disclaimer,
+  the single setup prompt with its copy button, the generated coverage table, and
+  the footer credit. `index.html` went from ~35 KB to ~16 KB with three sections.
+- **`llms.txt` and the README now describe the same one-prompt install** so the AI
+  summaries and the docs do not disagree with the page.
+- **Structured data trimmed to match the page.** `WebSite`, `Person` and
+  `SoftwareApplication` remain; the `FAQPage` and `HowTo` nodes were removed because
+  the page no longer shows that content, and hidden-content markup is exactly the
+  kind of thing the page should not claim. `downloadUrl` now points at the release.
+
+### The install flow
+
+The single prompt tells the agent to download the latest release zip from
+`https://github.com/Spuds0588/Title-Agent-Kit/releases/latest`, unzip it to
+`~/TitleAgentKit`, then run `skills/onboard-shop/SKILL.md`. The page no longer
+mentions "Code -> Download ZIP" and no longer asks the user to unzip anything.
+
+**Blocking:** the repository has no releases or tags yet, so that URL 404s until
+v1.0.0 is published with a zip asset. Recorded as P1-2 in `TODO.md`; the page copy is
+what the owner asked for, and the release is the remaining owner step.
+
+### Verified
+
+- 12 page tests pass, including two new ones: the prompt contains the release URL and
+  there are no manual-download instructions, and the page stays minimal (no
+  `<details>`, fewer than four sections, under 30 KB).
+- `build_coverage.py --check` clean after regenerating the table into the new page;
+  `validate.py` clean; full suite green.
+
+---
+
+## 2026-12-05 (earlier) — `automated` became evidence
 
 Coverage was reproducible up to a point: `needs_recording -> recorded` came from a
 trace, but `recorded -> automated` was a hand edit. The claim that mattered most was

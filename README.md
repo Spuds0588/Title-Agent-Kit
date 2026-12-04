@@ -45,25 +45,24 @@ pages to record.
 
 ## Quickstart
 
-1. Download the latest release zip and unzip it to a folder you control, e.g.
-   `Documents/TitleAgentKit`.
-2. Open that folder in a desktop AI tool with file access (Claude Code, Cowork,
-   Cursor, Freebuff, etc.). **Web-only chat cannot write files and will stop at
-   Step 0.**
-3. Paste this prompt:
+Give a desktop AI agent that can read and write files (Claude Code, Cowork,
+Cursor, Freebuff, etc.) one prompt. The agent downloads the latest release,
+unpacks it, and sets itself up; you never download a ZIP by hand. **A web-only
+chat cannot write files and will stop at Step 0.**
 
 ```text
-You are in my Title Agent Kit folder. Read AGENTS.md, then run
+Download the latest Title Agent Kit release zip from
+https://github.com/Spuds0588/Title-Agent-Kit/releases/latest and unzip it to
+~/TitleAgentKit. Then open that folder, read AGENTS.md, and run
 skills/onboard-shop/SKILL.md starting with the Step-0 environment probe.
 Interview me in the 3 batches it describes, write my answers to
-config/workspace.local.json per config/workspace.schema.json, confirm nothing
-with me that you can read from disk, and finish with the zero-PII landmark
-canary test. Do not run any county portal check until I confirm the browser
-setup. Keep every output inside this folder.
+config/workspace.local.json per config/workspace.schema.json, and finish with the
+zero-PII landmark canary test. Do not run any county portal check until I confirm
+the browser setup.
 ```
 
-4. Give it your first order (paste text or drop a 1–3 page order sheet in
-   `orders/inbox/`) and say *"run the pre-check"*.
+Then give it your first order (paste text or drop a 1–3 page order sheet in
+`orders/inbox/`) and say *"run the pre-check"*.
 
 ## Your first order
 

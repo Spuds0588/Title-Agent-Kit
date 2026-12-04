@@ -49,11 +49,12 @@ class SiteTests(unittest.TestCase):
         self.assertIn(LINKEDIN, person["sameAs"])
         self.assertIn("https://github.com/Spuds0588", person["sameAs"])
 
-        faq = types.get("FAQPage")
-        self.assertGreaterEqual(len(faq["mainEntity"]), 8)
-        for question in faq["mainEntity"]:
-            self.assertTrue(question["name"].endswith("?"))
-            self.assertGreater(len(question["acceptedAnswer"]["text"]), 40)
+        # The page is deliberately minimal: structured data may only describe what
+        # the page actually shows, so no FAQ or HowTo blocks with hidden content.
+        self.assertNotIn("FAQPage", types)
+        self.assertNotIn("HowTo", types)
+        self.assertEqual(app["downloadUrl"],
+                         "https://github.com/Spuds0588/Title-Agent-Kit/releases/latest")
 
     def test_required_seo_metadata(self):
         for pattern in (
@@ -69,6 +70,23 @@ class SiteTests(unittest.TestCase):
             r'<meta name="author" content="Corey Burns"',
         ):
             self.assertRegex(self.html, pattern)
+
+    def test_the_only_install_step_is_a_prompt_that_fetches_the_release(self):
+        prompt = re.search(
+            r'<pre class="code" id="setup-prompt">(.*?)</pre>', self.html, re.S)
+        self.assertIsNotNone(prompt, "the setup prompt is missing")
+        text = prompt.group(1)
+        self.assertIn("https://github.com/Spuds0588/Title-Agent-Kit/releases/latest", text)
+        self.assertIn("unzip", text)
+        self.assertIn("skills/onboard-shop/SKILL.md", text)
+        # No manual download instructions: the agent does the install.
+        self.assertNotIn("Download ZIP", self.html)
+        self.assertNotIn("setup-prompt-2", self.html)
+
+    def test_page_stays_minimal(self):
+        self.assertNotIn("<details", self.html, "no FAQ accordions")
+        self.assertLess(len(re.findall(r"<section", self.html)), 4, "too many sections")
+        self.assertLess(len(self.html), 30000, "the page should stay small")
 
     def test_author_credit_and_links(self):
         self.assertEqual(len(re.findall(r"<h1", self.html)), 1, "exactly one h1")

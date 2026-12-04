@@ -67,8 +67,12 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
       field whitelist, 8 KB cap, IP rate limit, second-pass PII scrub, server-side
       GitHub PAT. Needs your Cloudflare account + a PAT, then
       `diagnostics.issue_worker_url`. Not started by design.
-- [ ] **P1-2 Release pipeline**: tag `v1.0.0`, build the zip `update_kit.py`
-      expects, verify `install --tag` on a clean folder. A publish step — your call.
+- [ ] **P1-2 Release pipeline (now blocking the site's install):** tag `v1.0.0`,
+      build the zip `update_kit.py` expects, verify `install --tag` on a clean folder.
+      The landing page's only setup step is a prompt that tells the agent to download
+      `https://github.com/Spuds0588/Title-Agent-Kit/releases/latest`, so the site's
+      install path 404s until a release with a zip asset exists. Publish step — your
+      call.
 - [ ] **P0-0b Live verifier in CI**: `workflow_dispatch`-only job, or keep it
       local. This decides whether shared runners send traffic to county portals,
       which is a policy call, not a coding one.

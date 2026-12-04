@@ -12,13 +12,13 @@ A folder of instructions, scripts, and browser recipes that a desktop AI agent r
 - Source: https://github.com/Spuds0588/Title-Agent-Kit
 - License: MIT (Copyright 2026 Corey Burns)
 
-## Setup (about 5 minutes)
+## Setup (one prompt)
 
-1. Download the repository ZIP from GitHub and unzip it to a folder you control.
-2. Open that folder in a desktop AI tool that can read and write files (Claude Code, Cursor, Cowork, Freebuff).
-3. Paste the setup prompt from the site (or README.md). The agent interviews the user in three short batches, writes `config/workspace.local.json`, and runs a zero-PII landmark canary.
+Give a desktop AI agent that can read and write files (Claude Code, Cursor, Cowork, Freebuff) this prompt:
 
-A web-only chat cannot write files and cannot complete setup.
+> Download the latest Title Agent Kit release zip from https://github.com/Spuds0588/Title-Agent-Kit/releases/latest and unzip it to ~/TitleAgentKit. Then open that folder, read AGENTS.md, and run skills/onboard-shop/SKILL.md starting with the Step-0 environment probe. Interview me in the 3 batches it describes, write my answers to config/workspace.local.json per config/workspace.schema.json, and finish with the zero-PII landmark canary test. Do not run any county portal check until I confirm the browser setup.
+
+The agent downloads and unpacks the release itself; the user never downloads a ZIP by hand. A web-only chat cannot write files and cannot complete setup.
 
 ## Coverage (Minnesota, v1)
 
