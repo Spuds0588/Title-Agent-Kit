@@ -32,9 +32,26 @@ The single prompt tells the agent to download the latest release zip from
 `~/TitleAgentKit`, then run `skills/onboard-shop/SKILL.md`. The page no longer
 mentions "Code -> Download ZIP" and no longer asks the user to unzip anything.
 
-**Blocking:** the repository has no releases or tags yet, so that URL 404s until
-v1.0.0 is published with a zip asset. Recorded as P1-2 in `TODO.md`; the page copy is
-what the owner asked for, and the release is the remaining owner step.
+### The release gap, closed
+
+That copy pointed at `releases/latest`, which did not exist: the API returned an empty
+array for both releases and tags, so the install path was a 404 dressed up as a
+feature.
+
+- **`.github/workflows/release.yml`** builds `Title-Agent-Kit.zip` with
+  `git archive --prefix=''` on every `v*` tag (and on demand), refuses to publish if
+  `AGENTS.md`, `skills/onboard-shop/SKILL.md` or the other essentials are not at the
+  archive root, refuses if `orders/` or `config/workspace.local.json` slipped in, then
+  creates or updates the release with the asset attached.
+- **The first version of that workflow never ran.** The multi-line release notes were
+  indented at column 0 inside a `run: |` block, so GitHub registered the file as
+  `.github/workflows/release.yml` (path as name) and every push produced a zero-second
+  failure. PyYAML reproduced it locally (`could not find expected ':'` at line 66); the
+  notes now come from a heredoc inside the block, and the YAML is parsed before pushing.
+- **`v1.0.0` is published** with a 239,734-byte asset, and the install copy everywhere
+  names the deterministic URL
+  `https://github.com/Spuds0588/Title-Agent-Kit/releases/latest/download/Title-Agent-Kit.zip`
+  instead of asking an agent to discover a filename.
 
 ### Verified
 

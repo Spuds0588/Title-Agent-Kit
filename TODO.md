@@ -67,12 +67,6 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
       field whitelist, 8 KB cap, IP rate limit, second-pass PII scrub, server-side
       GitHub PAT. Needs your Cloudflare account + a PAT, then
       `diagnostics.issue_worker_url`. Not started by design.
-- [ ] **P1-2 Release pipeline (now blocking the site's install):** tag `v1.0.0`,
-      build the zip `update_kit.py` expects, verify `install --tag` on a clean folder.
-      The landing page's only setup step is a prompt that tells the agent to download
-      `https://github.com/Spuds0588/Title-Agent-Kit/releases/latest`, so the site's
-      install path 404s until a release with a zip asset exists. Publish step — your
-      call.
 - [ ] **P0-0b Live verifier in CI**: `workflow_dispatch`-only job, or keep it
       local. This decides whether shared runners send traffic to county portals,
       which is a policy call, not a coding one.
@@ -90,6 +84,14 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
       needs a Windows machine.
 
 ## 3. Closed 2026-12-05 (do not redo)
+
+- [x] **P1-2 Release published and install verified.** Tag `v1.0.0` with
+      `Title-Agent-Kit.zip` attached, built by `.github/workflows/release.yml` on every
+      `v*` tag. The anonymous path was walked as the agent would: `releases/latest`
+      redirects, the asset downloads, and unzipping puts `AGENTS.md` and
+      `skills/onboard-shop/SKILL.md` at the folder root. The first workflow file failed
+      to parse (notes indented at column 0 inside a block scalar) and was fixed before
+      the release published.
 
 - [x] **`automated` is now an outcome of the tooling.** `scripts/promote_coverage.py`
       consumes a `scripts/verify_live_adapters.py --report` run, requires a pass for
