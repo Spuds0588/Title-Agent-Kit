@@ -146,7 +146,7 @@ class RecordingGuideTest(unittest.TestCase):
         pending = [site for site in data["sites"] if site["status"] == "needs_recording"]
         # Ramsey and Anoka are captured (recordings/ramsey_tax-…180453Z.json,
         # recordings/anoka_tax-…183348Z.json); the rest wait on the owner.
-        self.assertEqual(len(pending), 5, "the metro + MCRO set changed; update the owner list")
+        self.assertEqual(len(pending), 4, "the metro + MCRO set changed; update the owner list")
         for site in pending:
             self.assertIn(site["label"], guide)
             self.assertIn(site["recorder_entry"], guide)
@@ -281,6 +281,23 @@ class IngestTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("no parcel/tax labels", result.stdout + result.stderr)
         self.assertEqual(self.site()["status"], "needs_recording")
+
+    def test_re_ingesting_the_same_recording_keeps_a_repaired_adapter(self):
+        """The pipeline runs ingest every time; a hand-repaired recipe must survive."""
+        self.assertEqual(self.ingest(self.trace, "--allow-synthetic").returncode, 0)
+        adapter_path = os.path.join(self.root, "packs", "mn", "rpa", "adapters",
+                                    "synthetic_demo_tax.json")
+        with open(adapter_path, "r", encoding="utf-8") as handle:
+            adapter = json.load(handle)
+        repaired = [{"action": "navigate", "url": "https://example.gov/", "settle": 1}]
+        adapter["steps"] = repaired
+        with open(adapter_path, "w", encoding="utf-8") as handle:
+            json.dump(adapter, handle)
+
+        again = self.ingest(self.trace, "--allow-synthetic")
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        with open(adapter_path, "r", encoding="utf-8") as handle:
+            self.assertEqual(json.load(handle)["steps"], repaired)
 
     def test_ingest_is_idempotent(self):
         self.assertEqual(self.ingest(self.trace, "--allow-synthetic").returncode, 0)

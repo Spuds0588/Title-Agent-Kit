@@ -368,6 +368,28 @@ class Chrome:
         if not self.evaluate(script):
             raise CDPError(f"selector not found: {selector}")
 
+    def type_text(self, selector: str, value: str, delay: float = 0.03) -> None:
+        """Type like a person, one real key event per character.
+
+        Aumentum's masked PIN input (`tr-masked-text-input`) only commits its
+        Angular model on keydown carrying a virtual key code. `fill()` leaves the
+        field looking full while the form stays invalid and Search stays disabled.
+        """
+        focused = self.evaluate(
+            "(() => {const el = document.querySelector(%s); if (!el) return false; "
+            "el.scrollIntoView({block: 'center'}); el.focus(); return true;})()"
+            % json.dumps(selector)
+        )
+        if not focused:
+            raise CDPError(f"selector not found: {selector}")
+        for char in value:
+            code = ord(char.upper())
+            base = {"key": char, "windowsVirtualKeyCode": code, "nativeVirtualKeyCode": code}
+            self.call("Input.dispatchKeyEvent",
+                      {"type": "keyDown", "text": char, "unmodifiedText": char, **base})
+            self.call("Input.dispatchKeyEvent", {"type": "keyUp", **base})
+            time.sleep(delay)
+
     def click(self, selector: str) -> None:
         script = """
         (() => {

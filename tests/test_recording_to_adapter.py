@@ -49,6 +49,19 @@ class ConvertTests(unittest.TestCase):
         self.assertNotIn("Kellogg", json.dumps(fills), "recorded landmark leaked into the adapter")
         self.assertEqual(report["fills"], 1)
 
+    def test_the_published_entry_url_wins_over_the_recorded_detail_page(self):
+        # Washington's recording stopped on Account.aspx?p=..&a=5943; starting
+        # there would send every lookup to the recorded parcel.
+        adapter, _ = rc.convert(self.recipe, county="Ramsey",
+                                entry_url="https://beacon.schneidercorp.com/")
+        self.assertEqual(adapter["start_url"], "https://beacon.schneidercorp.com/")
+        self.assertEqual(adapter["steps"][0]["url"], "https://beacon.schneidercorp.com/")
+
+    def test_an_entry_url_from_another_host_is_ignored(self):
+        adapter, _ = rc.convert(self.recipe, county="Ramsey",
+                                entry_url="https://example.gov/")
+        self.assertIn("PageType=Search", adapter["steps"][0]["url"])
+
     def test_agreement_click_becomes_an_optional_dismiss(self):
         adapter, _ = rc.convert(self.recipe, county="Ramsey")
         dismissals = [step for step in adapter["steps"] if step["action"] == "dismiss"]

@@ -214,6 +214,33 @@ class ChainTests(unittest.TestCase):
         # A baseline that the adapter could not pass is not evidence of anything.
         self.assertEqual(checks["checks"], [])
 
+    def test_refreshing_replaces_the_snapshot_without_reingesting(self):
+        deps, calls = self.stubs()
+        with tempfile.TemporaryDirectory() as tmp:
+            job = self.prepare(tmp)
+            job["refresh_baseline"] = True
+            job["skip_ingest"] = True
+            stale = {"checks": [{"id": "anoka_tax", "adapter": "anoka_tax",
+                                  "expect": [{"field": "parcel_id", "match": "digits",
+                                              "value": "999999999999", "required": True}]}],
+                     "verification": {}}
+            pipeline.save(os.path.join(tmp, pipeline.CHECKS), stale)
+            pipeline.process_job(job, tmp, deps=deps)
+            checks = pipeline.load(os.path.join(tmp, pipeline.CHECKS))
+        self.assertNotIn("ingest", [name for name, _ in calls])
+        self.assertIn("read", [name for name, _ in calls])
+        self.assertEqual(len(checks["checks"]), 1)
+        values = [item["value"] for item in checks["checks"][0]["expect"]]
+        self.assertIn("103024410001", values)
+
+    def test_refresh_baseline_picks_up_an_automated_site_to_reverify(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_root(tmp, {"anoka_tax.json": ANOKA_TRACE}, [dict(SITE, status="automated")])
+            self.assertEqual(pipeline.plan(tmp)["jobs"], [])
+            jobs = pipeline.plan(tmp, refresh_baseline=True)["jobs"]
+        self.assertEqual(len(jobs), 1)
+        self.assertTrue(jobs[0]["skip_ingest"], "a re-verify must not rewrite the adapter")
+
     def test_an_existing_baseline_is_reused_not_rewritten(self):
         deps, calls = self.stubs()
         with tempfile.TemporaryDirectory() as tmp:

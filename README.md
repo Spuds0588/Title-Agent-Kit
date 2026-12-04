@@ -116,7 +116,8 @@ write the `live_checks` baseline, verifies the adapter against that baseline wit
 and docs. Re-running is safe: a promoted county is skipped, an existing baseline is
 reused, and a failed verify leaves the county at `recorded` with the verifier's reason
 and no half-written baseline. Use `--only <site>`, `--dry-run`, `--headless`, or
-`--force` (re-record an automated county) as needed.
+`--force` (re-record an automated county) or `--refresh-baseline` (re-read the portal
+and replace the `live_checks` snapshot without touching the adapter) as needed.
 
 A good capture has one `fill` for the search box, one `click` for the search button,
 and three or more result fields. The panel counts all three live, and a capture with

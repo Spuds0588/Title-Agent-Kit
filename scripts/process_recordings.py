@@ -212,7 +212,8 @@ def adapter_args(adapter: dict, trace: dict) -> list[str]:
 # ------------------------------------------------------------------ planning
 
 
-def plan(root: str, only: list[str] | None = None, force: bool = False) -> dict:
+def plan(root: str, only: list[str] | None = None, force: bool = False,
+         refresh_baseline: bool = False) -> dict:
     """Which counties are waiting, and why the others are not."""
     coverage = load(os.path.join(root, COVERAGE))
     sites = {site["id"]: site for site in coverage.get("sites") or []}
@@ -263,7 +264,7 @@ def plan(root: str, only: list[str] | None = None, force: bool = False) -> dict:
         if expected and seen and expected != seen:
             skipped.append({**entry, "why": f"trace host {seen} != portal {expected}"})
             continue
-        if site.get("status") == "automated" and not force:
+        if site.get("status") == "automated" and not (force or refresh_baseline):
             skipped.append({**entry, "why": f"already automated (verified {site.get('verified_utc')})"})
             continue
         problem = landing_page_problem(entry["trace"], site)
@@ -273,7 +274,12 @@ def plan(root: str, only: list[str] | None = None, force: bool = False) -> dict:
         adapter = (site.get("adapters") or [site_id])[0]
         adapter_id = adapter[:-5] if adapter.endswith(".json") else adapter
         jobs.append({"site_id": site_id, "site": site, "entry": entry, "adapter_id": adapter_id,
-                     "force": bool(force and site.get("status") == "automated")})
+                     "force": bool(force and site.get("status") == "automated"),
+                     "refresh_baseline": bool(refresh_baseline),
+                     # Re-reading a live baseline is not a reason to rewrite an adapter
+                     # that already passed; that is what --force is for.
+                     "skip_ingest": bool(refresh_baseline and not force
+                                         and site.get("status") == "automated")})
     return {"jobs": jobs, "skipped": skipped, "unreadable": unreadable}
 
 
@@ -327,6 +333,11 @@ def baseline_from_fields(adapter: dict, fields: dict, site: dict, args: list[str
     """
     extract = adapter.get("extract") or {}
     labels = list(extract.get("labels") or {}) or list(extract.get("fields") or {})
+    # A labeled_lines page can also declare a `tables` sub-spec (Washington's
+    # payment history); those fields are read live too, so they belong here.
+    for field in (extract.get("tables") or {}).get("fields") or {}:
+        if field not in labels:
+            labels.append(field)
     expect = []
     for label in labels:
         value = fields.get(label)
@@ -433,12 +444,15 @@ def process_job(job: dict, root: str, *, dry_run: bool = False, headless: bool =
             result["reason"] = f"{name}: {detail}"
         return ok
 
-    ingest_code, ingest_result = deps["ingest"](entry["path"], dry_run, job.get("force", False))
-    if not step("ingest", ingest_code == 0,
-                (f"{ingest_result.get('previous_status')} -> {ingest_result.get('status')}"
-                 f"; adapter {ingest_result.get('adapter')}")
-                if isinstance(ingest_result, dict) else str(ingest_result)):
-        return result
+    if job.get("skip_ingest"):
+        step("ingest", True, "kept the verified adapter; refreshing the baseline only")
+    else:
+        ingest_code, ingest_result = deps["ingest"](entry["path"], dry_run, job.get("force", False))
+        if not step("ingest", ingest_code == 0,
+                    (f"{ingest_result.get('previous_status')} -> {ingest_result.get('status')}"
+                     f"; adapter {ingest_result.get('adapter')}")
+                    if isinstance(ingest_result, dict) else str(ingest_result)):
+            return result
 
     adapter_path = os.path.join(root, ADAPTERS, f"{job['adapter_id']}.json")
     if not os.path.isfile(adapter_path):
@@ -460,6 +474,15 @@ def process_job(job: dict, root: str, *, dry_run: bool = False, headless: bool =
         """A baseline is only kept when the adapter then passes against it."""
         if previous_checks is not None:
             save(checks_path, previous_checks)
+    if job.get("refresh_baseline") and job["adapter_id"] in known:
+        # A repaired extraction changes what the page should say (Washington's
+        # newest payment row), so the old snapshot has to be re-read, not reused.
+        previous_checks = json.loads(json.dumps(checks_doc))
+        checks_doc["checks"] = [check for check in checks_doc.get("checks") or []
+                                if str(check.get("id")) != job["adapter_id"]]
+        save(checks_path, checks_doc)
+        known.pop(job["adapter_id"], None)
+        step("baseline", True, "refreshing the existing live_checks entry")
     if job["adapter_id"] in known:
         step("baseline", True, "reusing the existing live_checks entry")
     else:
@@ -478,7 +501,8 @@ def process_job(job: dict, root: str, *, dry_run: bool = False, headless: bool =
             step("baseline", False, "the live read returned none of the adapter's labels")
             result["status"] = "stuck"
             return result
-        previous_checks = json.loads(json.dumps(checks_doc))
+        if previous_checks is None:
+            previous_checks = json.loads(json.dumps(checks_doc))
         checks_doc.setdefault("checks", []).append(entry_check)
         save(checks_path, checks_doc)
         step("baseline", True,
@@ -524,8 +548,8 @@ def process_job(job: dict, root: str, *, dry_run: bool = False, headless: bool =
 
 def run(only: list[str] | None = None, root: str = ROOT, force: bool = False,
         dry_run: bool = False, headless: bool = True, timeout: int = 150,
-        deps=None) -> dict:
-    plan_doc = plan(root, only=only, force=force)
+        deps=None, refresh_baseline: bool = False) -> dict:
+    plan_doc = plan(root, only=only, force=force, refresh_baseline=refresh_baseline)
     results = []
     for job in plan_doc["jobs"]:
         results.append(process_job(job, root, dry_run=dry_run, headless=headless,
@@ -553,6 +577,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=ROOT)
     parser.add_argument("--force", action="store_true",
                         help="re-process a site that is already automated")
+    parser.add_argument("--refresh-baseline", action="store_true",
+                        help="re-read the portal and replace the live_checks entry")
     parser.add_argument("--dry-run", action="store_true", help="report the plan, change nothing")
     parser.add_argument("--headless", action="store_true",
                         help="run the live reads offscreen (MNSOS refuses this)")
@@ -563,7 +589,8 @@ def main(argv: list[str] | None = None) -> int:
 
     outcome = run(only=[name.lower() for name in args.only] if args.only else None,
                   root=args.root, force=args.force, dry_run=args.dry_run,
-                  headless=args.headless and not args.headed, timeout=args.timeout)
+                  headless=args.headless and not args.headed, timeout=args.timeout,
+                  refresh_baseline=args.refresh_baseline)
 
     if args.json:
         print(json.dumps(outcome, indent=2))

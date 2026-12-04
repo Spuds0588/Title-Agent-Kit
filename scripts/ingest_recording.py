@@ -194,14 +194,38 @@ def ingest(trace_path: str, root: str = ROOT, dry_run: bool = False,
         raise TraceError(f"{site['id']} has no adapter filename in packs/mn/coverage.json; add one "
                          "(for example 'ramsey_tax.json') and re-run.")
 
+    trace_sha = hashes(trace)
+    adapter_path = os.path.join(root, ADAPTER_DIR, f"{adapter_id}.json")
+    recorded = site.get("recording") or {}
+    if (not force and recorded.get("sha256") == trace_sha and site.get("status") == "recorded"
+            and os.path.isfile(adapter_path)):
+        # Re-ingesting the same recording must not undo a repaired adapter; the
+        # pipeline calls this on every run.
+        return {
+            "site": site["id"],
+            "site_label": site["label"],
+            "county": site.get("county"),
+            "previous_status": site.get("status"),
+            "status": site.get("status"),
+            "adapter": f"{ADAPTER_DIR.replace(os.sep, '/')}/{adapter_id}.json",
+            "adapter_merged": True,
+            "trace": trace_path,
+            "labels": [],
+            "unmapped_page_fields": [],
+            "county_registry_updated": None,
+            "dry_run": dry_run,
+            "unchanged": True,
+            "note": "this recording was already ingested; the adapter was left as it is",
+        }
+
     try:
-        adapter, report = converter.convert(trace, county=site.get("county"), adapter_id=adapter_id)
+        adapter, report = converter.convert(trace, county=site.get("county"), adapter_id=adapter_id,
+                                            entry_url=site.get("recorder_entry"))
     except converter.ConversionError as error:
         raise TraceError(f"this trace cannot become a workflow: {error}") from None
     if report["problems"]:
         raise TraceError("converted adapter is not valid: " + "; ".join(report["problems"]))
 
-    adapter_path = os.path.join(root, ADAPTER_DIR, f"{adapter_id}.json")
     existed = os.path.isfile(adapter_path)
     if existed:
         existing = read_json(adapter_path, "existing adapter")

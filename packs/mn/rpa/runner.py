@@ -231,12 +231,27 @@ def labeled_table(tables, spec: dict) -> dict:
         wanted = _squash(plan.get("row")).casefold()
         if not wanted:
             continue
+        # `"row": "latest"` means the newest tax-year row. Washington's payment
+        # history is a year grid (2026, 2026, 2025, ...) whose newest year must be
+        # picked by value, not by trusting the row order.
+        latest = wanted == "latest"
         value = None
         for table in tables or []:
             rows = table.get("rows") or []
-            for row_index, row in enumerate(rows):
-                if not row or _row_label(row) != wanted:
-                    continue
+            if latest:
+                # Only a bare year cell counts: the statements table above it has
+                # cells like "2026 TAX STATEMENT", which is a document, not a year.
+                years = [(int(_squash(row[0])), index) for index, row in enumerate(rows)
+                         if row and re.fullmatch(r"(19|20)\d{2}", _squash(row[0]))]
+                # Newest year, and within it the first row: payment grids are
+                # newest-first, so the earlier index is the later payment.
+                newest = max(year for year, _ in years) if years else None
+                candidates = [index for year, index in years if year == newest][:1] if years else []
+            else:
+                candidates = [index for index, row in enumerate(rows)
+                              if row and _row_label(row) == wanted]
+            for row_index in candidates:
+                row = rows[row_index]
                 if plan.get("column") == "latest":
                     column = _latest_year_cell(table, row_index)
                     if column is None:
@@ -274,6 +289,16 @@ def inline_fields(text: str, plans: dict) -> dict:
         if value:
             found[field] = value
     return found
+
+
+def read_tables(chrome: Chrome) -> list:
+    """Every table on the page as {head, rows}, read once per extraction."""
+    return chrome.evaluate(
+        "(() => [...document.querySelectorAll('table')].map(t => ({"
+        "  head: t.tHead ? [...t.tHead.rows].map(r => [...r.cells].map(c => (c.innerText || '').trim())) : [],"
+        "  rows: [...t.rows].map(r => [...r.cells].map(c => (c.innerText || '').trim())),"
+        "})))()"
+    ) or []
 
 
 def extract_with_js(chrome: Chrome, spec: dict) -> dict:
@@ -314,12 +339,7 @@ def extract_with_js(chrome: Chrome, spec: dict) -> dict:
         return {k: v for k, v in result.items() if v is not None}
 
     if strategy == "labeled_table":
-        tables = chrome.evaluate(
-            "(() => [...document.querySelectorAll('table')].map(t => ({"
-            "  head: t.tHead ? [...t.tHead.rows].map(r => [...r.cells].map(c => (c.innerText || '').trim())) : [],"
-            "  rows: [...t.rows].map(r => [...r.cells].map(c => (c.innerText || '').trim())),"
-            "})))()"
-        ) or []
+        tables = read_tables(chrome)
         result = labeled_table(tables, spec)
         inline = inline_fields(chrome.body_text(), spec.get("fields") or {})
         for field, value in inline.items():
@@ -345,6 +365,12 @@ def extract_with_js(chrome: Chrome, spec: dict) -> dict:
     text = chrome.body_text()
     labels = spec.get("labels") or {}
     result = labelled_lines(text, labels, spec.get("multiline") or [])
+    # A page can be label/value text *and* carry a grid worth reading. Washington's
+    # Aumentum account prints `Parcel Number:` in divs and the payment history in a
+    # table, so an optional `tables` sub-spec fills in what the text cannot.
+    if spec.get("tables"):
+        for field, value in labeled_table(read_tables(chrome), spec["tables"]).items():
+            result.setdefault(field, value)
     # Anything we could not find stays null so the caller can flag it rather
     # than silently reporting a blank as "clear".
     for field in labels:
@@ -367,6 +393,11 @@ def run_adapter(chrome: Chrome, adapter: dict, context: dict, screenshot_path: s
                     chrome.navigate(render(step["url"], context), settle=step.get("settle", 0.6))
                 elif action == "fill":
                     chrome.fill(render(step["selector"], context), render(step.get("value", ""), context))
+                elif action == "type":
+                    # Real keystrokes for masked Angular inputs; see cdp.type_text.
+                    chrome.type_text(render(step["selector"], context),
+                                     str(render(step.get("value", ""), context)),
+                                     float(step.get("delay", 0.03)))
                 elif action == "click":
                     chrome.click(render(step["selector"], context))
                 elif action == "press":

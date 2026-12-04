@@ -878,7 +878,7 @@
     {
       "name": "Washington",
       "state": "MN",
-      "tier": "recipe_unverified",
+      "tier": "automated",
       "portal_url": "https://mn-washington.publicaccessnow.com/",
       "search_by": [
         "parcel"
@@ -887,7 +887,8 @@
       "adapter": "washington_tax.json",
       "data_as_of_hint": "None displayed; record the retrieval date",
       "evidence_notes": "Confirmed live 2026-12-04: cookie banner (#btn-accept), single input[name=ParcelID], and a search button (title='Search') that stays disabled until the field has a value. No valid PIN was available to finish a lookup.",
-      "lookup_hint": "PIN format 11.022.33.44.0001 (dots optional). washingtoncountymn.gov/PayPropertyTax redirects here."
+      "lookup_hint": "PIN format 11.022.33.44.0001 (dots optional). washingtoncountymn.gov/PayPropertyTax redirects here.",
+      "recorder": "washington_tax-20261204T190705Z.json"
     },
     {
       "name": "Watonwan",
@@ -955,6 +956,10 @@
       "anoka_tax": {
         "trace": "anoka_tax-20261204T183348Z.json",
         "recorded_utc": "2026-12-04T18:33:48Z"
+      },
+      "washington_tax": {
+        "trace": "washington_tax-20261204T190705Z.json",
+        "recorded_utc": "2026-12-04T19:07:05Z"
       }
     }
   }

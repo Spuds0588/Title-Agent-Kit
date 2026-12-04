@@ -27,7 +27,7 @@ TYPES = {
 }
 
 STATE_NAMES = {"MN"}
-ADAPTER_ACTIONS = {"navigate", "fill", "click", "clickFirst", "press", "wait", "waitFor",
+ADAPTER_ACTIONS = {"navigate", "fill", "type", "click", "clickFirst", "press", "wait", "waitFor",
                    "extract", "screenshot", "dismiss"}
 EXTRACT_STRATEGIES = {"labeled_lines", "css", "table_rows", "regex", "labeled_table"}
 
@@ -385,7 +385,7 @@ def check_adapters(root: str, problems: Problems) -> list[dict]:
             action = step.get("action")
             if action not in ADAPTER_ACTIONS:
                 problems.add(f"{where}: steps[{index}] unknown action {action!r}")
-            if action in {"fill", "click", "clickFirst", "waitFor", "press"} and not step.get("selector"):
+            if action in {"fill", "type", "click", "clickFirst", "waitFor", "press"} and not step.get("selector"):
                 problems.add(f"{where}: steps[{index}] ({action}) needs a selector")
             if action == "navigate" and not step.get("url"):
                 problems.add(f"{where}: steps[{index}] (navigate) needs a url")
@@ -420,6 +420,13 @@ def check_adapters(root: str, problems: Problems) -> list[dict]:
                     problems.add(f"{where}: fields.{field} needs a 'row' label or an 'inline' label")
                 elif plan.get("column") not in (None, "latest"):
                     problems.add(f"{where}: fields.{field}.column must be 'latest' when set")
+        # A label/value page can also carry one grid worth reading (Washington's
+        # payment history), so labeled_lines may declare a `tables` sub-spec.
+        if isinstance(extract, dict) and extract.get("tables"):
+            for field, plan in (extract["tables"].get("fields") or {}).items():
+                if not isinstance(plan, dict) or not (str(plan.get("row") or "").strip()
+                                                      or str(plan.get("inline") or "").strip()):
+                    problems.add(f"{where}: tables.fields.{field} needs a 'row' label")
         if "verified_utc" not in data:
             problems.add(f"{where}: missing verified_utc (use null when unverified)")
     return adapters

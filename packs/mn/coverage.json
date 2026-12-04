@@ -127,21 +127,29 @@
       "label": "Washington County (Aumentum)",
       "county": "Washington",
       "kind": "county_tax",
-      "status": "needs_recording",
+      "status": "automated",
       "adapters": [
         "washington_tax.json"
       ],
       "recorder_entry": "https://mn-washington.publicaccessnow.com/",
       "landmark": "314 Stillwater Ave W, Stillwater (residential parcel)",
-      "verified_utc": null,
-      "summary": "Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.",
-      "notes": "Accept the cookie banner (#btn-accept). The Search button stays disabled until the PIN field has a value, so record a real click after typing.",
+      "verified_utc": "2026-12-04T19:21:15Z",
+      "summary": "Automated against the live portal: parcel, owner, mailing address, property address and taxing district, plus the newest payment-history row. Total tax due is not shown on the account page.",
+      "notes": "Accept the cookie banner (#btn-accept). The PIN field is masked and only commits on real keystrokes, so the runner types it rather than assigning a value; the account page then renders for about ten seconds.",
       "guide_steps": [
         "Open the recorder entry URL.",
         "Accept the cookie banner.",
         "Search the landmark address (PIN format 11.022.33.44.0001) and click Search.",
         "Open the parcel and expand the value/tax panel.",
         "Click Done in the recorder app while that panel is on screen."
+      ],
+      "recorded_utc": "2026-12-04T19:07:05Z",
+      "recording": {
+        "trace": "washington_tax-20261204T190705Z.json",
+        "sha256": "4bac1c1a721ffcbd072a8462c2959d5d1a098ce7626b1985c88f4a822a20b0d8"
+      },
+      "ingested_notes": [
+        "Recording ingested from washington_tax-20261204T190705Z.json on 2026-12-04T19:07:05Z; adapter written, live verification still required."
       ]
     },
     {
@@ -698,7 +706,7 @@
     },
     {
       "name": "Washington",
-      "status": "needs_recording",
+      "status": "automated",
       "site_id": "washington_tax",
       "lookup_hint": "PIN format 11.022.33.44.0001 (dots optional). washingtoncountymn.gov/PayPropertyTax redirects here."
     },

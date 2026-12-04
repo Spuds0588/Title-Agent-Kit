@@ -7,30 +7,71 @@
   "target_kind": "parcel",
   "start_url": "https://mn-washington.publicaccessnow.com/",
   "verified_utc": null,
-  "verification_evidence": "Cookie banner (#btn-accept), input[name=ParcelID] and the disabled-until-typed search button (title='Search') confirmed live 2026-12-04. No valid PIN was available to complete a lookup, so results are unverified.",
-  "data_as_of_hint": "None displayed; record the retrieval date",
+  "verification_evidence": "Live probe 2026-12-04: the cookie banner (#btn-accept), the masked PIN field (input[name=ParcelID]) and button[title=Search] work with real keystrokes; typing the landmark PIN lands on the ACCOUNT page (Owner of Record, Mailing Address, Parcel Number, Property Address, Taxing District) with the payment-history table. The converter's recorded steps navigated to a session-scoped Account.aspx?p=..&a=.. deep link and filled address fields on that page, which is why the first live read missed.",
+  "data_as_of_hint": "Account page prints 'Last updated' with a timestamp",
+  "response_wait_seconds": 2.0,
   "steps": [
-    { "action": "navigate", "url": "https://mn-washington.publicaccessnow.com/", "settle": 1.2 },
-    { "action": "dismiss", "selector": "#btn-accept", "optional": true, "settle": 0.8 },
-    { "action": "waitFor", "selector": "input[name='ParcelID']", "timeout": 20 },
-    { "action": "fill", "selector": "input[name='ParcelID']", "value": "{{parcel_id}}" },
-    { "action": "click", "selector": "button[title='Search']" },
-    { "action": "wait", "seconds": 2.0 }
+    {
+      "action": "navigate",
+      "url": "https://mn-washington.publicaccessnow.com/",
+      "settle": 2.0
+    },
+    {
+      "action": "dismiss",
+      "selector": "#btn-accept",
+      "optional": true,
+      "settle": 0.8
+    },
+    {
+      "action": "type",
+      "selector": "input[name=\"ParcelID\"]",
+      "value": "{{parcel_id}}"
+    },
+    {
+      "action": "click",
+      "selector": "button[title=\"Search\"]"
+    },
+    {
+      "action": "waitFor",
+      "selector": "table",
+      "timeout": 25
+    },
+    {
+      "action": "wait",
+      "seconds": 2.0
+    }
   ],
   "extract": {
     "strategy": "labeled_lines",
     "labels": {
-      "parcel_id": "Parcel ID",
-      "owner_name": "Owner",
+      "parcel_id": "Parcel Number",
+      "owner_name": "Owner of Record",
+      "owner_address": "Mailing Address",
       "property_address": "Property Address",
-      "tax_year": "Tax Year",
-      "total_tax": "Total Tax",
-      "land_system": "Torrens"
+      "taxing_district": "Taxing District"
+    },
+    "tables": {
+      "fields": {
+        "tax_year": {
+          "row": "latest",
+          "cell": 0
+        },
+        "last_payment_date": {
+          "row": "latest",
+          "cell": 2
+        },
+        "last_payment_amount": {
+          "row": "latest",
+          "cell": 4
+        }
+      }
     }
   },
   "notes": [
-    "PIN format is 11.022.33.44.0001; dashes/dots are not required.",
-    "washingtoncountymn.gov/PayPropertyTax redirects to this host, so the county site remains the canonical starting point for humans.",
-    "The search button stays disabled until the PIN field has a value; if a click does nothing, the field was not committed."
-  ]
+    "PIN format is 11.022.33.44.0001; the masked field needs real keystrokes (the 'type' action), not a value assignment, or Search stays disabled.",
+    "The account page renders asynchronously (about ten seconds), so the recipe waits for a table before extracting.",
+    "Total tax due is not on this page for the landmark parcel ('No bills available at this time'). tax_year, last_payment_date and last_payment_amount come from the payment-history grid; the amount is one installment, not a full-year total, so no total_tax is claimed.",
+    "Recorded 2026-12-04T19:07:05Z; steps repaired against the live portal the same day because the converter reused the recorded Account.aspx deep link (session-scoped a= value) and the recorded address fills sit behind a collapsed accordion. A re-record should use the PIN field on the entry page."
+  ],
+  "steps_source_utc": "2026-12-04T19:07:05Z"
 }

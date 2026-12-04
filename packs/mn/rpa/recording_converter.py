@@ -150,9 +150,23 @@ def _looks_like_dismiss(step: dict) -> bool:
     return text in DISMISS_WORDS or text.startswith("accept")
 
 
-def _start_url(recipe: dict) -> str:
+def _start_url(recipe: dict, entry_url: str | None = None) -> str:
+    """Where the adapter begins its run.
+
+    The site's published entry URL wins over the page the recording stopped on:
+    that page is usually a session-scoped detail link (`Account.aspx?...&a=5943`),
+    which would send every lookup to the landmark parcel the owner recorded.
+    """
     pages = recipe.get("pages") or []
     host = str(recipe.get("portal_host") or "")
+    entry = str(entry_url or "")
+    if entry.startswith("https://"):
+        try:
+            entry_host = urlparse(entry).hostname or ""
+        except ValueError:
+            entry_host = ""
+        if not host or not entry_host or entry_host == host or host in entry_host:
+            return entry
     for page in pages:
         url = str(page.get("url") or "")
         if not url.startswith("https://"):
@@ -270,7 +284,8 @@ def build_steps(recipe: dict, start_url: str) -> tuple[list, list]:
     return steps, issues
 
 
-def convert(recipe: dict, county: str | None = None, adapter_id: str | None = None) -> tuple[dict, dict]:
+def convert(recipe: dict, county: str | None = None, adapter_id: str | None = None,
+            entry_url: str | None = None) -> tuple[dict, dict]:
     """Build an adapter draft from a recording. Returns (adapter, report)."""
     if not isinstance(recipe, dict):
         raise ConversionError("recording is not a JSON object")
@@ -280,7 +295,7 @@ def convert(recipe: dict, county: str | None = None, adapter_id: str | None = No
         )
     _check_pii(recipe)
 
-    start_url = _start_url(recipe)
+    start_url = _start_url(recipe, entry_url)
     host = str(recipe.get("portal_host") or "")
     ident = adapter_id or str(recipe.get("id") or "").strip()
     if not ident:

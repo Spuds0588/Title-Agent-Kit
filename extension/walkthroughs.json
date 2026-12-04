@@ -80,10 +80,10 @@
       "id": "washington_tax",
       "label": "Washington County (Aumentum)",
       "county": "Washington",
-      "status": "needs_recording",
+      "status": "automated",
       "entry_url": "https://mn-washington.publicaccessnow.com/",
       "landmark": "314 Stillwater Ave W, Stillwater (residential parcel)",
-      "notes": "Accept the cookie banner (#btn-accept). The Search button stays disabled until the PIN field has a value, so record a real click after typing.",
+      "notes": "Accept the cookie banner (#btn-accept). The PIN field is masked and only commits on real keystrokes, so the runner types it rather than assigning a value; the account page then renders for about ten seconds.",
       "adapter": "washington_tax.json",
       "steps": [
         "Open the recorder entry URL.",

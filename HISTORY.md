@@ -5,7 +5,64 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-04 (latest) — one command now finishes a recording, and Anoka is automated
+## 2026-12-04 (latest) — Washington is automated, and the runner learned to type
+
+Washington's recording captured the real ACCOUNT page (owner, mailing address,
+parcel number, property address, taxing district, payment history), but the converted
+recipe could not reach it: the converter started at the recorded
+`Account.aspx?p=21.030.20.34.0083&a=5943` deep link and filled address fields that
+sit behind a collapsed accordion, so the first live read died on
+`selector not found: input[name="Situsstreetnumber"]`.
+
+### What changed
+
+- **`type` action (`cdp.type_text`).** Aumentum's PIN box is a masked Angular input
+  (`tr-masked-text-input`) that only commits on keydown carrying a virtual key
+  code. `fill()` left the field looking full while Search stayed disabled; real
+  keystrokes fix it. The runner now types one key event per character.
+- **`"row": "latest"` in `labeled_table`.** Payment history is a year grid
+  (2026, 2026, 2025 …). `latest` picks the newest year by value, and only a bare
+  year cell counts — the statements table above it has `2026 TAX STATEMENT` cells,
+  which are documents, not years.
+- **`tables` sub-spec on `labeled_lines`.** The account page prints its identifiers
+  as `Parcel Number:` divs and its payments in a grid, so one extraction now reads
+  both. `validate.py` accepts both additions.
+- **Converter starts at the published entry URL.** `convert(..., entry_url=...)`
+  (fed from `recorder_entry`) takes precedence over the recorded detail page, which
+  is session-scoped and pinned to the landmark parcel.
+- **Ingest is idempotent for an unchanged recording.** Re-ingesting the same trace
+  hash keeps the adapter as it is, so the pipeline cannot undo a repaired recipe.
+- **`process_recordings.py --refresh-baseline`.** Re-reads the portal, replaces the
+  `live_checks` snapshot and skips ingest, for when extraction changed but the
+  recording did not.
+
+### Evidence
+
+```
+washington_tax · washington_tax-20261204T190705Z.json
+  [ok] ingest: kept the verified adapter; refreshing the baseline only
+  [ok] baseline: 8 expectation(s) from a live read: parcel_id, owner_name, owner_address,
+       property_address, taxing_district, tax_year, last_payment_date, last_payment_amount
+  [ok] verify: pass
+  [ok] promote: recorded -> automated
+  => automated
+```
+
+`live_checks.json` now holds `parcel_id 2103020340083`, `owner_name LOCK STERLING &
+BETH DOHERTY`, both addresses, `taxing_district 7601 STILLWATER U-834-MSCWMO`,
+`tax_year 2026`, `last_payment_date 10/14/26`, `last_payment_amount $2,031.00`, and
+`verification.washington_tax` passes against `mn-washington.publicaccessnow.com`.
+Total tax due is *not* claimed: the page says "No bills available at this time" and
+the payment amounts are installments.
+
+### Scott did not arrive
+
+The only Scott trace on disk is still the 19:03Z one that stopped on the Recorded
+Documents grid, which ingest refuses. No newer trace exists, so Scott stays
+`needs_recording`; a redo has to run inside a Scott recording session, with the
+parcel's Value/Tax tab on screen when Done is pressed.
+
+## 2026-12-04 — one command now finishes a recording, and Anoka is automated
 
 Saving a trace used to be step one of five hand-run scripts, with a hand-written
 baseline in between. `scripts/process_recordings.py` is that whole chain, and it

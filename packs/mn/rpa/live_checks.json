@@ -233,6 +233,67 @@
           "required": false
         }
       ]
+    },
+    {
+      "id": "washington_tax",
+      "adapter": "washington_tax",
+      "county": "Washington",
+      "args": [
+        "--parcel",
+        "21.030.20.34.0083"
+      ],
+      "landmark": "314 Stillwater Ave W, Stillwater (residential parcel)",
+      "why": "Baseline captured from a live read of mn-washington.publicaccessnow.com on 2026-12-04T19:20:56Z immediately after ingesting washington_tax-20261204T190705Z.json; it lists only the labels this adapter declares, so a later read must still return them.",
+      "expect": [
+        {
+          "field": "parcel_id",
+          "match": "digits",
+          "value": "2103020340083",
+          "required": true
+        },
+        {
+          "field": "owner_name",
+          "match": "contains",
+          "value": "LOCK STERLING & BETH DOHERTY",
+          "required": true
+        },
+        {
+          "field": "owner_address",
+          "match": "contains",
+          "value": "314 STILLWATER AVE W STILLWATER MN 55082",
+          "required": false
+        },
+        {
+          "field": "property_address",
+          "match": "contains",
+          "value": "314 STILLWATER AVE W STILLWATER MN",
+          "required": true
+        },
+        {
+          "field": "taxing_district",
+          "match": "contains",
+          "value": "7601 STILLWATER U-834-MSCWMO",
+          "required": false
+        },
+        {
+          "field": "tax_year",
+          "match": "contains",
+          "value": "2026",
+          "required": true
+        },
+        {
+          "field": "last_payment_date",
+          "match": "contains",
+          "value": "10/14/26",
+          "required": false
+        },
+        {
+          "field": "last_payment_amount",
+          "match": "contains",
+          "value": "$2,031.00",
+          "required": false
+        }
+      ]
     }
   ],
   "verification": {
@@ -436,6 +497,49 @@
       "report": "anoka_tax.json",
       "report_sha256": "dcceda86db24f450dd31ddc7fce00c441206264933318b82be2695d603899282",
       "report_checked_utc": "2026-12-04T18:59:23Z"
+    },
+    "washington_tax": {
+      "result": "pass",
+      "verified_utc": "2026-12-04T19:21:15Z",
+      "checked_host": "mn-washington.publicaccessnow.com",
+      "entry_url": "https://mn-washington.publicaccessnow.com/",
+      "landmark": "314 Stillwater Ave W, Stillwater (residential parcel)",
+      "landmark_present": true,
+      "labels": [
+        "owner_address",
+        "owner_name",
+        "parcel_id",
+        "property_address",
+        "taxing_district"
+      ],
+      "adapters": {
+        "washington_tax": {
+          "result": "pass",
+          "url": "https://mn-washington.publicaccessnow.com/TaxSearch/Account.aspx?p=21.030.20.34.0083&a=5943&m=MapKey",
+          "checked_utc": "2026-12-04T19:21:15Z",
+          "labels_present": [
+            "owner_address",
+            "owner_name",
+            "parcel_id",
+            "property_address",
+            "taxing_district"
+          ],
+          "labels_expected_absent": [],
+          "fields_read": [
+            "last_payment_amount",
+            "last_payment_date",
+            "owner_address",
+            "owner_name",
+            "parcel_id",
+            "property_address",
+            "tax_year",
+            "taxing_district"
+          ]
+        }
+      },
+      "report": "washington_tax.json",
+      "report_sha256": "959cc168ba1964ce292a17f9e970bb69a6482d060a1922b252afbb03ce026d09",
+      "report_checked_utc": "2026-12-04T19:21:15Z"
     }
   }
 }

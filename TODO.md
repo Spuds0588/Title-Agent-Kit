@@ -3,16 +3,16 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-04:** 242 tests green (~7 s, one opt-in live test skipped by
+**State as of 2026-12-04:** 259 tests green (~7 s, one opt-in live test skipped by
 default). The recorder is one window: the steps, landmark and counters dock inside
 the portal page, recording starts on launch, and Done saves, closes Chrome and exits.
 `scripts/process_recordings.py` finishes a recording end to end (ingest → baseline →
-verify → promote → coverage) and Anoka is now `automated` through it. Scott,
-Washington, Dakota, Carver and MCRO are still `needs_recording` — the only manual
-step left is saving their recordings. Scott's first trace
+verify → promote → coverage); Anoka and Washington are `automated` through it.
+Scott, Dakota, Carver and MCRO are still `needs_recording` — the only manual step
+left is saving their recordings. Scott's only trace
 (`recordings/scott_tax-20261204T190339Z.json`) stopped on the Recorded Documents
-grid, so ingest refuses it as a tax capture; Scott needs one more pass that ends on
-the parcel's Value/Tax tab. Every baselined portal passes `scripts/verify_live_adapters.py` against
+grid, so ingest refuses it as a tax capture and no newer trace exists; Scott needs a
+session that starts on the search page and ends on the parcel's Value/Tax tab. Every baselined portal passes `scripts/verify_live_adapters.py` against
 the live site in one cold-profile run (4 checks: Hennepin parcel, Hennepin taxes
 due, MNSOS entity, Ramsey parcel). Ramsey moved `recorded -> automated` from a real
 live run and reads six fields out of Beacon's tables. The recorder app and the
@@ -42,7 +42,7 @@ here is "maybe doable".
 
 | Open item | Class | What unblocks it (one human step) |
 | :--- | :--- | :--- |
-| P0-3 Scott, P0-4 Washington, P0-6 Dakota, P0-7 Carver | needs recording | `python3 scripts/capture_daemon.py --site <id>` (or no `--site` for the next one): the portal opens with the steps docked beside it and recording already running. Do the lookup, press **Done — save recording** on the parcel page, hand over `recordings/<site>-<utc>.json`. Without a capture the selectors are documentation guesses, so a "pass" would prove nothing. |
+| P0-3 Scott, P0-6 Dakota, P0-7 Carver | needs recording | `python3 scripts/capture_daemon.py --site <id>` (or no `--site` for the next one): the portal opens with the steps docked beside it and recording already running. Do the lookup, press **Done — save recording** on the parcel page, hand over `recordings/<site>-<utc>.json`. Without a capture the selectors are documentation guesses, so a "pass" would prove nothing. |
 | P0-2 Anoka | automated; totals tab open | The datalet is verified (parcel, owner, owner address, address, class, tax year). Total tax and special assessments are on the Tax Summary tab, which needs one recording that clicks that tab, then `process_recordings.py` promotes the richer adapter. |
 | P0-5 MCRO | needs recording | same flow with `--site mcro_courts`; the case-detail header is only visible after a real search. |
 | P0-8 delinquency, P0-9 land system | needs those recordings | They read fields that only appear on the county detail pages. Hennepin already ships both (`hennepin_tax_due`, Torrens); Ramsey's page never states a land system, so Ramsey is documented as intentionally dropped rather than guessed. |
@@ -82,8 +82,8 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 |---|---|---|---|
 | P0-1 | ~~**Ramsey** (Beacon)~~ **automated 2026-12-04** | done: recorded, converted to a table extractor, live-verified against `live_checks.json`; 6 fields read (owner, address, tax year, total tax, estimated market value, parcel) | none |
 | P0-2 | **Anoka** (GCS Public Access) | result page + tax tab (portal was down 2026-12-04) | 1 metro county |
-| P0-3 | **Scott** (GCS PropertyInfo) | result page + valuation/tax labels | 1 metro county |
-| P0-4 | **Washington** (Aumentum) | result page for a valid PIN | 1 metro county |
+| P0-3 | **Scott** (GCS PropertyInfo) | result page + valuation/tax labels (a Documents-tab stop is refused) | 1 metro county |
+| P0-4 | ~~**Washington** (Aumentum)~~ | done — automated against the live PIN 21.030.20.34.0083 account page | 1 metro county |
 | P0-5 | **MCRO** | results table + a case-detail header | statewide court check |
 | P0-6 | **Dakota** (Esri) | suggestion-select + info panel | 1 metro county |
 | P0-7 | **Carver** (Esri) | suggestion-select + tax summary | 1 metro county |
