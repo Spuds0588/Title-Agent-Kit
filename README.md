@@ -84,20 +84,49 @@ orders/<order_key>/
 Re-running an order snapshots the previous state first, so the Finish handoff can
 lead with what changed.
 
-## Helper extension (portal recorder)
+## Recorder app (one lookup, no extension)
 
-County portals change. Instead of guessing selectors, record one real lookup:
+County portals change, so the kit records one real lookup instead of guessing
+selectors. There is no browser extension to install: a small desktop app shows the
+steps beside a live Chrome window and captures what you do.
 
-1. `chrome://extensions` → Developer mode → **Load unpacked** → select
-   `app/extension/`.
-2. Open the portal, click **Start recording**, do the lookup you would do by hand,
-   click **Stop**.
-3. **Copy recipe JSON** and save it as
-   `app/packs/mn/rpa/adapters/<county>_tax.json` (or paste it to your AI tool and
-   ask it to merge).
+```bash
+python3 scripts/capture_daemon.py --site ramsey_tax     # or: --list
+```
 
-Nothing leaves the browser. The recording never includes your cookies or
-passwords.
+That serves the instructions UI on `127.0.0.1:8766`, opens it in a small window, and
+launches a visible Chrome you drive by hand. Then:
+
+1. Read the steps on the left; the landmark is the real address/parcel to search.
+2. **Start recording** in the app, do the lookup in the Chrome window.
+3. **Done — save recording** while the parcel/results page is on screen.
+4. The trace is written to `recordings/<site>-<utc>.json`; feed it to the pipeline:
+
+```bash
+python3 scripts/ingest_recording.py --trace recordings/ramsey_tax-<utc>.json
+python3 scripts/build_coverage.py
+python3 scripts/validate.py
+```
+
+A good capture has one `fill` for the search box, one `click` for the search button,
+and three or more result fields. The app shows those counts, so a zero-field capture
+says so instead of looking like success. Steps and fields survive page navigations
+(the recorder keeps them in the tab's `sessionStorage`), which the old extension did
+not.
+
+### Desktop build (Tauri)
+
+The same engine, wrapped in a native window that starts it for you:
+
+```bash
+cd recorder-app/src-tauri && cargo build --release
+./target/release/tak-recorder
+```
+
+It needs Rust plus `webkit2gtk-4.1`/GTK3 (normal Tauri prerequisites); it finds the kit
+by walking up from the binary to `scripts/capture_daemon.py`, or set `TAK_KIT_ROOT`.
+Nothing leaves this machine: the daemon binds `127.0.0.1`, and Chrome speaks CDP on
+`127.0.0.1`.
 
 ## Repository layout
 

@@ -30,7 +30,7 @@
       "id": "ramsey_tax",
       "label": "Ramsey County (Beacon)",
       "county": "Ramsey",
-      "status": "needs_recording",
+      "status": "recorded",
       "entry_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
       "landmark": "15 Kellogg Blvd W, Saint Paul (parcel 062822130220)",
       "notes": "A Terms and Conditions dialog blocks interaction until Agree is clicked; record that click first. Beacon also returns 403 to plain HTTP requests, which is why a real browser session is required.",
@@ -40,7 +40,7 @@
         "Click Agree on the terms dialog before touching anything else.",
         "Type the landmark address into the address search box and click Search.",
         "Open the parcel from the results list and scroll to the tax/value section.",
-        "Stop recording with that parcel page still on screen, then Download .json."
+        "Click Done in the recorder app while that parcel page is on screen."
       ]
     },
     {
@@ -57,7 +57,7 @@
         "Accept the disclaimer banner as your first click.",
         "Use Basic Search by Parcel ID with the landmark parcel.",
         "Open the result and switch to the tax tab.",
-        "Stop on the tax tab and download the .json."
+        "Click Done in the recorder app while the tax tab is on screen."
       ]
     },
     {
@@ -73,7 +73,7 @@
         "Open the recorder entry URL.",
         "Search by Property ID for the landmark parcel.",
         "Open the result and expand the valuation/tax section.",
-        "Stop on that page and download the .json."
+        "Click Done in the recorder app while that page is on screen."
       ]
     },
     {
@@ -90,7 +90,7 @@
         "Accept the cookie banner.",
         "Type a PIN (format 11.022.33.44.0001) and click Search.",
         "Open the parcel and expand the value/tax panel.",
-        "Stop on that panel and download the .json."
+        "Click Done in the recorder app while that panel is on screen."
       ]
     },
     {
@@ -106,7 +106,7 @@
         "Open the recorder entry URL.",
         "Type the landmark address into the search box, pause, and click the suggestion.",
         "Open the property info panel.",
-        "Stop on the info panel and download the .json."
+        "Click Done in the recorder app while the info panel is on screen."
       ]
     },
     {
@@ -122,7 +122,7 @@
         "Open the recorder entry URL.",
         "Type the landmark address, pause, and click the suggestion.",
         "Open the tax summary panel.",
-        "Stop on that panel and download the .json."
+        "Click Done in the recorder app while that panel is on screen."
       ]
     },
     {
@@ -139,7 +139,7 @@
         "Choose Business name search.",
         "Select the relevant case categories (civil, probate, dissolution, foreclosure, eviction, tax warrant).",
         "Run the search with 'Target Corporation' and open one result header.",
-        "Stop on the results or case header and download the .json."
+        "Click Done in the recorder app while the results or case header is on screen."
       ]
     }
   ]

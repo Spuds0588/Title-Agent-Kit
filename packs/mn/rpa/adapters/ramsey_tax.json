@@ -10,12 +10,28 @@
   "verification_evidence": "URL, Terms modal, address field and results list confirmed live 2026-12-04 (search '15 Kellogg Blvd W' -> parcel 062822130220). Detail-page selectors still need one recorded session.",
   "data_as_of_hint": "'Last Data Upload: <date time>' in the page footer",
   "steps": [
-    { "action": "navigate", "url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search", "settle": 1.2 },
-    { "action": "dismiss", "text": "Agree", "optional": true, "settle": 0.8 },
-    { "action": "fill", "selector": "#ctlBodyPane_ctl01_ctl01_txtAddress", "value": "{{address}}" },
-    { "action": "click", "selector": "#ctlBodyPane_ctl01_ctl01_btnSearch" },
-    { "action": "waitFor", "selector": "a[href*='PageType=Property'], table a[href*='KeyValue']", "timeout": 20 },
-    { "action": "clickFirst", "selector": "table a[href*='PageType=Property'], table a[href*='KeyValue']", "settle": 1.5 }
+    {
+      "action": "navigate",
+      "url": "https://beacon.schneidercorp.com/application.aspx?AppID=959&LayerID=18852&PageTypeID=4&PageID=8397&Q=2111134214&KeyValue=062822130220",
+      "settle": 1.2
+    },
+    {
+      "action": "fill",
+      "selector": "#ctlBodyPane_ctl02_ctl01_txtParcelID",
+      "value": "{{parcel_id_stripped}}"
+    },
+    {
+      "action": "click",
+      "selector": "#ctlBodyPane_ctl02_ctl01_btnSearch"
+    },
+    {
+      "action": "click",
+      "selector": "#ctlBodyPane_ctl00_ctl01_gvwParcelResults_ctl02_imgBtn2"
+    },
+    {
+      "action": "wait",
+      "seconds": 1.0
+    }
   ],
   "extract": {
     "strategy": "labeled_lines",
@@ -33,6 +49,8 @@
     "A Terms and Conditions dialog blocks all interaction until Agree is clicked; that is why plain HTTP requests return 403 from this host.",
     "Parcel search alternative: #ctlBodyPane_ctl02_ctl01_txtParcelID + #ctlBodyPane_ctl02_ctl01_btnSearch (accepts delimiters or not).",
     "Split-address search button id is misspelled in the portal: #ctlBodyPane_ctl01_ctl01_btnSplitAddresssSearch (three s). Do not 'fix' it.",
-    "Beacon is Schmidt/Schneider Geospatial and also hosts Scott County if that county ever migrates."
-  ]
+    "Beacon is Schmidt/Schneider Geospatial and also hosts Scott County if that county ever migrates.",
+    "Steps refreshed from a recorded session (2026-12-04T18:04:53Z) via recording_converter.py; extraction labels were preserved where set."
+  ],
+  "steps_source_utc": "2026-12-04T18:04:53Z"
 }

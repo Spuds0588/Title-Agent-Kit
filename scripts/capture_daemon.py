@@ -1,0 +1,550 @@
+#!/usr/bin/env python3
+"""Desktop capture app for one public-records lookup, with no browser extension.
+
+The recorder used to be a Chrome extension: install it, click the icon, hope the
+content script attached. This is the replacement. It opens a window with the portal's
+instructions, launches a visible Chrome next to it, injects `recorder/recorder.js` into
+every page through the DevTools Protocol, and writes the recording when the owner
+clicks Done.
+
+    python3 scripts/capture_daemon.py            # opens the app UI and a portal
+    python3 scripts/capture_daemon.py --list     # portal ids
+    python3 scripts/capture_daemon.py --site mnsos_entities --port 8766
+
+What the owner does: read the steps on the left, do them in the Chrome window, click
+**Done**. The trace is written to `recordings/<site>-<utc>.json` in the same shape
+`scripts/ingest_recording.py` already accepts, and the app says where it went.
+
+The app is local only: it binds 127.0.0.1, talks to Chrome on 127.0.0.1, and writes
+files in this kit. Nothing is uploaded, and no portal credential is ever entered.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "packs", "mn", "rpa"))
+from cdp import WebSocket  # noqa: E402 - kit-local, stdlib only
+
+WALKTHROUGHS = os.path.join(ROOT, "extension", "walkthroughs.json")
+RECORDER_JS = os.path.join(ROOT, "recorder", "recorder.js")
+UI = os.path.join(ROOT, "recorder", "index.html")
+RECORDINGS = os.path.join(ROOT, "recordings")
+DEFAULT_PROFILE = os.path.join(ROOT, "browser-profile")
+CHROME_PORT = 9224
+
+
+# ---------------------------------------------------------------- browser plumbing
+
+
+def load_sites() -> list[dict]:
+    with open(WALKTHROUGHS, "r", encoding="utf-8") as handle:
+        return (json.load(handle) or {}).get("sites") or []
+
+
+def pick_site(sites: list[dict], wanted: str | None) -> dict:
+    if wanted:
+        for site in sites:
+            if site["id"] == wanted:
+                return site
+        raise SystemExit(f"ERROR: unknown site {wanted!r}; try --list")
+    for status in ("needs_recording", "recorded"):
+        for site in sites:
+            if site["status"] == status:
+                return site
+    return sites[0]
+
+
+def find_browser(explicit: str | None = None) -> str | None:
+    for candidate in (explicit, os.environ.get("TAK_BROWSER"),
+                      "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        if not candidate:
+            continue
+        found = candidate if os.path.isabs(candidate) else shutil.which(candidate)
+        if found:
+            return found
+    return None
+
+
+def http_json(url: str, method: str = "GET", body: dict | None = None, timeout: float = 10.0):
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    request = urllib.request.Request(url, data=data, method=method,
+                                     headers={"Content-Type": "application/json"} if data else {})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        raw = response.read().decode("utf-8", "replace")
+    return json.loads(raw) if raw.strip().startswith(("{", "[")) else raw
+
+
+class Page:
+    """One page target on the recorder's Chrome, spoken to over CDP."""
+
+    def __init__(self, port: int, target: dict):
+        self.port = port
+        self.target = target
+        parsed = urllib.parse.urlparse(target["webSocketDebuggerUrl"])
+        self.ws = WebSocket(parsed.hostname, parsed.port, parsed.path, timeout=25)
+        self.counter = 0
+
+    def call(self, method: str, params: dict | None = None) -> dict:
+        self.counter += 1
+        self.ws.send(json.dumps({"id": self.counter, "method": method, "params": params or {}}))
+        while True:
+            message = json.loads(self.ws.recv())
+            if message.get("id") == self.counter:
+                return message
+
+    def evaluate(self, expression: str):
+        reply = self.call("Runtime.evaluate", {
+            "expression": expression, "awaitPromise": True, "returnByValue": True,
+        })
+        result = reply.get("result", {})
+        if result.get("exceptionDetails"):
+            detail = result["exceptionDetails"].get("exception", {})
+            raise RuntimeError(detail.get("description") or result["exceptionDetails"].get("text"))
+        return result.get("result", {}).get("value")
+
+    def install_recorder(self, source: str) -> None:
+        self.call("Page.addScriptToEvaluateOnNewDocument", {"source": source})
+        self.evaluate("(function(){ " + source + " })()")
+
+    def navigate(self, url: str) -> None:
+        self.call("Page.navigate", {"url": url})
+
+    def close(self) -> None:
+        self.ws.close()
+
+
+def page_target(port: int, host: str | None = None) -> dict | None:
+    try:
+        targets = http_json(f"http://127.0.0.1:{port}/json/list")
+    except Exception:  # noqa: BLE001 - browser not up yet
+        return None
+    pages = [t for t in targets if t.get("type") == "page"]
+    if host:
+        matching = [t for t in pages if host in (t.get("url") or "")]
+        if matching:
+            return matching[0]
+    return pages[0] if pages else None
+
+
+# ---------------------------------------------------------------- recipe building
+
+
+def selector_key(event: dict) -> str:
+    return event.get("selector") or ""
+
+
+def build_recipe(site: dict, events: list[dict], pages: list[dict], fields: list[dict],
+                 finished_utc: str) -> dict:
+    """Turn raw events into the recipe shape ingest_recording.py consumes."""
+    steps: list[dict] = []
+    last_fill: dict[str, int] = {}
+    for event in events:
+        kind = event.get("type")
+        if kind in ("input", "change"):
+            selector = selector_key(event)
+            if not selector or event.get("value") in (None, ""):
+                continue
+            step = {"action": "fill", "selector": selector, "value": event.get("value")}
+            if event.get("label"):
+                step["note"] = "field: " + event["label"]
+            # Typing fires many input events; keep the last value per field, in place.
+            if selector in last_fill:
+                steps[last_fill[selector]] = step
+            else:
+                last_fill[selector] = len(steps)
+                steps.append(step)
+        elif kind == "click":
+            selector = selector_key(event)
+            if not selector:
+                continue
+            step = {"action": "click", "selector": selector}
+            if event.get("text"):
+                step["note"] = event["text"][:80]
+            steps.append(step)
+        # `submit` events are skipped on purpose: the click that submits the form is
+        # already recorded, and a click on the <form> itself cannot be replayed.
+
+    web_pages = [p for p in pages if re.match(r"^https?://", p.get("url") or "")]
+    host = urllib.parse.urlparse(web_pages[0]["url"]).hostname if web_pages else ""
+    prefix = re.sub(r"^www\d*\.", "", host or "").split(".")[0]
+    recipe_id = (re.sub(r"[^a-z0-9]+", "_", prefix).strip("_") or "unrecorded") + "_tax"
+
+    return {
+        "schema_version": 1,
+        "id": recipe_id,
+        "portal_host": host,
+        "recorded_utc": finished_utc,
+        "recorded_by": "title-agent-kit-recorder-app/0.1.0",
+        "verified_utc": None,
+        "verification_evidence": None,
+        "target_kind": "parcel",
+        "start_url": site.get("entry_url") or (web_pages[0]["url"] if web_pages else ""),
+        "site_id": site.get("id"),
+        "steps": steps,
+        "extract": {
+            "strategy": "labeled_lines",
+            "labels": {},
+            "note": "Filled in from the captured result fields; map each field to the "
+                    "label printed next to its value. No guessing.",
+        },
+        "pages": web_pages,
+        "page_fields": fields[:250],
+        "captured_fields": [
+            {"label": e.get("label", ""), "selector": e.get("selector", ""),
+             "value": e.get("value", ""), "name": e.get("name", ""), "id": e.get("el_id", "")}
+            for e in events if e.get("type") in ("input", "change")
+        ],
+    }
+
+
+def write_recipe(recipe: dict, directory: str = RECORDINGS) -> str:
+    os.makedirs(directory, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    name = f"{recipe.get('site_id') or recipe['id']}-{stamp}.json"
+    path = os.path.join(directory, name)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(recipe, handle, indent=2)
+        handle.write("\n")
+    return path
+
+
+# ---------------------------------------------------------------- the app session
+
+
+class Session:
+    """Holds the browser and the in-progress capture. One lookup at a time."""
+
+    def __init__(self, site: dict, profile: str = DEFAULT_PROFILE, port: int = CHROME_PORT,
+                 headless: bool = False, browser: str | None = None):
+        self.site = site
+        self.profile = profile
+        self.port = port
+        self.headless = headless
+        self.browser = find_browser(browser)
+        self.process: subprocess.Popen | None = None
+        # One persistent page connection: `addScriptToEvaluateOnNewDocument` lives on
+        # the CDP session, so closing the socket drops the recorder for every later page.
+        self._page: Page | None = None
+        self.events: list[dict] = []
+        self.pages: list[dict] = []
+        self.fields: list[dict] = []
+        self.recording = False
+        self.started_utc: str | None = None
+        self.finished_utc: str | None = None
+        self.saved_path: str | None = None
+        self.last_error: str | None = None
+
+    # -- browser ------------------------------------------------------
+    def browser_up(self) -> bool:
+        try:
+            http_json(f"http://127.0.0.1:{self.port}/json/version", timeout=2)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    def launch(self) -> None:
+        if self.browser_up():
+            return
+        if not self.browser:
+            raise RuntimeError("No Chrome/Edge found; install Chrome or set TAK_BROWSER.")
+        os.makedirs(self.profile, exist_ok=True)
+        args = [
+            self.browser,
+            f"--remote-debugging-port={self.port}",
+            f"--user-data-dir={self.profile}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-features=Translate,OptimizationHints",
+            "--window-size=1200,900",
+            "about:blank",
+        ]
+        if self.headless:
+            args.insert(1, "--headless=new")
+        self.process = subprocess.Popen(
+            args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL, start_new_session=True,
+        )
+        deadline = time.time() + 25
+        while time.time() < deadline and not self.browser_up():
+            time.sleep(0.25)
+        if not self.browser_up():
+            raise RuntimeError("Chrome did not open its debugging port")
+
+    def page(self) -> Page:
+        target = page_target(self.port, host_of(self.site.get("entry_url")))
+        if not target:
+            raise RuntimeError("No page to record. Open the portal first.")
+        if self._page and self._page.target.get("id") == target.get("id"):
+            return self._page
+        if self._page:
+            self._page.close()
+        page = Page(self.port, target)
+        source = open(RECORDER_JS, "r", encoding="utf-8").read()
+        # Without Page.enable the registration is accepted but never runs on navigation
+        # (observed on Chrome 158), which silently loses every recorded step.
+        page.call("Page.enable")
+        page.call("Page.addScriptToEvaluateOnNewDocument", {"source": source})
+        self._page = page
+        return page
+
+    def _drop_page(self) -> None:
+        if self._page:
+            try:
+                self._page.close()
+            except Exception:  # noqa: BLE001 - already gone
+                pass
+        self._page = None
+
+    # -- capture ------------------------------------------------------
+    def start(self, url: str | None = None) -> dict:
+        self.launch()
+        page = self.page()
+        source = open(RECORDER_JS, "r", encoding="utf-8").read()
+        try:
+            # The current document predates this session's init script; install now too.
+            page.evaluate("(function(){ " + source + " })()")
+            target_url = url or self.site.get("entry_url")
+            if target_url and target_url not in (page.evaluate("location.href") or ""):
+                page.navigate(target_url)
+        except Exception:
+            self._drop_page()
+            raise
+        self.events = []
+        self.pages = []
+        self.fields = []
+        self.saved_path = None
+        self.last_error = None
+        self.recording = True
+        self.started_utc = utc_now()
+        self.finished_utc = None
+        return self.status()
+
+    def poll(self) -> dict:
+        """Drain new events and note page changes; called by the UI while recording."""
+        if not self.recording:
+            return self.status()
+        page = self.page()
+        try:
+            state = page.evaluate("window.__TAK_RECORDER__ ? window.__TAK_STATE() : null")
+            if not state:
+                page.evaluate("(function(){ " + open(RECORDER_JS, encoding="utf-8").read() + " })()")
+                state = page.evaluate("window.__TAK_RECORDER__ ? window.__TAK_STATE() : null")
+            if state:
+                events = page.evaluate("window.__TAK_DRAIN ? window.__TAK_DRAIN() : []") or []
+                self.events.extend(events)
+                if not self.pages or self.pages[-1].get("url") != state.get("url"):
+                    self.pages.append({"url": state.get("url"), "title": state.get("title"),
+                                       "captured_utc": utc_now()})
+                self.last_error = None
+        except Exception as error:  # noqa: BLE001 - a page mid-navigation is normal
+            self.last_error = str(error)
+            self._drop_page()
+        return self.status()
+
+    def done(self) -> dict:
+        self.poll()
+        page = self.page()
+        try:
+            self.fields = page.evaluate("window.__TAK_CAPTURE ? window.__TAK_CAPTURE() : []") or []
+            state = page.evaluate("window.__TAK_RECORDER__ ? window.__TAK_STATE() : null") or {}
+            if state.get("url") and (not self.pages or self.pages[-1].get("url") != state["url"]):
+                self.pages.append({"url": state["url"], "title": state.get("title"),
+                                   "captured_utc": utc_now()})
+        except Exception as error:  # noqa: BLE001
+            self.last_error = str(error)
+        self.recording = False
+        self.finished_utc = utc_now()
+        recipe = build_recipe(self.site, self.events, self.pages, self.fields, self.finished_utc)
+        self.saved_path = write_recipe(recipe)
+        return {**self.status(), "recipe": recipe, "path": self.saved_path,
+                "fields": len(self.fields), "steps": len(recipe["steps"])}
+
+    def cancel(self) -> dict:
+        self.recording = False
+        self.events = []
+        self.pages = []
+        self.fields = []
+        self.saved_path = None
+        self.last_error = None
+        self.started_utc = None
+        self.finished_utc = None
+        return self.status()
+
+    def status(self) -> dict:
+        return {
+            "site": self.site.get("id"),
+            "label": self.site.get("label"),
+            "county": self.site.get("county"),
+            "entry_url": self.site.get("entry_url"),
+            "landmark": self.site.get("landmark"),
+            "notes": self.site.get("notes"),
+            "steps": self.site.get("steps") or [],
+            "status": self.site.get("status"),
+            "recording": self.recording,
+            "events": len(self.events),
+            "pages": len(self.pages),
+            "fields": len(self.fields),
+            "saved_path": self.saved_path,
+            "error": self.last_error,
+            "started_utc": self.started_utc,
+        }
+
+
+def host_of(url: str | None) -> str | None:
+    if not url:
+        return None
+    return urllib.parse.urlparse(url).hostname
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ---------------------------------------------------------------- web UI
+
+
+# Module-level so every request thread sees the same session; storing it on the
+# handler instance loses it between requests (each request is a new instance).
+SESSION: Session | None = None
+SITES: list[dict] = []
+SESSION_LOCK = threading.Lock()
+
+
+class Handler(BaseHTTPRequestHandler):
+
+    def log_message(self, fmt, *args):  # quiet: this is a local app
+        return
+
+    def _send(self, code: int, body: bytes, content_type: str) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, payload: dict, code: int = 200) -> None:
+        self._send(code, json.dumps(payload).encode("utf-8"), "application/json")
+
+    def do_GET(self) -> None:  # noqa: N802 - http.server API
+        path = urllib.parse.urlparse(self.path).path
+        if path in ("/", "/index.html"):
+            with open(UI, "rb") as handle:
+                self._send(200, handle.read(), "text/html; charset=utf-8")
+            return
+        if path == "/status":
+            self._json(SESSION.status() if SESSION else {})
+            return
+        if path == "/sites":
+            self._json({"sites": [
+                {k: site.get(k) for k in ("id", "label", "county", "status", "landmark", "entry_url")}
+                for site in SITES
+            ]})
+            return
+        self._json({"error": "not found"}, 404)
+
+    def do_POST(self) -> None:  # noqa: N802 - http.server API
+        length = int(self.headers.get("Content-Length") or 0)
+        body = json.loads(self.rfile.read(length) or b"{}") if length else {}
+        path = urllib.parse.urlparse(self.path).path
+        global SESSION
+        try:
+            if path == "/start":
+                site = pick_site(SITES, body.get("site"))
+                with SESSION_LOCK:
+                    SESSION = Session(site)
+                    self._json(SESSION.start(url=body.get("url")))
+                return
+            if path == "/poll":
+                if not SESSION:
+                    self._json({"error": "not started"}, 409)
+                    return
+                with SESSION_LOCK:
+                    self._json(SESSION.poll())
+                return
+            if path == "/done":
+                if not SESSION:
+                    self._json({"error": "not started"}, 409)
+                    return
+                with SESSION_LOCK:
+                    self._json(SESSION.done())
+                return
+            if path == "/cancel":
+                if not SESSION:
+                    self._json({"error": "not started"}, 409)
+                    return
+                with SESSION_LOCK:
+                    self._json(SESSION.cancel())
+                return
+            if path == "/shutdown":
+                self._json({"ok": True})
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return
+        except Exception as error:  # noqa: BLE001 - report to the UI, do not crash the app
+            self._json({"error": str(error)}, 500)
+            return
+        self._json({"error": "not found"}, 404)
+
+
+def serve(port: int, sites: list[dict], open_browser: bool = True) -> None:
+    global SITES
+    SITES = sites
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.daemon_threads = True
+    url = f"http://127.0.0.1:{port}/"
+    print(f"recorder app: {url}", flush=True)
+    if os.environ.get("TAK_NO_OPEN") != "1" and open_browser:
+        opener = find_browser()
+        if opener:
+            subprocess.Popen([opener, "--new-window", "--app=" + url],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             stdin=subprocess.DEVNULL, start_new_session=True)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Desktop capture app for one portal lookup")
+    parser.add_argument("--site", help="site id (see --list)")
+    parser.add_argument("--port", type=int, default=8766, help="local UI port")
+    parser.add_argument("--chrome-port", type=int, default=CHROME_PORT)
+    parser.add_argument("--profile", default=DEFAULT_PROFILE)
+    parser.add_argument("--no-open", action="store_true", help="do not open a browser window for the UI")
+    parser.add_argument("--list", action="store_true", help="list portal ids and exit")
+    args = parser.parse_args(argv)
+
+    sites = load_sites()
+    if args.list:
+        for site in sites:
+            print(f"{site['id']:18} {site['status']:16} {site.get('landmark') or ''}")
+        return 0
+
+    if not os.path.isfile(UI) or not os.path.isfile(RECORDER_JS):
+        print("ERROR: recorder/index.html or recorder/recorder.js is missing", file=sys.stderr)
+        return 2
+    if not find_browser():
+        print("ERROR: Chrome/Chromium not found (set TAK_BROWSER)", file=sys.stderr)
+        return 2
+
+    serve(args.port, sites, open_browser=not args.no_open)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

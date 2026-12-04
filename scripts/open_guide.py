@@ -112,6 +112,19 @@ def load_extension_via_cdp(port: int, path: str, timeout: float = 15.0) -> str |
     return None
 
 
+def browser_running(port: int) -> bool:
+    """True when a Chrome with this DevTools port is already up.
+
+    A second launch against the same profile would just open a tab in the first
+    instance and exit, leaving the script talking to nothing; reuse instead.
+    """
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2):
+            return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def extension_loaded(port: int, ext_id: str, timeout: float = 20.0) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -176,14 +189,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     os.makedirs(args.profile, exist_ok=True)
-    process = subprocess.Popen(
-        command,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        stdin=subprocess.DEVNULL,
-        start_new_session=True,
-    )
-    print(f"pid:       {process.pid}")
+    if browser_running(args.port):
+        process = None
+        print(f"browser:   reusing the Chrome already on port {args.port}")
+    else:
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        print(f"pid:       {process.pid}")
 
     if not extension_loaded(args.port, ext_id):
         # Branded Chrome 137+ refuses --load-extension; ask the browser over CDP.

@@ -500,8 +500,12 @@
         return cell.tagName === "TH" || cell.tagName === "TD";
       });
       if (cells.length < 2) return;
-      // A header row is column names, not a label/value pair.
-      if (cells[0].tagName === "TH") return;
+      // A header row is *all* TH (column names). A row whose first cell is TH and
+      // whose rest are TD is a label/value pair — that is how Beacon, GCS and
+      // Aumentum print parcel fields, and skipping those lost every Ramsey field.
+      if (cells.every(function (cell) {
+        return cell.tagName === "TH";
+      })) return;
       const rest = cells
         .slice(1)
         .map(function (cell) {

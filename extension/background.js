@@ -97,11 +97,15 @@ function buildRecipe(session) {
     }
   }
 
-  const pages = session.pages.map((page) => ({
-    url: page.url,
-    title: page.title,
-    captured_utc: page.captured_utc
-  }));
+  // A recipe describes the portal, not the panel: an extension tab was being
+  // recorded as the portal and became the recipe id.
+  const pages = session.pages
+    .filter((page) => /^https?:/i.test(page.url || ""))
+    .map((page) => ({
+      url: page.url,
+      title: page.title,
+      captured_utc: page.captured_utc
+    }));
 
   return {
     schema_version: 1,
@@ -159,6 +163,8 @@ async function appendEvent(event) {
 async function notePage(page) {
   const session = await getSession();
   if (!session.recording) return { ok: false };
+  // chrome-extension:// and chrome:// tabs are the panel and the browser, not portals.
+  if (!/^https?:/i.test(page.url || "")) return { ok: false, ignored: true };
   const exists = session.pages.some((item) => item.url === page.url);
   if (!exists) {
     session.pages.push({ ...page, captured_utc: new Date().toISOString() });
@@ -194,7 +200,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           const session = emptySession();
           session.recording = true;
           session.started_utc = new Date().toISOString();
-          const tab = sender?.tab;
+          // The side panel has no sender.tab; it names the portal tab explicitly.
+          const tab = (sender && sender.tab) || message.tab;
           if (tab && tab.url) {
             session.pages.push({ url: tab.url, title: tab.title || "", captured_utc: session.started_utc });
           }
@@ -227,8 +234,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           const recipe = buildRecipe(await getSession());
           const name = `${recipe.id || "recording"}.json`;
           const url = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(recipe, null, 2));
-          await chrome.downloads.download({ url, filename: name, saveAs: true });
-          sendResponse({ ok: true, filename: name });
+          // saveAs opened a native dialog that could sit behind the window and look
+          // like a hang. Save straight to Downloads and say where it went.
+          const id = await chrome.downloads.download({ url, filename: name, saveAs: false });
+          sendResponse({ ok: true, filename: name, download_id: id });
           break;
         }
         default:

@@ -677,7 +677,8 @@
       "adapter": "ramsey_tax.json",
       "data_as_of_hint": "'Last Data Upload' timestamp in the page footer",
       "evidence_notes": "Confirmed live 2026-12-04: Terms dialog blocks the page until Agree; address search '15 Kellogg Blvd W' returned parcel 062822130220; results URL carries AppID=959&PageTypeID=3. Detail-page labels not yet confirmed.",
-      "lookup_hint": "Agree on the Terms dialog first. Address search returns a results list; parcel search accepts the PIN with or without delimiters."
+      "lookup_hint": "Agree on the Terms dialog first. Address search returns a results list; parcel search accepts the PIN with or without delimiters.",
+      "recorder": "ramsey_tax-20261204T180453Z.json"
     },
     {
       "name": "Red Lake",
@@ -944,6 +945,12 @@
     "last_run_utc": "2026-12-04T16:09:06Z",
     "last_result": "pass: hennepin_tax, hennepin_tax_due, mnsos_entities (exit 0)",
     "note": "Only adapters listed in live_checks.json are contacted. recipe_unverified counties are never called by the verifier.",
-    "evidence": "screenshots + result JSON saved outside the repo via --artifacts (not committed); report JSON is the machine-readable record"
+    "evidence": "screenshots + result JSON saved outside the repo via --artifacts (not committed); report JSON is the machine-readable record",
+    "recorded_sites": {
+      "ramsey_tax": {
+        "trace": "ramsey_tax-20261204T180453Z.json",
+        "recorded_utc": "2026-12-04T18:04:53Z"
+      }
+    }
   }
 }

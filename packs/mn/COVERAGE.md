@@ -22,12 +22,12 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | :--- | :--- | :--- | :--- |
 | Hennepin County tax + taxes due | automated | `hennepin_tax.json, hennepin_tax_due.json` | https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128 |
 | MNSOS entity standing | automated | `mnsos_entities.json` | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
+| Ramsey County (Beacon) | recorded | `ramsey_tax.json` | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
 
 ## Waiting on one recording
 
 | Site | Landmark to use | Why it is not automated yet |
 | :--- | :--- | :--- |
-| Ramsey County (Beacon) | 15 Kellogg Blvd W, Saint Paul (parcel 062822130220) | A Terms and Conditions dialog blocks interaction until Agree is clicked; record that click first. Beacon also returns 403 to plain HTTP requests, which is why a real browser session is required. |
 | Anoka County (GCS Public Access) | 2100 3rd Ave, Anoka (county government center) | Accept the disclaimer (#btAgree) as the first recorded click. If the page says 'The System is currently unavailable due to maintenance', that is a county outage — stop and wait. |
 | Scott County (GCS PropertyInfo) | Scott County Government Center, Shakopee | The records portal is the www2 host, not scottcountymn.gov. |
 | Washington County (Aumentum) | Washington County Government Center, Stillwater | Accept the cookie banner (#btn-accept). The Search button stays disabled until the PIN field has a value, so record a real click after typing. |

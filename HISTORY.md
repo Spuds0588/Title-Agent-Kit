@@ -5,7 +5,57 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-05 (latest) — one-prompt install, minimal page
+## 2026-12-05 (later) — the recorder is a desktop app, not an extension
+
+The owner tried the extension once and it failed for reasons that were structural, not
+cosmetic: the content script loads after the portal tab, so the first page is never
+instrumented; the panel's Start needs the portal to be the active tab; and events died
+on navigation. Rather than harden that, the capture moved into a local app.
+
+### What replaced it
+
+- **`scripts/capture_daemon.py`** (stdlib only) serves the instructions UI on
+  `127.0.0.1:8766` and drives a *visible* Chrome over CDP on port 9224. It launches
+  Chrome itself with the gitignored `browser-profile/`, opens the site's entry URL, and
+  injects `recorder/recorder.js` with `Page.addScriptToEvaluateOnNewDocument`, so every
+  navigation is instrumented before any script on the page runs. No extension, no
+  install step, no "load unpacked".
+- **`recorder/recorder.js`** records inputs, clicks and `change` events with a stable
+  selector, and keeps them in the tab's `sessionStorage`. That is the fix for the
+  nav-loss bug: the search page fills, the results page reads, and the steps survive.
+- **`recorder/index.html`** is the panel: the per-site steps and landmark on the left,
+  live event/page/field counters, and Start / Done / Cancel. It shows the counters so a
+  zero-field capture announces itself instead of looking like a success — the exact
+  failure mode that cost the first Ramsey attempt.
+- **`recorder-app/`** is a Tauri v2 shell (no tray, no global shortcuts, so no `libxdo`)
+  that finds the kit, starts the daemon, waits for the port, and shows the panel in a
+  native window.
+
+### How it was checked
+
+- Mock portal (`/tmp/tak-mock`, TH/TD label rows like Beacon): 4 events, 3 steps, 4
+  fields, recipe written — end to end through `Session`, and separately through the
+  HTTP endpoints.
+- **Real Ramsey lookup** (`beacon.schneidercorp.com`, landmark parcel 062822130220):
+  4 events, 3 steps, **20 result fields**, recipe at
+  `recordings/ramsey_tax-<utc>.json`. `ingest_recording.py` flipped the county
+  `needs_recording → recorded`, mapped parcel id / address / owner / tax year / total
+  tax / assessed value / land system, and listed the 17 labels it did not map.
+- Two bugs found and fixed during that run: the CDP page object has to stay on one
+  connection for the session (a fresh connection got a page without the init script),
+  and **`Page.addScriptToEvaluateOnNewDocument` is silently ignored unless
+  `Page.enable` was called first on Chrome 158** — the registration returns an
+  identifier and never runs. Both are why earlier runs reported 0 steps.
+
+### Still true
+
+`recorded` is not `automated`. Ramsey needs `scripts/verify_live_adapters.py` against a
+`live_checks.json` baseline before any label changes, and the other six portals still
+need their one recording each.
+
+---
+
+## 2026-12-05 — one-prompt install, minimal page
 
 The owner's read: the page had too many tags and too much text, and the install
 flow was wrong. Downloading a ZIP by hand then opening a folder is three steps for

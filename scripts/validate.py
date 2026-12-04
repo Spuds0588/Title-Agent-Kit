@@ -447,6 +447,9 @@ def check_required_files(root: str, problems: Problems) -> None:
         "extension/manifest.json",
         "extension/guide.html",
         "extension/walkthroughs.json",
+        "scripts/capture_daemon.py",
+        "recorder/recorder.js",
+        "recorder/index.html",
     ]
     for relative in required:
         if not os.path.isfile(os.path.join(root, relative)):

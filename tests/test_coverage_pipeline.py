@@ -144,7 +144,8 @@ class RecordingGuideTest(unittest.TestCase):
         data = json.loads(read(os.path.join("packs", "mn", "coverage.json")))
         guide = read(os.path.join("extension", "RECORDING_GUIDE.md"))
         pending = [site for site in data["sites"] if site["status"] == "needs_recording"]
-        self.assertEqual(len(pending), 7, "the metro + MCRO set changed; update the owner list")
+        # Ramsey was recorded with the desktop recorder on 2026-12-05; the rest wait.
+        self.assertEqual(len(pending), 6, "the metro + MCRO set changed; update the owner list")
         for site in pending:
             self.assertIn(site["label"], guide)
             self.assertIn(site["recorder_entry"], guide)

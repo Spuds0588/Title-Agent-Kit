@@ -57,8 +57,29 @@ $("guide").addEventListener("click", async () => {
   }
 });
 
+async function ensureContentScript(tabId) {
+  const alive = await new Promise((resolve) => {
+    chrome.tabs.sendMessage(tabId, { type: "tak:ping" }, (response) => {
+      void chrome.runtime.lastError;
+      resolve(!!(response && response.ok));
+    });
+  });
+  if (alive) return true;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
 $("start").addEventListener("click", async () => {
   const tab = await activeTab();
+  if (tab && tab.id && !(await ensureContentScript(tab.id))) {
+    $("status").textContent = "Could not attach the recorder to this tab. Reload it and retry.";
+    return;
+  }
   await send({ type: "tak:start", tab });
   if (tab && tab.id) {
     chrome.tabs.sendMessage(tab.id, { type: "tak:state", recording: true }, () => {
@@ -111,7 +132,7 @@ $("copy").addEventListener("click", async () => {
 $("download").addEventListener("click", async () => {
   const response = await send({ type: "tak:download" });
   $("status").textContent = response.ok
-    ? `Saved as ${response.filename}.`
+    ? `Saved ${response.filename} to your Downloads folder.`
     : `Could not save: ${response.reason || "unknown error"}`;
 });
 

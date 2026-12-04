@@ -36,6 +36,8 @@ INTENDED_TOP_LEVEL = (
     "extension",
     "index.html",
     "packs",
+    "recorder",
+    "recorder-app",
     "scripts",
     "skills",
     "templates",
@@ -57,8 +59,11 @@ REQUIRED_FILES = (
     "packs/mn/COVERAGE.md",
     "packs/mn/coverage.json",
     "scripts/build_coverage.py",
+    "scripts/capture_daemon.py",
     "scripts/validate.py",
     "scripts/check_release_archive.py",
+    "recorder/index.html",
+    "recorder/recorder.js",
     "skills/onboard-shop/SKILL.md",
     "templates/defect_builder.html",  # an unanchored export-ignore once dropped this
 )

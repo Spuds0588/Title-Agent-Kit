@@ -43,6 +43,42 @@ function isPortalTab(tab, site) {
   }
 }
 
+/* The panel runs in a side panel or in a normal tab. In a tab, the active tab IS the
+ * panel, so "start on the active tab" can never work. Resolve the portal tab by
+ * host instead, preferring whichever one the owner is looking at. */
+async function portalTab(site) {
+  if (!site || !site.entry_url) return null;
+  const tabs = await new Promise((resolve) => chrome.tabs.query({}, (found) => resolve(found || [])));
+  const matches = tabs.filter((tab) => isPortalTab(tab, site));
+  const tab = matches.find((item) => item.active) || matches[0];
+  return tab || null;
+}
+
+/* A tab that was open before the extension attached has no content script, which is
+ * exactly the state that makes Start do nothing. Inject it on demand. */
+async function ensureContentScript(tabId) {
+  const alive = await new Promise((resolve) => {
+    chrome.tabs.sendMessage(tabId, { type: "tak:ping" }, (response) => {
+      void chrome.runtime.lastError;
+      resolve(!!(response && response.ok));
+    });
+  });
+  if (alive) return true;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+function setRecStatus(text, warn) {
+  const status = $("recStatus");
+  status.className = warn ? "status warn" : "status";
+  status.textContent = text;
+}
+
 function statusClass(status) {
   return `pill ${status || "manual"}`;
 }
@@ -166,29 +202,31 @@ $("copyLandmark").addEventListener("click", async () => {
 });
 
 $("start").addEventListener("click", async () => {
-  const tab = await activeTab();
+  if (!current) return;
+  const tab = await portalTab(current);
   if (!tab || !tab.id) {
-    $("recStatus").textContent = "No active tab.";
+    setRecStatus("No " + (current.county || current.label) + " tab is open. Click Open portal first.", true);
     return;
   }
-  if (current && current.entry_url && !isPortalTab(tab, current)) {
-    $("recStatus").className = "status warn";
-    $("recStatus").textContent =
-      "The active tab is not this portal. Click Open portal, then come back and start.";
+  const injected = await ensureContentScript(tab.id);
+  if (!injected) {
+    setRecStatus("Could not attach the recorder to that tab. Reload the portal tab and try again.", true);
     return;
   }
+  await chrome.tabs.update(tab.id, { active: true });
   await send({ type: "tak:start", tab });
   chrome.tabs.sendMessage(tab.id, { type: "tak:state", recording: true }, () => {
     void chrome.runtime.lastError;
   });
   $("captureHint").textContent =
     "Recording. Do the steps, then Stop on the results page (not the search form).";
+  setRecStatus("Recording on " + new URL(tab.url).host + " — do the steps in that tab.");
   await refreshRecording();
 });
 
 $("stop").addEventListener("click", async () => {
   await send({ type: "tak:stop" });
-  const tab = await activeTab();
+  const tab = (await portalTab(current)) || (await activeTab());
   if (tab && tab.id) {
     chrome.tabs.sendMessage(tab.id, { type: "tak:state", recording: false }, () => {
       void chrome.runtime.lastError;
@@ -201,6 +239,12 @@ $("stop").addEventListener("click", async () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   await refreshRecording();
+  if (!$("download").disabled) {
+    setRecStatus(
+      "Stopped. If that count is above zero, Download .json next; if it is zero, re-record and stop on the parcel page.",
+      true
+    );
+  }
 });
 
 $("clear").addEventListener("click", async () => {

@@ -19,3 +19,6 @@ Thumbs.db
 # Local test output
 _site/
 *.local.json
+recordings/
+recorder-app/src-tauri/target/
+recorder-app/src-tauri/gen/

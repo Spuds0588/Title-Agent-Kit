@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Title Agent Kit — Recorder</title>
+<style>
+  :root { --ink:#14202b; --muted:#5b6b7a; --line:#d7dee6; --accent:#1f5f8b; --ok:#1e5b2c; --warn:#8a5a00; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fbfcfd; }
+  header { padding:14px 16px 10px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:15px; }
+  header p { margin:3px 0 0; font-size:11px; color:var(--muted); }
+  section { padding:12px 16px; border-bottom:1px solid var(--line); background:#fff; }
+  h2 { margin:0 0 8px; font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  select { width:100%; padding:6px 7px; font:inherit; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button { font:inherit; padding:8px 11px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.danger { background:#fff; color:var(--bad); border-color:#e7c3c0; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:7px; flex-wrap:wrap; margin-top:8px; }
+  .landmark { margin-top:8px; padding:9px 10px; background:#f4f8fb; border:1px solid var(--line); border-radius:6px; font:12px/1.5 ui-monospace,Menlo,monospace; word-break:break-word; }
+  ol.steps { margin:4px 0 0; padding:0; list-style:none; counter-reset:step; }
+  ol.steps li { counter-increment:step; position:relative; padding:7px 0 7px 26px; border-top:1px solid #eef2f6; }
+  ol.steps li:first-child { border-top:0; }
+  ol.steps li::before { content:counter(step); position:absolute; left:0; top:7px; width:18px; height:18px; border-radius:50%; background:#e8eef4; color:var(--accent); font-size:10px; font-weight:700; text-align:center; line-height:18px; }
+  .status { margin-top:8px; font-size:12px; color:var(--muted); min-height:17px; }
+  .status.recording { color:var(--bad); font-weight:600; }
+  .status.ok { color:var(--ok); }
+  .status.warn { color:var(--warn); }
+  .notes { font-size:11px; color:var(--muted); margin:7px 0 0; }
+  .counters { display:flex; gap:14px; margin-top:8px; font-size:11px; color:var(--muted); }
+  .counters b { display:block; font-size:16px; color:var(--ink); }
+  code { font:11px ui-monospace,Menlo,monospace; background:#f2f5f8; padding:1px 4px; border-radius:3px; word-break:break-all; }
+  footer { padding:11px 16px; font-size:10px; line-height:1.45; color:var(--muted); }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recorder</h1>
+  <p>One portal, one lookup. The Chrome window next to this one is the portal.</p>
+</header>
+
+<section>
+  <h2>Portal</h2>
+  <select id="site"></select>
+  <div class="row">
+    <button id="start">Start recording</button>
+    <button id="done" class="secondary" disabled>Done — save recording</button>
+    <button id="cancel" class="danger" disabled>Cancel</button>
+  </div>
+  <div class="landmark" id="landmark">—</div>
+  <div class="status" id="status">Idle. Pick a portal and press Start recording.</div>
+</section>
+
+<section>
+  <h2>Do this in the Chrome window</h2>
+  <ol class="steps" id="steps"></ol>
+  <p class="notes" id="notes"></p>
+</section>
+
+<section>
+  <h2>Live capture</h2>
+  <div class="counters">
+    <span><b id="c-events">0</b> actions</span>
+    <span><b id="c-pages">0</b> pages</span>
+    <span><b id="c-fields">0</b> result fields</span>
+  </div>
+  <div class="status" id="recStatus"></div>
+  <p class="notes" id="savePath"></p>
+</section>
+
+<footer>
+  Saved recordings land in <code id="outdir">recordings/</code> and are read by
+  <code>scripts/ingest_recording.py</code>. Nothing leaves this machine.
+  <span id="disclaimer"></span>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let sites = [];
+let timer = null;
+
+async function api(path, body) {
+  const response = await fetch(path, body
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : {});
+  return response.json();
+}
+
+function renderSites() {
+  const select = $("site");
+  const order = { needs_recording: 0, recorded: 1, automated: 2 };
+  sites.slice().sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3)).forEach((site) => {
+    const option = document.createElement("option");
+    option.value = site.id;
+    option.textContent = `${site.label}${site.status === "needs_recording" ? "" : " · " + site.status}`;
+    select.appendChild(option);
+  });
+}
+
+function render(s) {
+  if (!s || s.error && !s.site) return;
+  if (s.landmark) $("landmark").textContent = s.landmark;
+  if (s.steps) {
+    const list = $("steps");
+    list.innerHTML = "";
+    s.steps.forEach((step) => {
+      const item = document.createElement("li");
+      item.textContent = step;
+      list.appendChild(item);
+    });
+  }
+  if (s.notes !== undefined) $("notes").textContent = s.notes || "";
+  $("c-events").textContent = s.events ?? 0;
+  $("c-pages").textContent = s.pages ?? 0;
+  $("c-fields").textContent = s.fields ?? 0;
+  $("start").disabled = !!s.recording;
+  $("done").disabled = !s.recording;
+  $("cancel").disabled = !s.recording && !s.saved_path;
+  if (s.error) {
+    $("recStatus").className = "status warn";
+    $("recStatus").textContent = s.error;
+  }
+}
+
+async function start() {
+  $("status").className = "status";
+  $("status").textContent = "Starting Chrome and attaching the recorder…";
+  const state = await api("/start", { site: $("site").value });
+  if (state.error) {
+    $("status").className = "status warn";
+    $("status").textContent = state.error;
+    return;
+  }
+  render(state);
+  $("status").className = "status recording";
+  $("status").textContent = "Recording. Do the steps in the Chrome window, then press Done.";
+  clearInterval(timer);
+  timer = setInterval(async () => render(await api("/poll", {})), 1200);
+}
+
+async function done() {
+  clearInterval(timer);
+  const state = await api("/done", {});
+  render(state);
+  if (state.error) {
+    $("recStatus").className = "status warn";
+    $("recStatus").textContent = state.error;
+    return;
+  }
+  const good = state.fields > 0 && state.steps > 0;
+  $("recStatus").className = "status " + (good ? "ok" : "warn");
+  $("recStatus").textContent = good
+    ? `Saved ${state.steps} step(s) and ${state.fields} result field(s).`
+    : `Saved, but only ${state.steps} step(s) and ${state.fields} result field(s) — ` +
+      "if the fields are 0 you finished on the search page; re-record and finish on the parcel page.";
+  $("savePath").innerHTML = state.path ? "File: <code>" + state.path + "</code>" : "";
+  $("done").disabled = true;
+  $("cancel").disabled = false;
+  $("start").disabled = false;
+}
+
+async function cancel() {
+  clearInterval(timer);
+  const state = await api("/cancel", {});
+  render(state);
+  $("recStatus").className = "status";
+  $("recStatus").textContent = "Cancelled — nothing was saved.";
+  $("savePath").textContent = "";
+  $("start").disabled = false;
+  $("done").disabled = true;
+}
+
+$("start").addEventListener("click", start);
+$("done").addEventListener("click", done);
+$("cancel").addEventListener("click", cancel);
+
+(async function init() {
+  const payload = await api("/sites");
+  sites = payload.sites || [];
+  renderSites();
+  const pending = sites.find((site) => site.status === "needs_recording") || sites[0];
+  if (pending) {
+    $("site").value = pending.id;
+    $("landmark").textContent = pending.landmark || "—";
+  }
+})();
+</script>
+</body>
+</html>

@@ -24,5 +24,8 @@
 /robots.txt          export-ignore
 /sitemap.xml         export-ignore
 
+# Rust build output (already gitignored; anchored here so `git archive` can never ship it).
+/recorder-app/src-tauri/target/ export-ignore
+
 # Scratch exports: kept in the repo on purpose, never shipped to users.
 /chat-*.md           export-ignore

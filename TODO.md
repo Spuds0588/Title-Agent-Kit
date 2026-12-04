@@ -17,12 +17,14 @@ self-contained to build without a recording, an account, or a publish decision.
 
 ## 1. Needs your recordings (2 minutes each)
 
-Record once with `extension/`, following the exact per-site steps in
-`extension/RECORDING_GUIDE.md` (generated from `packs/mn/coverage.json`), **stopping on
-the results page**, then:
+Record once with the desktop recorder (no extension to install), following the exact
+per-site steps in `extension/RECORDING_GUIDE.md` (generated from
+`packs/mn/coverage.json`), **clicking Done while the results page is on screen**:
 
 ```bash
-python3 scripts/ingest_recording.py --trace ~/Downloads/<file>.json
+python3 scripts/capture_daemon.py --site <site id>   # panel + visible Chrome
+# click Start recording, do the lookup, click Done
+python3 scripts/ingest_recording.py --trace recordings/<site>-<utc>.json
 python3 scripts/build_coverage.py      # that county flips to "recorded" on the page + docs
 python3 scripts/validate.py
 python3 packs/mn/rpa/runner.py --county <County> --parcel <landmark PID> --headed --json
@@ -35,7 +37,7 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 | # | Portal | What the recording must capture | Blocks |
 |---|---|---|---|
-| P0-1 | **Ramsey** (Beacon) | property detail page + tax section labels | 1 metro county |
+| P0-1 | ~~**Ramsey** (Beacon)~~ **recorded 2026-12-05** | done: 20 fields, 3 steps, mapped parcel/address/owner/tax — needs the live baseline before `automated` | unblocked |
 | P0-2 | **Anoka** (GCS Public Access) | result page + tax tab (portal was down 2026-12-04) | 1 metro county |
 | P0-3 | **Scott** (GCS PropertyInfo) | result page + valuation/tax labels | 1 metro county |
 | P0-4 | **Washington** (Aumentum) | result page for a valid PIN | 1 metro county |
