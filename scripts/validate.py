@@ -33,6 +33,14 @@ EXTRACT_STRATEGIES = {"labeled_lines", "css", "table_rows", "regex"}
 
 MN_COUNTY_COUNT = 87
 TIER_VALUES = {"automated", "recipe_unverified", "manual"}
+COVERAGE_STATUSES = {"automated", "recorded", "needs_recording", "manual"}
+# coverage.json speaks in outcomes; counties.json speaks in runner tiers.
+STATUS_TO_TIER = {
+    "automated": "automated",
+    "recorded": "recipe_unverified",
+    "needs_recording": "recipe_unverified",
+    "manual": "manual",
+}
 
 
 class Problems:
@@ -202,6 +210,81 @@ def check_counties(root: str, problems: Problems) -> list[dict]:
     return counties
 
 
+def check_coverage(root: str, problems: Problems, counties: list[dict]) -> None:
+    """The coverage data file drives the published page and docs, so it must agree
+    with the runner's county registry instead of drifting away from it."""
+    path = os.path.join(root, "packs", "mn", "coverage.json")
+    data = load_json(path, problems)
+    if not isinstance(data, dict):
+        return
+
+    sites = data.get("sites")
+    if not isinstance(sites, list) or not sites:
+        problems.add("packs/mn/coverage.json: expected a non-empty 'sites' array")
+        return
+
+    ids, hosts = set(), {}
+    adapters_dir = os.path.join(root, "packs", "mn", "rpa", "adapters")
+    for index, site in enumerate(sites + list(data.get("fixtures") or [])):
+        where = f"coverage site '{site.get('id') or index}'"
+        if not site.get("id"):
+            problems.add(f"{where}: missing id")
+            continue
+        if site["id"] in ids:
+            problems.add(f"{where}: duplicate id")
+        ids.add(site["id"])
+        if site.get("status") not in COVERAGE_STATUSES:
+            problems.add(f"{where}: status {site.get('status')!r} not in {sorted(COVERAGE_STATUSES)}")
+        entry = str(site.get("recorder_entry") or "")
+        if not entry.startswith("https://"):
+            problems.add(f"{where}: recorder_entry must be https")
+        else:
+            host = entry.split("//", 1)[1].split("/", 1)[0].lower()
+            if host in hosts:
+                problems.add(f"{where}: host {host} already used by {hosts[host]}")
+            hosts[host] = site["id"]
+        if site.get("status") == "automated" and not site.get("verified_utc"):
+            problems.add(f"{where}: automated sites need verified_utc")
+        if site.get("synthetic"):
+            # A fixture is never published and never has a real adapter checked in;
+            # tests create it in a temporary tree.
+            continue
+        for adapter in site.get("adapters") or []:
+            if not os.path.isfile(os.path.join(adapters_dir, adapter)):
+                problems.add(f"{where}: adapter file not found: packs/mn/rpa/adapters/{adapter}")
+        if site.get("status") == "needs_recording" and not site.get("guide_steps"):
+            problems.add(f"{where}: needs_recording sites need guide_steps for the recording guide")
+
+    entries = data.get("counties")
+    if not isinstance(entries, list) or len(entries) != MN_COUNTY_COUNT:
+        problems.add(f"packs/mn/coverage.json: expected {MN_COUNTY_COUNT} counties, "
+                     f"found {len(entries) if isinstance(entries, list) else 'none'}")
+        return
+    by_name = {county.get("name"): county for county in counties}
+    coverage_names = set()
+    for entry in entries:
+        name = entry.get("name")
+        coverage_names.add(name)
+        where = f"coverage county '{name}'"
+        if entry.get("status") not in COVERAGE_STATUSES:
+            problems.add(f"{where}: status {entry.get('status')!r} not in {sorted(COVERAGE_STATUSES)}")
+        county = by_name.get(name)
+        if county is None:
+            problems.add(f"{where}: not in packs/mn/counties.json")
+            continue
+        expected = STATUS_TO_TIER.get(entry.get("status"))
+        if expected and county.get("tier") != expected:
+            problems.add(f"{where}: status {entry.get('status')!r} implies tier {expected!r}, "
+                         f"but counties.json has {county.get('tier')!r}")
+        site_id = entry.get("site_id")
+        if site_id and site_id not in ids:
+            problems.add(f"{where}: site_id {site_id!r} is not a coverage site")
+    missing = set(by_name) - coverage_names
+    if missing:
+        problems.add(f"packs/mn/coverage.json: missing counties {sorted(missing)}; "
+                     "every county must be listed")
+
+
 def check_adapters(root: str, problems: Problems) -> list[dict]:
     directory = os.path.join(root, "packs", "mn", "rpa", "adapters")
     if not os.path.isdir(directory):
@@ -272,6 +355,11 @@ def check_required_files(root: str, problems: Problems) -> None:
         "skills/report-portal-issue/SKILL.md",
         "packs/mn/PACK.md",
         "packs/mn/counties.json",
+        "packs/mn/coverage.json",
+        "packs/mn/COVERAGE.md",
+        "extension/RECORDING_GUIDE.md",
+        "scripts/build_coverage.py",
+        "scripts/ingest_recording.py",
         "packs/_template/PACK.md",
         "templates/defect_builder.html",
         "templates/seller_info_clarification.md",
@@ -309,7 +397,8 @@ def check_required_files(root: str, problems: Problems) -> None:
 def validate(root: str = ".") -> Problems:
     problems = Problems()
     check_config(root, problems)
-    check_counties(root, problems)
+    counties = check_counties(root, problems)
+    check_coverage(root, problems, counties)
     check_adapters(root, problems)
     check_required_files(root, problems)
     return problems

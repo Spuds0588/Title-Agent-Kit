@@ -17,16 +17,21 @@ self-contained to build without a recording, an account, or a publish decision.
 
 ## 1. Needs your recordings (2 minutes each)
 
-Record once with `extension/` (see `extension/RECORDING_CHECKLIST.md`), **stopping
-on the results page**, then:
+Record once with `extension/`, following the exact per-site steps in
+`extension/RECORDING_GUIDE.md` (generated from `packs/mn/coverage.json`), **stopping on
+the results page**, then:
 
 ```bash
-python3 scripts/recording_to_adapter.py --recording <file>.json --county <County> \
-    --merge packs/mn/rpa/adapters/<county>_tax.json \
-    --write packs/mn/rpa/adapters/<county>_tax.json
+python3 scripts/ingest_recording.py --trace ~/Downloads/<file>.json
+python3 scripts/build_coverage.py      # that county flips to "recorded" on the page + docs
 python3 scripts/validate.py
 python3 packs/mn/rpa/runner.py --county <County> --parcel <landmark PID> --headed --json
 ```
+
+Ingest writes the adapter and registers the status. It refuses a malformed or
+incomplete trace with a message naming the field (empty `page_fields`, no `fill`, an
+unknown host, an SSN), so a bad recording never lands silently. `recorded` still
+needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 | # | Portal | What the recording must capture | Blocks |
 |---|---|---|---|
@@ -82,8 +87,22 @@ python3 packs/mn/rpa/runner.py --county <County> --parcel <landmark PID> --heade
 
 ## 3. Closed 2026-12-05 (do not redo)
 
+- [x] **Coverage is a pipeline, not prose.** `packs/mn/coverage.json` lists all 87
+      counties and 9 portal sites with status, recorder entry, landmark and notes;
+      `scripts/build_coverage.py` generates the `index.html` table, `packs/mn/COVERAGE.md`
+      and `extension/RECORDING_GUIDE.md`, and `--check` (in CI) fails on drift.
+      `scripts/ingest_recording.py` validates a dropped trace (known host, replayable
+      steps, a `fill`, results-page labels, no client identifiers) and flips that site
+      to `recorded`, or refuses with the field named. 22 tests in
+      `tests/test_coverage_pipeline.py` cover data/registry agreement, regeneration
+      stability, ingest accept, every ingest rejection and the rule that a synthetic
+      fixture never reaches the published page.
+
 - [x] **Disclaimer guard, locally.** `tests/test_disclaimers.py` mirrors CI's rule
       instead of discovering it after a red push.
+- [x] **Recording kit for the seven owner captures.** `extension/RECORDING_GUIDE.md`
+      is generated per site: entry URL, landmark, numbered steps, good vs bad trace,
+      what to send back.
 - [x] **Landing page for GitHub Pages** (`index.html`): plain-English setup in
       three steps with a copy-paste prompt, coverage table, guardrails, FAQ,
       JSON-LD (`SoftwareApplication`, `HowTo`, `FAQPage`, `Person`), author credit

@@ -22,6 +22,9 @@ jobs:
       - name: Validate config, counties, adapters, extension manifest
         run: python3 scripts/validate.py
 
+      - name: Coverage table and docs are generated from the data file
+        run: python3 scripts/build_coverage.py --check
+
       - name: JSON is well formed
         run: |
           python3 - <<'PY'

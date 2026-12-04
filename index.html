@@ -281,6 +281,7 @@
   .pill { display: inline-block; font-size: .76rem; font-weight: 700; padding: .12rem .5rem; border-radius: 999px; }
   .pill-ok { background: #e6f4ec; color: var(--ok); }
   .pill-needs { background: #fff1e0; color: var(--warm); }
+  .pill-recorded { background: #e8f0fa; color: #1d5b8c; }
   .pill-manual { background: #eef2f6; color: var(--ink-soft); }
 
   .not-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
@@ -438,10 +439,11 @@
           <tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">What that means for you</th></tr>
         </thead>
         <tbody>
+          <!-- coverage:start — generated from packs/mn/coverage.json by scripts/build_coverage.py; do not edit these rows by hand -->
           <tr>
             <td>Hennepin County tax + taxes due</td>
             <td><span class="pill pill-ok">Automated</span></td>
-            <td>Works out of the box; verified against the live portal.</td>
+            <td>Works out of the box; verified against the live portal, including the separate taxes-due page.</td>
           </tr>
           <tr>
             <td>MNSOS entity standing</td>
@@ -449,7 +451,32 @@
             <td>Works out of the box; verified live.</td>
           </tr>
           <tr>
-            <td>Ramsey, Anoka, Scott, Washington, Dakota, Carver</td>
+            <td>Ramsey County (Beacon)</td>
+            <td><span class="pill pill-needs">Needs a recording</span></td>
+            <td>Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.</td>
+          </tr>
+          <tr>
+            <td>Anoka County (GCS Public Access)</td>
+            <td><span class="pill pill-needs">Needs a recording</span></td>
+            <td>Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.</td>
+          </tr>
+          <tr>
+            <td>Scott County (GCS PropertyInfo)</td>
+            <td><span class="pill pill-needs">Needs a recording</span></td>
+            <td>Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.</td>
+          </tr>
+          <tr>
+            <td>Washington County (Aumentum)</td>
+            <td><span class="pill pill-needs">Needs a recording</span></td>
+            <td>Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.</td>
+          </tr>
+          <tr>
+            <td>Dakota County (Esri)</td>
+            <td><span class="pill pill-needs">Needs a recording</span></td>
+            <td>Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.</td>
+          </tr>
+          <tr>
+            <td>Carver County (Esri)</td>
             <td><span class="pill pill-needs">Needs a recording</span></td>
             <td>Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.</td>
           </tr>
@@ -463,6 +490,7 @@
             <td><span class="pill pill-manual">Manual card</span></td>
             <td>You get a lookup card with the portal and the exact fields to read until a portal is recorded.</td>
           </tr>
+          <!-- coverage:end -->
         </tbody>
       </table>
     </div>

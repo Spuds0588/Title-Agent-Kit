@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "synthetic_demo_tax",
+  "note": "SYNTHETIC TEST TRACE — an invented portal on example.gov. Not a real county, not a real parcel, never published. Used only to prove the ingest pipeline.",
+  "portal_host": "example.gov",
+  "target_kind": "parcel",
+  "recorded_utc": "2026-12-04T00:00:00Z",
+  "recorded_by": "test fixture (synthetic)",
+  "landmark": "1 Test Fixture Way (invented)",
+  "pages": [
+    { "url": "https://example.gov/synthetic?search=1" }
+  ],
+  "steps": [
+    { "action": "navigate", "url": "https://example.gov/synthetic" },
+    { "action": "fill", "selector": "#parcelSearch", "value": "000-000-000", "note": "field: Parcel ID" },
+    { "action": "click", "selector": "#btnSearch", "text": "Search" },
+    { "action": "click", "selector": "table.results a.resultLink", "text": "000-000-000" }
+  ],
+  "page_fields": [
+    { "label": "Parcel ID", "value": "000-000-000" },
+    { "label": "Owner", "value": "SYNTHETIC OWNER (fixture)" },
+    { "label": "Total Tax", "value": "$1,234.56" },
+    { "label": "Abstract or Torrens", "value": "Abstract" }
+  ]
+}

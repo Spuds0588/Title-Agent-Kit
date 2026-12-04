@@ -101,7 +101,8 @@ passwords.
 config/     workspace.schema.json, workspace.default.json
 skills/     onboard-shop, intake-order, precheck-mn, defect-outreach, report-portal-issue
 packs/      _template/ and mn/ (PACK.md, counties.json, playbooks/, rpa/)
-scripts/    state_manager.py, update_kit.py, scrub_and_report.py, validate.py
+scripts/    state_manager.py, update_kit.py, scrub_and_report.py, validate.py,
+            build_coverage.py, ingest_recording.py
 templates/  defect_builder.html, four outreach drafts
 vendor/     maillayer.js (vendored composer, no CDN)
 extension/  MV3 Chrome/Edge recorder + recipe runner
@@ -148,6 +149,39 @@ replaces your landmark values with `{{address}}` / `{{parcel_id}}` placeholders,
 turns agreement dialogs into optional `dismiss` steps, maps the printed labels to
 adapter fields, and refuses to overwrite an adapter that is already verified.
 It never sets `verified_utc`: that only comes from the live verifier.
+
+### Coverage is generated, not hand-edited
+
+`packs/mn/coverage.json` is the single source of truth: all 87 counties plus every
+portal site, each with a status (`automated`, `recorded`, `needs_recording`,
+`manual`), recorder entry point, landmark and notes. Three files are generated
+from it, and CI fails if they drift:
+
+```bash
+python3 scripts/build_coverage.py            # regenerate
+python3 scripts/build_coverage.py --check    # what CI runs
+```
+
+- the coverage table on `index.html`
+- `packs/mn/COVERAGE.md` — the county and site coverage doc
+- `extension/RECORDING_GUIDE.md` — the per-site capture guide
+
+A new recording becomes supported coverage by dropping in one file:
+
+```bash
+python3 scripts/ingest_recording.py --trace ~/Downloads/ramsey_tax.json
+```
+
+Ingest checks the trace against the schema (known portal host, replayable steps, a
+`fill`, results-page labels, no client identifiers), writes the adapter into
+`packs/mn/rpa/adapters/`, and flips that site to `recorded`. A malformed or
+incomplete trace is refused with a message naming the step or field, and nothing is
+written. `recorded` never means `automated`: that still requires
+`scripts/verify_live_adapters.py` to pass against the live portal.
+
+Sites marked `synthetic` in the data file are test fixtures. They are never
+rendered on the page or in the docs (`--include-synthetic` exists only for tests),
+so a fixture can never be mistaken for real coverage.
 
 ## Contributing
 

@@ -5,6 +5,68 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
+## 2026-12-05 (latest) — coverage became a pipeline
+
+The coverage table was hand-written prose that would rot the moment a recording
+landed: one set of claims in the HTML table, another in the README, and a TODO table
+that disagreed with both about what "recorded" even meant. A new recording meant
+editing three places by hand, and nothing failed if you forgot one.
+
+### What shipped
+
+- **`packs/mn/coverage.json`** — the single source of truth. All 87 counties (status,
+  site id, lookup hint) plus 9 portal sites (status, recorder entry, landmark,
+  adapters, notes, per-site guide steps). Statuses are outcomes: `automated` (live
+  verifier passed), `recorded` (trace ingested, adapter written, not yet verified),
+  `needs_recording` (mapped, waiting on one capture), `manual`.
+- **`scripts/build_coverage.py`** — generates the coverage rows inside `index.html`
+  (between markers), `packs/mn/COVERAGE.md` and `extension/RECORDING_GUIDE.md`.
+  `--check` exits 1 on drift and runs in CI and the test suite, so the page, the doc
+  and the guide cannot disagree with the data.
+- **`scripts/ingest_recording.py`** — one command from a dropped trace to registered
+  coverage: validates the trace, writes the adapter through the existing converter,
+  sets the site to `recorded`, and records the trace name and SHA-256. It updates
+  `counties.json` only when the site belongs to a county.
+- **`scripts/validate.py`** now cross-checks the data file against `counties.json`
+  tiers (`recorded` and `needs_recording` both imply `recipe_unverified`), that every
+  county is listed exactly once, that hosts are unique, and that a `needs_recording`
+  site has guide steps.
+- **`extension/RECORDING_GUIDE.md`** — the kit the owner actually needs: per-site
+  steps, entry URL, landmark, a good-vs-bad trace table, and what to send back.
+
+### Proven, not asserted
+
+- The synthetic fixture (`tests/fixtures/trace_synthetic_county.json`, on
+  `example.gov`, labelled SYNTHETIC in its own note) was ingested into a temporary
+  copy of the kit: the site moved `needs_recording -> recorded`, the adapter landed
+  with `verified_utc: null`, and the regenerated page row flipped to the `Recorded`
+  pill — never to `Automated`.
+- Rejected variants, each exiting `2` with the field named and leaving the data file
+  byte-identical: unknown portal host, empty `page_fields`, empty `steps`, no `fill`,
+  an action the runner cannot replay, an SSN in a value, an unredacted sensitive
+  label, unparseable JSON, and a newer `schema_version`.
+- The committed page, doc and guide contain no fixture and no `example.gov`; a test
+  asserts that, and the fixture also requires `--allow-synthetic`, so a real ingest
+  cannot use it by accident.
+- Regeneration is stable: `--check` passes twice in a row with identical output, and
+  `tests/test_coverage_pipeline.py` compares the committed files with a fresh render.
+- 132 tests pass, `validate.py` OK, and the live page's table is byte-identical to
+  what the data file generates.
+
+### Judgment calls
+
+- **Fixtures are not counties.** The synthetic entry lives in a separate `fixtures`
+  array, not in `counties`, so the 87-county math cannot quietly include it and no
+  status total counts it as coverage.
+- **`recorded` is not `automated`.** Ingest deliberately cannot promote a site: only
+  `scripts/verify_live_adapters.py` against the live portal can, which keeps the
+  page's honesty rule intact.
+- **The existing table design was kept.** The generator emits the same three-column
+  rows and pills, adding one `.pill-recorded` style; the wording for manual counties
+  and for sites awaiting a recording is unchanged.
+
+---
+
 ## 2026-12-05 (later still) — public landing page for GitHub Pages
 
 The repo could be found on GitHub but not *understood* in thirty seconds: the
