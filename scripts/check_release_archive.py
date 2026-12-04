@@ -50,13 +50,17 @@ REQUIRED_FILES = (
     "LICENSE",
     "index.html",  # build_coverage.py and promote_coverage.py write its table
     "config/workspace.schema.json",
+    "config/workspace.default.json",
     "extension/manifest.json",
+    "extension/RECORDING_GUIDE.md",
     "packs/mn/PACK.md",
+    "packs/mn/COVERAGE.md",
     "packs/mn/coverage.json",
     "scripts/build_coverage.py",
     "scripts/validate.py",
     "scripts/check_release_archive.py",
     "skills/onboard-shop/SKILL.md",
+    "templates/defect_builder.html",  # an unanchored export-ignore once dropped this
 )
 
 # Never ship working data, local workspace config, VCS metadata or the site.

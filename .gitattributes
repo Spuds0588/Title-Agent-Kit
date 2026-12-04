@@ -1,24 +1,28 @@
 # Files that belong in the repository but never in the released kit zip.
 # `git archive` (and therefore .github/workflows/release.yml) honors export-ignore;
 # nothing listed here is deleted or moved, it simply stays out of the archive.
-# scripts/check_release_archive.py fails the release if anything unexpected lands in
-# the zip, and tests/test_release_archive.py proves this list is honored.
+#
+# Patterns are anchored with a leading slash on purpose: an unanchored pattern like
+# `defect_builder.html` also matches templates/defect_builder.html, which the kit needs
+# (scripts/validate.py requires it). scripts/check_release_archive.py fails the release
+# if anything unexpected lands in the zip, and tests/test_release_archive.py extracts
+# the real archive and runs validate.py against it.
 
 # Repository machinery
-.github/            export-ignore
-.gitignore          export-ignore
-.gitattributes      export-ignore
+/.github/            export-ignore
+/.gitignore          export-ignore
+/.gitattributes      export-ignore
 
 # Repository development only: the suite asserts on the Pages workflow and the site,
 # which are not part of the kit. `scripts/validate.py` is the kit's own check.
-tests/              export-ignore
+/tests/              export-ignore
 
-# GitHub Pages site: the landing page's bridge and discovery files. index.html still
-# ships because scripts/build_coverage.py and promote_coverage.py write its table.
-defect_builder.html export-ignore
-llms.txt            export-ignore
-robots.txt          export-ignore
-sitemap.xml         export-ignore
+# GitHub Pages site: the landing page's URL bridge and discovery files. index.html
+# still ships because scripts/build_coverage.py and promote_coverage.py write its table.
+/defect_builder.html export-ignore
+/llms.txt            export-ignore
+/robots.txt          export-ignore
+/sitemap.xml         export-ignore
 
 # Scratch exports: kept in the repo on purpose, never shipped to users.
-chat-*.md           export-ignore
+/chat-*.md           export-ignore

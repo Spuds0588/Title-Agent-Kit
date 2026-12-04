@@ -106,6 +106,21 @@ class RealArchiveTests(unittest.TestCase):
         self.assertIn("index.html", self.names)
         self.assertIn("scripts/build_coverage.py", self.names)
 
+    def test_root_only_exclusions_did_not_drop_kit_files_with_the_same_name(self):
+        """An unanchored `defect_builder.html export-ignore` silently removed
+        templates/defect_builder.html, which validate.py requires."""
+        self.assertIn("templates/defect_builder.html", self.names)
+        self.assertNotIn("defect_builder.html", self.names)
+
+    def test_the_extracted_kit_passes_its_own_validator(self):
+        target = os.path.join(self.tmp, "kit")
+        with zipfile.ZipFile(self.zip_path) as archive:
+            archive.extractall(target)
+        result = subprocess.run([sys.executable, "scripts/validate.py"], cwd=target,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("valid", result.stdout.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
