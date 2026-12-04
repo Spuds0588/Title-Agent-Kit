@@ -5,6 +5,66 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
+## 2026-12-05 (latest) — Ramsey is live-verified, and the extractor had to change
+
+The recorded Ramsey adapter was `recorded` but not usable: it mapped owner, tax
+year, total tax and market value to *page-text* labels (`Owner:`, `Total Tax`,
+`Tax Year`, `Torrens`) that Beacon does not print. Ingest reported those labels as
+unmapped for a reason — they are not on the page.
+
+### What the live page actually is
+
+Driven over CDP on landmark parcel 062822130220, the property-tax page has no
+`Label: value` text for the tax figures at all:
+
+- the parcel panel is a two-cell table (`Parcel ID | 062822130220`, `Owner |
+  Ramsey County | <mailing address>`), so text extraction returned the owner with
+  its mailing address glued on;
+- the tax grid (`#ctlBodyPane_ctl05_ctl01_grdTaxation`) has year headers
+  `2026 Payable … 2022 Payable` and rows `Estimated Market Value`, `Taxable Market
+  Value`, `Total Taxes`, `Outstanding Balance`, with a leading `+`/`=` decorator
+  cell;
+- **nothing on the page says Abstract or Torrens.**
+
+### What changed
+
+- **New `labeled_table` extract strategy** in `runner.py`: reads fields by row
+  label and, for grid rows, by the newest year column above the row. Pure parsing
+  (`labeled_table()`) is unit-tested against the live shapes, including the
+  decorator cell and the payment-history table whose rows also start with a year.
+- **Ramsey adapter rewritten**: steps are the recorded ones (search by parcel →
+  open the result), extraction is six table fields — `parcel_id`,
+  `property_address`, `owner_name`, `tax_year`, `total_tax`, `assessed_value`.
+  `land_system` is documented as intentionally dropped, with the reason, instead of
+  pointing at a label that does not exist.
+- **Verifier gate corrected.** It refused every `recipe_unverified` county, which
+  made promotion impossible by construction: the county keeps that tier until the
+  run it is supposed to allow. It now refuses only counties with **no recorded
+  session** (`recorded_adapters()` reads coverage.json).
+- **Promotion carries the county.** Flipping a site to `automated` left
+  `coverage.counties` and `counties.json` at `recipe_unverified`, so the generated
+  page and `COVERAGE.md` still advertised a recording need. `promote_coverage.py`
+  now syncs the county row and runner tier on both promotion and demotion, and
+  ingest syncs the row to `recorded`.
+- **Merge stopped mixing schemas.** Re-ingesting a trace into a table-based
+  adapter injected `extract.labels` beside `fields`; it now leaves a non-
+  `labeled_lines` extract untouched.
+
+### Evidence
+
+- `scripts/verify_live_adapters.py --only ramsey_tax --headed --report …` on a cold
+  Chrome profile: PASS on all six expectations (`parcel_id` digits, address
+  contains, owner equals `Ramsey County`, tax year `2026`, total tax `$41,205.88`,
+  estimated market value `$39,747,200`), report exit 0.
+- `promote_coverage.py --report …`: `promoted ramsey_tax: recorded -> automated`,
+  baseline written with `checked_host: beacon.schneidercorp.com`, all six labels
+  present, `report_sha256` provenance; `validate.py` and `build_coverage.py
+  --check` clean afterwards.
+- Suite: 211 tests. The old "never contact a recipe_unverified county" test was
+  replaced by the evidence rule, since it asserted the bug.
+
+---
+
 ## 2026-12-05 (later) — the recorder is a desktop app, not an extension
 
 The owner tried the extension once and it failed for reasons that were structural, not

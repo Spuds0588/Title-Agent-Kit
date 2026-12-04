@@ -24,7 +24,7 @@ Built by [Corey Burns](https://www.linkedin.com/in/coreytburns/).
 | Capability | Status in v1 |
 | :--- | :--- |
 | Order intake from chat paste or `orders/inbox/` drop, deterministic deal folders, re-run diffs | **Working** — `scripts/state_manager.py`, tested |
-| County tax pre-check, 7 metro counties (Hennepin, Ramsey, Dakota, Anoka, Washington, Scott, Carver) | **Automation-ready, selectors unverified** — browser recipes ship with every field mapped; first run on a portal needs one recorded session to confirm selectors. Playbooks let a browser MCP do it today with no recipe at all. |
+| County tax pre-check, 7 metro counties (Hennepin, Ramsey, Dakota, Anoka, Washington, Scott, Carver) | **Two live-verified, five awaiting a recording** — Hennepin and Ramsey run through the shipped runner against the live portals and pass their committed `live_checks.json` baselines (Ramsey verified 2026-12-05: owner, address, tax year, total tax, estimated market value). The other five recipes ship with fields mapped but selectors that need one recorded session each; playbooks let a browser MCP do it today with no recipe at all. |
 | Statewide MCRO case search (with common-name circuit breaker) | **Playbook + recipe, unverified selectors** |
 | Statewide MNSOS entity standing | **Playbook + recipe, unverified selectors** |
 | Remaining 80 MN counties | **Manual lookup cards** generated from `packs/mn/counties.json`; no automation until a contributor records the portal |

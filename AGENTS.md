@@ -72,8 +72,9 @@ confirmation from the user.
   notice. Adapters under `packs/mn/rpa/adapters/` carry a `verified_utc` field. If
   it is `null`, the selectors were authored from public documentation and are
   **unverified** — treat a `selector_miss` as an expected first-run outcome, emit
-  a Stuck handoff asking the user to record the portal with the helper extension,
-  and never report a portal result you did not actually read from the page.
+  a Stuck handoff asking the user to record the portal with the recorder app
+  (`python3 scripts/capture_daemon.py --site <id>`), and never report a portal
+  result you did not actually read from the page.
 
 ### 3.1 Adapter verification (required before any "automated" claim)
 
@@ -90,8 +91,9 @@ python3 scripts/verify_live_adapters.py --headless --json --report /tmp/live.jso
   public companies, never a client file).
 - Exit `0` pass, `1` adapter produced wrong/missing values, `4` Stuck.
 - **Never** add a `recipe_unverified` county to the baselines to "see if it
-  works". The verifier refuses to call them on purpose; they need a recorded
-  session first (`extension/RECORDING_CHECKLIST.md`).
+  works". The verifier refuses a county with no recorded session on purpose;
+  record it first (`extension/RECORDING_GUIDE.md`, using
+  `scripts/capture_daemon.py`) and only then add its baseline.
 - If a value legitimately moves (a tax total changes), update the baseline in the
   same commit that re-runs verification, and say so in `HISTORY.md`.
 - When you change `runner.py` extraction, run the live verifier before claiming

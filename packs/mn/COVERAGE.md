@@ -14,7 +14,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 ## Totals
 
 - Sites tracked: 9
-- Counties: 87 automated 1, manual 80, needs_recording 6
+- Counties: 87 automated 2, manual 80, needs_recording 5
 
 ## Automated and recorded sites
 
@@ -22,7 +22,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | :--- | :--- | :--- | :--- |
 | Hennepin County tax + taxes due | automated | `hennepin_tax.json, hennepin_tax_due.json` | https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128 |
 | MNSOS entity standing | automated | `mnsos_entities.json` | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
-| Ramsey County (Beacon) | recorded | `ramsey_tax.json` | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
+| Ramsey County (Beacon) | automated | `ramsey_tax.json` | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
 
 ## Waiting on one recording
 
@@ -100,7 +100,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Pipestone | manual | — |
 | Polk | manual | — |
 | Pope | manual | — |
-| Ramsey | needs_recording | ramsey_tax |
+| Ramsey | automated | ramsey_tax |
 | Red Lake | manual | — |
 | Redwood | manual | — |
 | Renville | manual | — |

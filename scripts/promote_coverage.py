@@ -77,10 +77,16 @@ def site_results(site: dict, results: dict) -> dict:
 
 
 def adapter_labels(root: str, adapter: str) -> tuple[set[str], set[str]]:
-    """(labels the adapter extracts, labels the baseline expects to be absent)."""
+    """(fields the adapter extracts, fields the baseline expects to be absent).
+
+    `labeled_lines` adapters name their fields in `extract.labels`; the table-based
+    ones (`labeled_table`) name them in `extract.fields`. Both are fields the live
+    run must return, so promotion accepts either shape.
+    """
     path = os.path.join(root, ADAPTER_DIR, f"{adapter}.json")
     data = load(path, f"adapter {adapter}")
-    labels = set((data.get("extract") or {}).get("labels") or {})
+    extract = data.get("extract") or {}
+    labels = set(extract.get("labels") or {}) | set(extract.get("fields") or {})
     return labels, set()
 
 
@@ -170,8 +176,27 @@ def promote(report_path: str, root: str = ROOT, dry_run: bool = False,
 
     coverage_path = os.path.join(root, COVERAGE)
     checks_path = os.path.join(root, CHECKS)
+    counties_path = os.path.join(root, "packs", "mn", "counties.json")
     data = load(coverage_path, "coverage data")
     checks_doc = load(checks_path, "live_checks.json")
+    counties_doc = load(counties_path, "county registry")
+
+    def sync_county(name: str | None, status: str) -> None:
+        """Carry the site's status to its county row and runner tier.
+
+        The published coverage table is generated from `coverage.counties`, and
+        `validate.py` requires that row's status to agree with `counties.json`. A
+        promotion that only flips the site leaves the county claiming
+        `needs_recording` (or `automated` after a revocation), so both move here.
+        """
+        if not name:
+            return
+        for county in data.get("counties") or []:
+            if county.get("name") == name:
+                county["status"] = status
+        for county in counties_doc.get("counties") or []:
+            if county.get("name") == name:
+                county["tier"] = "automated" if status == "automated" else "recipe_unverified"
     known_checks = {str(check.get("id")): check for check in checks_doc.get("checks") or []}
     verification = checks_doc.setdefault("verification", {})
 
@@ -235,6 +260,7 @@ def promote(report_path: str, root: str = ROOT, dry_run: bool = False,
                                  for adapter, result in matched.items()},
                 }
                 demoted.append(f"{site['id']}: {error}")
+                sync_county(site.get("county"), "recorded")
                 changed = True
                 continue
             raise
@@ -243,6 +269,7 @@ def promote(report_path: str, root: str = ROOT, dry_run: bool = False,
         site["status"] = "automated"
         site["verified_utc"] = entry["verified_utc"]
         verification[site["id"]] = entry
+        sync_county(site.get("county"), "automated")
         (refreshed if was == "automated" else promoted).append(site["id"])
         changed = True
 
@@ -261,6 +288,9 @@ def promote(report_path: str, root: str = ROOT, dry_run: bool = False,
             handle.write("\n")
         with open(checks_path, "w", encoding="utf-8") as handle:
             json.dump(checks_doc, handle, indent=2)
+            handle.write("\n")
+        with open(counties_path, "w", encoding="utf-8") as handle:
+            json.dump(counties_doc, handle, indent=2)
             handle.write("\n")
 
         sys.path.insert(0, os.path.join(root, "scripts"))

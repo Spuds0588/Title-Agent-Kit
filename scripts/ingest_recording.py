@@ -187,6 +187,11 @@ def ingest(trace_path: str, root: str = ROOT, dry_run: bool = False,
             "adapter written, live verification still required.")
     if note not in (site.get("ingested_notes") or []):
         site.setdefault("ingested_notes", []).append(note)
+    # The generated coverage table reads `coverage.counties`, so the county row
+    # has to move with the site or the page keeps advertising needs_recording.
+    for county in data.get("counties") or []:
+        if site.get("county") and county.get("name") == site["county"]:
+            county["status"] = "recorded"
 
     county_updated = None
     counties_path = os.path.join(root, COUNTIES)

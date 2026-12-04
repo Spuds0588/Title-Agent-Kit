@@ -246,7 +246,9 @@ class IngestTest(unittest.TestCase):
         path = self.write_trace(as_ramsey)
         before = load_json_file(os.path.join(self.root, "packs", "mn", "counties.json"))
         before_tier = {c["name"]: c["tier"] for c in before["counties"]}["Ramsey"]
-        self.assertEqual(before_tier, "recipe_unverified")
+        # Ramsey may already be automated by live verification; what this test pins
+        # is that re-ingesting a trace puts the registry back to unverified.
+        self.assertIn(before_tier, {"recipe_unverified", "automated"})
 
         result = self.ingest(path)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

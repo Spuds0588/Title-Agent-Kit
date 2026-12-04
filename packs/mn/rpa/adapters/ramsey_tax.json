@@ -7,13 +7,19 @@
   "target_kind": "parcel",
   "start_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
   "verified_utc": null,
-  "verification_evidence": "URL, Terms modal, address field and results list confirmed live 2026-12-04 (search '15 Kellogg Blvd W' -> parcel 062822130220). Detail-page selectors still need one recorded session.",
+  "verification_evidence": "Steps taken from a recorded lookup of landmark parcel 062822130220 (recordings/ramsey_tax-20261204T180453Z.json). Extraction reworked from page-text labels to the portal's own row/column tables after the live page showed the tax figures live in a year-column grid, not in 'Label: value' text.",
   "data_as_of_hint": "'Last Data Upload: <date time>' in the page footer",
   "steps": [
     {
       "action": "navigate",
-      "url": "https://beacon.schneidercorp.com/application.aspx?AppID=959&LayerID=18852&PageTypeID=4&PageID=8397&Q=2111134214&KeyValue=062822130220",
-      "settle": 1.2
+      "url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
+      "settle": 2.0
+    },
+    {
+      "action": "dismiss",
+      "text": "Agree",
+      "settle": 1.0,
+      "optional": true
     },
     {
       "action": "fill",
@@ -25,8 +31,19 @@
       "selector": "#ctlBodyPane_ctl02_ctl01_btnSearch"
     },
     {
-      "action": "click",
-      "selector": "#ctlBodyPane_ctl00_ctl01_gvwParcelResults_ctl02_imgBtn2"
+      "action": "waitFor",
+      "selector": "a[href*=\"PageTypeID=4\"]",
+      "timeout": 30
+    },
+    {
+      "action": "clickFirst",
+      "selector": "a[href*=\"PageTypeID=4\"]",
+      "settle": 1.5
+    },
+    {
+      "action": "waitFor",
+      "selector": "#ctlBodyPane_ctl05_ctl01_grdTaxation",
+      "timeout": 30
     },
     {
       "action": "wait",
@@ -34,23 +51,43 @@
     }
   ],
   "extract": {
-    "strategy": "labeled_lines",
-    "labels": {
-      "parcel_id": "Parcel ID",
-      "owner_name": "Owner",
-      "property_address": "Property Address",
-      "tax_year": "Tax Year",
-      "total_tax": "Total Tax",
-      "assessed_value": "Assessed Value",
-      "land_system": "Torrens"
+    "strategy": "labeled_table",
+    "fields": {
+      "parcel_id": {
+        "row": "Parcel ID",
+        "cell": 1
+      },
+      "property_address": {
+        "row": "Property Address",
+        "cell": 1
+      },
+      "owner_name": {
+        "row": "Owner",
+        "cell": 1
+      },
+      "tax_year": {
+        "row": "Total Taxes",
+        "column": "latest",
+        "header": true,
+        "normalize": "year"
+      },
+      "total_tax": {
+        "row": "Total Taxes",
+        "column": "latest"
+      },
+      "assessed_value": {
+        "row": "Estimated Market Value",
+        "column": "latest"
+      }
     }
   },
   "notes": [
-    "A Terms and Conditions dialog blocks all interaction until Agree is clicked; that is why plain HTTP requests return 403 from this host.",
-    "Parcel search alternative: #ctlBodyPane_ctl02_ctl01_txtParcelID + #ctlBodyPane_ctl02_ctl01_btnSearch (accepts delimiters or not).",
+    "A Terms and Conditions dialog blocks all interaction until Agree is clicked; that is why plain HTTP requests return 403 from this host. The dismiss step is optional so a profile that already accepted the terms still runs.",
+    "Parcel search: #ctlBodyPane_ctl02_ctl01_txtParcelID + #ctlBodyPane_ctl02_ctl01_btnSearch (accepts delimiters or not). The results row opens through a[href*=\"PageTypeID=4\"].",
     "Split-address search button id is misspelled in the portal: #ctlBodyPane_ctl01_ctl01_btnSplitAddresssSearch (three s). Do not 'fix' it.",
-    "Beacon is Schmidt/Schneider Geospatial and also hosts Scott County if that county ever migrates.",
-    "Steps refreshed from a recorded session (2026-12-04T18:04:53Z) via recording_converter.py; extraction labels were preserved where set."
+    "The tax grid is #ctlBodyPane_ctl05_ctl01_grdTaxation with year headers like '2026 Payable' (newest first) and rows 'Estimated Market Value', 'Total Taxes', 'Outstanding Balance'. The adapter reads the newest column.",
+    "land_system is intentionally NOT extracted: the Ramsey Beacon tax detail page never states Abstract vs Torrens (verified live 2026-12-05 across the parcel panel and tax grid). Hennepin prints it, so this is a portal limitation, not an omission to fix. Any land-system claim for Ramsey needs the recorded document or the county's own abstract/torrens lookup.",
+    "Steps refreshed from a recorded session (2026-12-04T18:04:53Z); extraction rewritten 2026-12-05 after the live page disagreed with the old label text."
   ],
   "steps_source_utc": "2026-12-04T18:04:53Z"
 }

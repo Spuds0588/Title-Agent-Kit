@@ -344,11 +344,15 @@ def merge(existing: dict, draft: dict, force: bool = False) -> dict:
     merged["steps"] = draft["steps"]
     merged["start_url"] = existing.get("start_url") or draft["start_url"]
     existing_extract = dict(existing.get("extract") or {})
-    existing_labels = dict(existing_extract.get("labels") or {})
-    # A hand-tuned label wins: the recording only knows what was on one page.
-    for field, label in (draft.get("extract", {}).get("labels") or {}).items():
-        existing_labels.setdefault(field, label)
-    existing_extract["labels"] = existing_labels
+    if existing_extract.get("strategy") == "labeled_lines":
+        existing_labels = dict(existing_extract.get("labels") or {})
+        # A hand-tuned label wins: the recording only knows what was on one page.
+        for field, label in (draft.get("extract", {}).get("labels") or {}).items():
+            existing_labels.setdefault(field, label)
+        existing_extract["labels"] = existing_labels
+    # Table-based extraction (`labeled_table`) is hand-written against the page's
+    # rows and columns; dropping trace labels into it would mix two schemas and
+    # silently change what the next live run reads.
     merged["extract"] = existing_extract or draft["extract"]
     merged["steps_source_utc"] = draft.get("recorded_utc")
     notes = list(existing.get("notes") or [])

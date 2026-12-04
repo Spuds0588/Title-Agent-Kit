@@ -156,7 +156,7 @@ def load_checks() -> list[dict]:
 
 
 def unverified_counties() -> set[str]:
-    """County names the verifier must never contact."""
+    """County names whose adapters have no recording behind them yet."""
     path = os.path.join(ROOT, "packs", "mn", "counties.json")
     with open(path, "r", encoding="utf-8") as handle:
         data = json.load(handle)
@@ -165,6 +165,25 @@ def unverified_counties() -> set[str]:
         for county in data.get("counties", [])
         if county.get("tier") == "recipe_unverified"
     }
+
+
+def recorded_adapters() -> set[str]:
+    """Adapters that a real recording produced (status recorded or automated).
+
+    `recipe_unverified` means "no recorded session yet". Once a site is recorded it
+    keeps that tier name until promotion, but it now *does* have a baseline to
+    verify against -- refusing it forever would make promotion impossible.
+    """
+    path = os.path.join(ROOT, "packs", "mn", "coverage.json")
+    with open(path, "r", encoding="utf-8") as handle:
+        data = json.load(handle)
+    ready = set()
+    for site in data.get("sites") or []:
+        if site.get("status") not in {"recorded", "automated"}:
+            continue
+        for name in site.get("adapters") or []:
+            ready.add(name[:-5] if name.endswith(".json") else name)
+    return ready
 
 
 def detect_block(page_text: str) -> str | None:
@@ -363,11 +382,13 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_USAGE
 
     forbidden = unverified_counties()
+    recorded = recorded_adapters()
     for check in checks:
         county = (check.get("county") or "").lower()
-        if county and county in forbidden:
-            print(f"refusing to verify {check['id']}: {county} is recipe_unverified "
-                  f"(no baseline; see TODO.md)", file=sys.stderr)
+        if county and county in forbidden and check.get("adapter") not in recorded:
+            print(f"refusing to verify {check['id']}: {county} has no recorded session yet, "
+                  f"so a pass would be meaningless (record it first; see TODO.md)",
+                  file=sys.stderr)
             return EXIT_USAGE
 
     results = []

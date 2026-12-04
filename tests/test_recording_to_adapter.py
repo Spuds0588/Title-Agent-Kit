@@ -122,9 +122,10 @@ class MergeTests(unittest.TestCase):
         self.draft, _ = rc.convert(load(FIXTURE), county="Ramsey")
 
     def test_merge_preserves_hand_tuned_labels_and_notes(self):
-        existing = load(os.path.join(ADAPTERS, "ramsey_tax.json"))
-        existing["extract"]["labels"]["total_tax"] = "Total Tax Due"
-        existing["extract"]["labels"].pop("tax_year", None)
+        existing = json.loads(json.dumps(self.draft))
+        existing["notes"] = ["A Terms and Conditions dialog blocks all interaction."]
+        existing["extract"] = {"strategy": "labeled_lines",
+                               "labels": {"total_tax": "Total Tax Due"}}
         merged = rc.merge(existing, self.draft)
         self.assertEqual(merged["extract"]["labels"]["total_tax"], "Total Tax Due")
         self.assertEqual(merged["extract"]["labels"]["tax_year"], "Tax Year")
@@ -132,6 +133,13 @@ class MergeTests(unittest.TestCase):
         self.assertTrue(merged["notes"][0].startswith("A Terms and Conditions"))
         self.assertTrue(any("Steps refreshed" in note for note in merged["notes"]))
         self.assertIsNone(merged["verified_utc"])
+
+    def test_merge_leaves_a_table_extraction_alone(self):
+        """Re-ingesting Ramsey must not turn its labeled_table spec back into labels."""
+        existing = load(os.path.join(ADAPTERS, "ramsey_tax.json"))
+        merged = rc.merge(existing, self.draft)
+        self.assertEqual(merged["extract"], existing["extract"])
+        self.assertNotIn("labels", merged["extract"])
 
     def test_merge_keeps_existing_start_url(self):
         existing = load(os.path.join(ADAPTERS, "ramsey_tax.json"))

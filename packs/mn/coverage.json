@@ -46,13 +46,13 @@
       "label": "Ramsey County (Beacon)",
       "county": "Ramsey",
       "kind": "county_tax",
-      "status": "recorded",
+      "status": "automated",
       "adapters": [
         "ramsey_tax.json"
       ],
       "recorder_entry": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
       "landmark": "15 Kellogg Blvd W, Saint Paul (parcel 062822130220)",
-      "verified_utc": null,
+      "verified_utc": "2026-12-04T18:17:09Z",
       "summary": "Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.",
       "notes": "A Terms and Conditions dialog blocks interaction until Agree is clicked; record that click first. Beacon also returns 403 to plain HTTP requests, which is why a real browser session is required.",
       "guide_steps": [
@@ -570,7 +570,7 @@
     },
     {
       "name": "Ramsey",
-      "status": "needs_recording",
+      "status": "automated",
       "site_id": "ramsey_tax",
       "lookup_hint": "Agree on the Terms dialog first. Address search returns a results list; parcel search accepts the PIN with or without delimiters."
     },

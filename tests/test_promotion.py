@@ -348,6 +348,26 @@ class CommittedEvidenceTest(unittest.TestCase):
             if site["status"] == "automated" and site.get("county"):
                 self.assertEqual(registry[site["county"]]["tier"], "automated", site["id"])
 
+    def test_the_published_county_row_agrees_with_its_site(self):
+        """`index.html` and COVERAGE.md render the county row, not the site."""
+        by_site = {county.get("site_id"): county for county in self.coverage["counties"]}
+        for site in self.coverage["sites"]:
+            row = by_site.get(site["id"])
+            if row is None:
+                continue
+            self.assertEqual(row["status"], site["status"],
+                             f"{site['id']} is {site['status']} but its county row says "
+                             f"{row['status']}")
+
+    def test_ramsey_is_automated_with_a_proven_live_baseline(self):
+        entry = (self.checks.get("verification") or {}).get("ramsey_tax")
+        self.assertIsNotNone(entry, "ramsey_tax has no live_checks baseline")
+        self.assertEqual(entry["result"], "pass")
+        self.assertEqual(entry["checked_host"], "beacon.schneidercorp.com")
+        self.assertEqual(entry["adapters"]["ramsey_tax"]["result"], "pass")
+        self.assertIn("total_tax", entry["labels"])
+        self.assertIn("owner_name", entry["labels"])
+
     def test_shipped_outputs_and_data_have_no_synthetic_site(self):
         for relative in ("packs/mn/coverage.json", "index.html", "packs/mn/COVERAGE.md",
                          "extension/RECORDING_GUIDE.md"):

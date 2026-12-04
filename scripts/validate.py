@@ -29,7 +29,7 @@ TYPES = {
 STATE_NAMES = {"MN"}
 ADAPTER_ACTIONS = {"navigate", "fill", "click", "clickFirst", "press", "wait", "waitFor",
                    "extract", "screenshot", "dismiss"}
-EXTRACT_STRATEGIES = {"labeled_lines", "css", "table_rows", "regex"}
+EXTRACT_STRATEGIES = {"labeled_lines", "css", "table_rows", "regex", "labeled_table"}
 
 MN_COUNTY_COUNT = 87
 TIER_VALUES = {"automated", "recipe_unverified", "manual"}
@@ -407,6 +407,15 @@ def check_adapters(root: str, problems: Problems) -> list[dict]:
                     problems.add(f"{where}: patterns.{field} is not a valid regex ({error})")
         elif extract.get("strategy") == "labeled_lines" and not (extract.get("labels") or {}):
             problems.add(f"{where}: labeled_lines needs a non-empty labels map")
+        elif extract.get("strategy") == "labeled_table":
+            fields = extract.get("fields") or {}
+            if not fields:
+                problems.add(f"{where}: labeled_table needs a non-empty fields map")
+            for field, plan in fields.items():
+                if not isinstance(plan, dict) or not str(plan.get("row") or "").strip():
+                    problems.add(f"{where}: fields.{field} needs a 'row' label")
+                elif plan.get("column") not in (None, "latest"):
+                    problems.add(f"{where}: fields.{field}.column must be 'latest' when set")
         if "verified_utc" not in data:
             problems.add(f"{where}: missing verified_utc (use null when unverified)")
     return adapters

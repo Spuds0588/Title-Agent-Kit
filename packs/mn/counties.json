@@ -667,7 +667,7 @@
     {
       "name": "Ramsey",
       "state": "MN",
-      "tier": "recipe_unverified",
+      "tier": "automated",
       "portal_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
       "search_by": [
         "address",

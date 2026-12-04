@@ -123,13 +123,22 @@ class CommittedBaselineTests(unittest.TestCase):
             path = os.path.join(v.RPA_DIR, "adapters", f"{check['adapter']}.json")
             self.assertTrue(os.path.isfile(path), path)
 
-    def test_no_baseline_contacts_an_unverified_county(self):
+    def test_a_baseline_only_contacts_a_county_that_has_a_recording(self):
+        # `recipe_unverified` means "no recorded session yet". A site that has one
+        # (recorded or automated) is exactly what the verifier is for.
         forbidden = v.unverified_counties()
-        self.assertIn("ramsey", forbidden)
+        recorded = v.recorded_adapters()
+        self.assertIn("scott", forbidden)
+        self.assertNotIn("scott_tax", recorded)
         for check in self.checks:
             county = (check.get("county") or "").lower()
-            self.assertNotIn(county, forbidden,
-                             f"{check['id']} would query a recipe_unverified county")
+            if county in forbidden:
+                self.assertIn(check["adapter"], recorded,
+                              f"{check['id']} would query a county with no recording")
+
+    def test_ramsey_counts_as_recorded_so_its_baseline_can_run(self):
+        self.assertIn("ramsey_tax", v.recorded_adapters())
+        self.assertIn("ramsey_tax", [check["id"] for check in self.checks])
 
     def test_every_check_asserts_something_and_has_args(self):
         for check in self.checks:

@@ -133,6 +133,57 @@
           "required": true
         }
       ]
+    },
+    {
+      "id": "ramsey_tax",
+      "adapter": "ramsey_tax",
+      "county": "Ramsey",
+      "args": [
+        "--county",
+        "Ramsey",
+        "--parcel",
+        "062822130220"
+      ],
+      "landmark": "15 Kellogg Blvd W, Saint Paul MN (Ramsey County courthouse; parcel 062822130220, zero PII)",
+      "why": "Proves the shipped labeled_table extractor reads Beacon's parcel panel and year-column tax grid: owner, address, tax year, total tax and estimated market value all come from table cells, not page text.",
+      "expect": [
+        {
+          "field": "parcel_id",
+          "match": "digits",
+          "value": "062822130220",
+          "required": true
+        },
+        {
+          "field": "property_address",
+          "match": "contains",
+          "value": "15 KELLOGG BLVD W",
+          "required": true
+        },
+        {
+          "field": "owner_name",
+          "match": "equals",
+          "value": "Ramsey County",
+          "required": true
+        },
+        {
+          "field": "tax_year",
+          "match": "equals",
+          "value": "2026",
+          "required": true
+        },
+        {
+          "field": "total_tax",
+          "match": "money",
+          "value": "41205.88",
+          "required": true
+        },
+        {
+          "field": "assessed_value",
+          "match": "money",
+          "value": "39747200",
+          "required": true
+        }
+      ]
     }
   ],
   "verification": {
@@ -250,6 +301,49 @@
       "report": "tak-live-mnsos.json",
       "report_sha256": "716a3366845cff146a2870f25486310792ce3c82a31eab989f9baf5a0dbf40b9",
       "report_checked_utc": "2026-12-04T17:12:48Z"
+    },
+    "ramsey_tax": {
+      "result": "pass",
+      "verified_utc": "2026-12-04T18:17:09Z",
+      "checked_host": "beacon.schneidercorp.com",
+      "entry_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
+      "landmark": "15 Kellogg Blvd W, Saint Paul MN (Ramsey County courthouse; parcel 062822130220, zero PII)",
+      "landmark_present": true,
+      "labels": [
+        "assessed_value",
+        "owner_name",
+        "parcel_id",
+        "property_address",
+        "tax_year",
+        "total_tax"
+      ],
+      "adapters": {
+        "ramsey_tax": {
+          "result": "pass",
+          "url": "https://beacon.schneidercorp.com/application.aspx?AppID=959&LayerID=18852&PageTypeID=4&PageID=8397&Q=238938742&KeyValue=062822130220",
+          "checked_utc": "2026-12-04T18:17:09Z",
+          "labels_present": [
+            "assessed_value",
+            "owner_name",
+            "parcel_id",
+            "property_address",
+            "tax_year",
+            "total_tax"
+          ],
+          "labels_expected_absent": [],
+          "fields_read": [
+            "assessed_value",
+            "owner_name",
+            "parcel_id",
+            "property_address",
+            "tax_year",
+            "total_tax"
+          ]
+        }
+      },
+      "report": "tak-live-ramsey.json",
+      "report_sha256": "255f54fe82e814c216c61546212dbd4307031901f368cf4c929beb33f3377e84",
+      "report_checked_utc": "2026-12-04T18:17:09Z"
     }
   }
 }

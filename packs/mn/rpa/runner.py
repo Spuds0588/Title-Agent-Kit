@@ -174,6 +174,92 @@ def table_rows(text_or_rows, mapping: dict) -> list[dict]:
     return rows
 
 
+_YEAR_CELL = re.compile(r"^(19|20)\d{2}\b")
+
+
+def _squash(text) -> str:
+    return re.sub(r"\s+", " ", str(text or "").replace("\xa0", " ")).strip()
+
+
+def _row_label(row: list) -> str:
+    """The label of a portal row, tolerating a leading +/-/= decorator cell.
+
+    Beacon's tax grid puts a symbol in the first cell and the label in the second
+    (`| Total Taxes | $41,205.88 | ...`), while the parcel panel puts the label
+    first (`Parcel ID | 062822130220`). Both are the same row shape to a reader.
+    """
+    for cell in row[:2]:
+        text = _squash(cell).rstrip(":").strip()
+        if re.search(r"[A-Za-z]", text):
+            return text.casefold()
+    return ""
+
+
+def _latest_year_cell(table: dict, row_index: int):
+    """(cell index, header text) of the newest year column above this row.
+
+    Beacon labels them `2026 Payable`, newest first, so the leftmost year cell is
+    the current tax year. Header rows are found above the row rather than assumed
+    to be row 0: a title row usually sits in between.
+    """
+    rows = table.get("rows") or []
+    for row in list(reversed(rows[:max(row_index, 0)])) + list(table.get("head") or []):
+        years = [(index, _squash(cell)) for index, cell in enumerate(row)
+                 if _YEAR_CELL.match(_squash(cell))]
+        if len(years) >= 2:
+            return years[0]
+    return None
+
+
+def labeled_table(tables, spec: dict) -> dict:
+    """Read fields out of portal *tables* by row label, not by CSS id.
+
+    County portals ship label/value tables whose ids are generated per session
+    (`ctlBodyPane_ctl05_ctl01_grdTaxation`), so a selector is a poor anchor. Row
+    labels and year columns are stable text.
+
+    A field plan is either `{"row": "Owner", "cell": 1}` (second cell of the row)
+    or `{"row": "Total Taxes", "column": "latest"}` (the newest year column of
+    that row's table), optionally with `"header": true` to return the column
+    header instead of the row's value, and `"normalize": "year"` to keep just the
+    four-digit year.
+    """
+    found: dict = {}
+    for field, plan in (spec.get("fields") or {}).items():
+        if not isinstance(plan, dict):
+            continue
+        wanted = _squash(plan.get("row")).casefold()
+        if not wanted:
+            continue
+        value = None
+        for table in tables or []:
+            rows = table.get("rows") or []
+            for row_index, row in enumerate(rows):
+                if not row or _row_label(row) != wanted:
+                    continue
+                if plan.get("column") == "latest":
+                    column = _latest_year_cell(table, row_index)
+                    if column is None:
+                        break
+                    index, header = column
+                    value = header if plan.get("header") else (
+                        row[index] if index < len(row) else None)
+                else:
+                    index = int(plan.get("cell", 1))
+                    value = row[index] if index < len(row) else None
+                if value:
+                    value = _squash(value)
+                    if plan.get("normalize") == "year":
+                        match = re.search(r"(19|20)\d{2}", value)
+                        value = match.group(0) if match else value
+                break
+            if value:
+                break
+        if value:
+            found[field] = value
+    return found
+
+
 def extract_with_js(chrome: Chrome, spec: dict) -> dict:
     strategy = spec.get("strategy", "labeled_lines")
     if strategy == "css":
@@ -210,6 +296,18 @@ def extract_with_js(chrome: Chrome, spec: dict) -> dict:
                 match.group(0).strip() if match else None
             )
         return {k: v for k, v in result.items() if v is not None}
+
+    if strategy == "labeled_table":
+        tables = chrome.evaluate(
+            "(() => [...document.querySelectorAll('table')].map(t => ({"
+            "  head: t.tHead ? [...t.tHead.rows].map(r => [...r.cells].map(c => (c.innerText || '').trim())) : [],"
+            "  rows: [...t.rows].map(r => [...r.cells].map(c => (c.innerText || '').trim())),"
+            "})))()"
+        ) or []
+        result = labeled_table(tables, spec)
+        for field in (spec.get("fields") or {}):
+            result.setdefault(field, None)
+        return result
 
     if strategy == "table_rows":
         row_selector = spec.get("row_selector", "table tr")

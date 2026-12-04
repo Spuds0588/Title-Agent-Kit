@@ -3,12 +3,13 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-05:** 110 tests green (~3.2 s, one opt-in live test skipped by
-default). Hennepin (parcel + delinquency) and MNSOS are proven through the shipped
-runner by `scripts/verify_live_adapters.py`. The recorder's results-page capture
-and the recording→adapter converter both run under test. GitHub Pages now serves a
-plain-English landing page at the site root, with the Defect Builder moved to
-`/defect_builder.html`.
+**State as of 2026-12-05:** 211 tests green (~6 s, one opt-in live test skipped by
+default). Hennepin (parcel + delinquency), MNSOS and now **Ramsey** are proven
+through the shipped runner by `scripts/verify_live_adapters.py` against committed
+baselines; Ramsey moved `recorded -> automated` from a real live run and reads six
+fields out of Beacon's tables. The recorder app and the recording→adapter converter
+both run under test. GitHub Pages serves a plain-English landing page at the site
+root, with the Defect Builder at `/defect_builder.html`.
 
 **Everything left in this file needs the product owner.** There is nothing else
 self-contained to build without a recording, an account, or a publish decision.
@@ -37,7 +38,7 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 
 | # | Portal | What the recording must capture | Blocks |
 |---|---|---|---|
-| P0-1 | ~~**Ramsey** (Beacon)~~ **recorded 2026-12-05** | done: 20 fields, 3 steps, mapped parcel/address/owner/tax — needs the live baseline before `automated` | unblocked |
+| P0-1 | ~~**Ramsey** (Beacon)~~ **automated 2026-12-05** | done: recorded, converted to a table extractor, live-verified against `live_checks.json`; 6 fields read (owner, address, tax year, total tax, estimated market value, parcel) | none |
 | P0-2 | **Anoka** (GCS Public Access) | result page + tax tab (portal was down 2026-12-04) | 1 metro county |
 | P0-3 | **Scott** (GCS PropertyInfo) | result page + valuation/tax labels | 1 metro county |
 | P0-4 | **Washington** (Aumentum) | result page for a valid PIN | 1 metro county |
@@ -45,19 +46,22 @@ needs `scripts/verify_live_adapters.py` before anyone may say `automated`.
 | P0-6 | **Dakota** (Esri) | suggestion-select + info panel | 1 metro county |
 | P0-7 | **Carver** (Esri) | suggestion-select + tax summary | 1 metro county |
 
-- [ ] **P0-11 Recorder smoke test.** Your first recording should show a non-empty
-      `page_fields` array in the exported JSON. The capture function is covered by
-      `tests/test_capture_page_fields.py` (real headless Chrome), and the guide
-      panel's DOM, its generated data and its runtime channel were verified over CDP
-      in a launched browser on 2026-12-05. What is still unproven is a human click on
-      Start/Stop during a real portal lookup — that is your next recording.
-      `python3 scripts/open_guide.py --site ramsey_tax` opens the browser and the panel.
+- [x] **P0-11 Recorder smoke test.** Done with the desktop recorder on landmark parcel
+      062822130220: 4 events, 3 steps, 20 page fields, and the trace ingested Ramsey
+      `needs_recording -> recorded`. Capture, navigation survival and the panel are
+      covered by `tests/test_capture_daemon.py` and `tests/test_capture_page_fields.py`.
+      Remaining portal recordings use the same flow:
+      `python3 scripts/capture_daemon.py --site <id>`.
 
 ### Unlocked by those recordings (do not start before)
 
 - [ ] **P0-8 Delinquency per county.** Hennepin has `hennepin_tax_due`; the others
       show prior-year lines somewhere in their detail pages.
 - [ ] **P0-9 Land system per county.** Only Hennepin prints "Abstract or Torrens".
+      Ramsey's Beacon tax page never states it (verified live 2026-12-05), so Ramsey's
+      adapter documents `land_system` as intentionally dropped rather than guessing;
+      a Ramsey Abstract/Torrens claim needs the recorded document or the county's own
+      land-records lookup.
       Until then the runner returns `Unknown` + `LAND_SYSTEM_UNKNOWN`.
 - [ ] **P0-0c** Add a `live_checks.json` baseline in the same commit that promotes
       an adapter, or the promotion is a claim without evidence.
