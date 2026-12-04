@@ -3,13 +3,14 @@
   "name": "Title Agent Kit Recorder",
   "version": "1.0.0",
   "description": "Record a Minnesota public-records lookup into a reusable recipe, or run a recipe you already have. Nothing leaves your browser.",
-  "permissions": ["storage", "downloads", "activeTab", "scripting"],
+  "permissions": ["storage", "downloads", "activeTab", "scripting", "sidePanel"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js" },
   "action": {
     "default_popup": "popup.html",
     "default_title": "Title Agent Kit Recorder"
   },
+  "side_panel": { "default_path": "guide.html" },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

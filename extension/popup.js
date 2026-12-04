@@ -46,6 +46,17 @@ async function refresh() {
   });
 }
 
+$("guide").addEventListener("click", async () => {
+  try {
+    const current = await chrome.windows.getCurrent();
+    await chrome.sidePanel.open({ windowId: current.id });
+    window.close();
+  } catch (error) {
+    $("status").textContent =
+      "Could not open the side panel: " + String(error && error.message ? error.message : error);
+  }
+});
+
 $("start").addEventListener("click", async () => {
   const tab = await activeTab();
   await send({ type: "tak:start", tab });

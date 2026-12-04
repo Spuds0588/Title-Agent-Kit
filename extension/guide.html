@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lookup guide — Title Agent Kit</title>
+<style>
+  :root { --ink:#14202b; --muted:#5b6b7a; --line:#d7dee6; --accent:#1f5f8b; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); }
+  header { padding:11px 13px 9px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:13px; }
+  header p { margin:2px 0 0; font-size:11px; color:var(--muted); }
+  section { padding:11px 13px; border-bottom:1px solid var(--line); }
+  h2 { margin:0 0 7px; font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  select { width:100%; padding:6px 7px; font:inherit; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button { font:inherit; padding:7px 10px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.small { padding:4px 8px; font-size:11px; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:99px; font-size:10px; font-weight:600; }
+  .pill.needs_recording { background:#fff3d4; color:#7a5200; }
+  .pill.recorded { background:#e4eef7; color:#1f5f8b; }
+  .pill.automated { background:#e2f0e5; color:#1e5b2c; }
+  .pill.manual { background:#eee; color:#444; }
+  .landmark { margin-top:8px; padding:8px 9px; background:#f5f8fb; border:1px solid var(--line); border-radius:6px; font:12px/1.5 ui-monospace,Menlo,monospace; word-break:break-word; }
+  ol.steps { margin:6px 0 0; padding:0; list-style:none; counter-reset:step; }
+  ol.steps li { counter-increment:step; position:relative; padding:7px 0 7px 26px; border-top:1px solid #eef2f6; }
+  ol.steps li:first-child { border-top:0; }
+  ol.steps li::before { content:counter(step); position:absolute; left:0; top:7px; width:18px; height:18px; border-radius:50%; background:#e8eef4; color:var(--accent); font-size:10px; font-weight:700; text-align:center; line-height:18px; }
+  ol.steps li.done { color:var(--muted); text-decoration:line-through; }
+  ol.steps li.done::before { background:#e2f0e5; color:#1e5b2c; content:"✓"; }
+  ol.steps label { cursor:pointer; display:block; }
+  ol.steps input { position:absolute; left:-9999px; }
+  .status { margin-top:7px; font-size:11px; color:var(--muted); min-height:15px; }
+  .status.recording { color:#b3261e; font-weight:600; }
+  .status.warn { color:var(--warn); }
+  .notes { font-size:11px; color:var(--muted); margin:7px 0 0; }
+  .hint { font-size:11px; color:var(--muted); margin:6px 0 0; }
+  code { font:11px ui-monospace,Menlo,monospace; background:#f2f5f8; padding:1px 4px; border-radius:3px; }
+  footer { padding:10px 13px; font-size:10px; line-height:1.45; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lookup guide</h1>
+  <p id="subtitle">Pick a portal, then follow the numbered steps.</p>
+</header>
+
+<section>
+  <h2>Portal</h2>
+  <select id="site"></select>
+  <div class="row" style="margin-top:8px">
+    <button id="open">Open portal</button>
+    <button id="copyLandmark" class="secondary small">Copy landmark</button>
+  </div>
+  <div class="landmark" id="landmark">—</div>
+  <div class="status" id="status">Idle.</div>
+</section>
+
+<section>
+  <h2>Steps</h2>
+  <ol class="steps" id="steps"></ol>
+  <p class="notes" id="notes"></p>
+</section>
+
+<section>
+  <h2>Recorder</h2>
+  <div class="row">
+    <button id="start">Start recording</button>
+    <button id="stop" class="secondary" disabled>Stop &amp; capture</button>
+    <button id="clear" class="secondary small">Clear</button>
+  </div>
+  <div class="status" id="recStatus"></div>
+  <p class="hint" id="captureHint">Start on the portal tab. Stop while the parcel/results page is showing — that is what captures the labels.</p>
+  <div class="row" style="margin-top:8px">
+    <button id="download" class="secondary small" disabled>Download .json</button>
+    <button id="copySendback" class="secondary small" disabled>Copy send-back note</button>
+  </div>
+</section>
+
+<section>
+  <h2>Full recorder</h2>
+  <p class="hint">Clipboard, recipe JSON and running an existing recipe live in the toolbar popup.</p>
+  <button id="popup" class="secondary small">Open recorder popup</button>
+</section>
+
+<footer id="disclaimer"></footer>
+<script src="guide.js"></script>
+</body>
+</html>

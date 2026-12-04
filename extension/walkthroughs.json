@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "generated_by": "scripts/build_coverage.py",
+  "source": "packs/mn/coverage.json",
+  "disclaimer": "AUTOMATED PRE-CHECK ONLY — NOT A TITLE SEARCH, COMMITMENT, OR LEGAL OPINION. VERIFY ALL PUBLIC RECORDS DIRECTLY BEFORE CLOSING OR INSURING.",
+  "sites": [
+    {
+      "id": "hennepin_tax",
+      "label": "Hennepin County tax + taxes due",
+      "county": "Hennepin",
+      "status": "automated",
+      "entry_url": "https://www16.co.hennepin.mn.us/pins/pidresult.jsp?pid=2202924420128",
+      "landmark": "Parcel 22-029-24-42-0128 (350 5th St N, Minneapolis — county building)",
+      "notes": "Deep link by PID. The detail page prints 'Abstract or Torrens'; the Treasurer page prints the installment rows and the 'no prior year taxes due' sentence.",
+      "adapter": "hennepin_tax.json",
+      "steps": []
+    },
+    {
+      "id": "mnsos_entities",
+      "label": "MNSOS entity standing",
+      "county": null,
+      "status": "automated",
+      "entry_url": "https://mblsportal.sos.mn.gov/Business/BusinessSearch",
+      "landmark": "Target Corporation (public company)",
+      "notes": "Search by Business Name with Begins With + Active. Returns name, status, type and the details link.",
+      "adapter": "mnsos_entities.json",
+      "steps": []
+    },
+    {
+      "id": "ramsey_tax",
+      "label": "Ramsey County (Beacon)",
+      "county": "Ramsey",
+      "status": "needs_recording",
+      "entry_url": "https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search",
+      "landmark": "15 Kellogg Blvd W, Saint Paul (parcel 062822130220)",
+      "notes": "A Terms and Conditions dialog blocks interaction until Agree is clicked; record that click first. Beacon also returns 403 to plain HTTP requests, which is why a real browser session is required.",
+      "adapter": "ramsey_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Click Agree on the terms dialog before touching anything else.",
+        "Type the landmark address into the address search box and click Search.",
+        "Open the parcel from the results list and scroll to the tax/value section.",
+        "Stop recording with that parcel page still on screen, then Download .json."
+      ]
+    },
+    {
+      "id": "anoka_tax",
+      "label": "Anoka County (GCS Public Access)",
+      "county": "Anoka",
+      "status": "needs_recording",
+      "entry_url": "https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined",
+      "landmark": "2100 3rd Ave, Anoka (county government center)",
+      "notes": "Accept the disclaimer (#btAgree) as the first recorded click. If the page says 'The System is currently unavailable due to maintenance', that is a county outage — stop and wait.",
+      "adapter": "anoka_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Accept the disclaimer banner as your first click.",
+        "Use Basic Search by Parcel ID with the landmark parcel.",
+        "Open the result and switch to the tax tab.",
+        "Stop on the tax tab and download the .json."
+      ]
+    },
+    {
+      "id": "scott_tax",
+      "label": "Scott County (GCS PropertyInfo)",
+      "county": "Scott",
+      "status": "needs_recording",
+      "entry_url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
+      "landmark": "Scott County Government Center, Shakopee",
+      "notes": "The records portal is the www2 host, not scottcountymn.gov.",
+      "adapter": "scott_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Search by Property ID for the landmark parcel.",
+        "Open the result and expand the valuation/tax section.",
+        "Stop on that page and download the .json."
+      ]
+    },
+    {
+      "id": "washington_tax",
+      "label": "Washington County (Aumentum)",
+      "county": "Washington",
+      "status": "needs_recording",
+      "entry_url": "https://mn-washington.publicaccessnow.com/",
+      "landmark": "Washington County Government Center, Stillwater",
+      "notes": "Accept the cookie banner (#btn-accept). The Search button stays disabled until the PIN field has a value, so record a real click after typing.",
+      "adapter": "washington_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Accept the cookie banner.",
+        "Type a PIN (format 11.022.33.44.0001) and click Search.",
+        "Open the parcel and expand the value/tax panel.",
+        "Stop on that panel and download the .json."
+      ]
+    },
+    {
+      "id": "dakota_tax",
+      "label": "Dakota County (Esri)",
+      "county": "Dakota",
+      "status": "needs_recording",
+      "entry_url": "https://gis.co.dakota.mn.us/PropertyInformation/",
+      "landmark": "Dakota County Government Center, Hastings",
+      "notes": "The search box is a suggestion combobox: type, pause, click the suggestion, then open the info panel. That suggestion click is the step automation is missing.",
+      "adapter": "dakota_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Type the landmark address into the search box, pause, and click the suggestion.",
+        "Open the property info panel.",
+        "Stop on the info panel and download the .json."
+      ]
+    },
+    {
+      "id": "carver_tax",
+      "label": "Carver County (Esri)",
+      "county": "Carver",
+      "status": "needs_recording",
+      "entry_url": "https://gis.carvercountymn.gov/property/",
+      "landmark": "Carver County Government Center, Chaska",
+      "notes": "Same Esri suggestion-widget pattern as Dakota: the suggestion click is what the recipe needs.",
+      "adapter": "carver_tax.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Type the landmark address, pause, and click the suggestion.",
+        "Open the tax summary panel.",
+        "Stop on that panel and download the .json."
+      ]
+    },
+    {
+      "id": "mcro_courts",
+      "label": "MCRO court search",
+      "county": null,
+      "status": "needs_recording",
+      "entry_url": "https://publicaccess.courts.state.mn.us/",
+      "landmark": "Business name search for 'Target Corporation' (no client names)",
+      "notes": "Record a Business name search (least PII). Select the relevant case categories before searching so the recipe captures the filter, not just the name. Never record a client name.",
+      "adapter": "mcro_courts.json",
+      "steps": [
+        "Open the recorder entry URL.",
+        "Choose Business name search.",
+        "Select the relevant case categories (civil, probate, dissolution, foreclosure, eviction, tax warrant).",
+        "Run the search with 'Target Corporation' and open one result header.",
+        "Stop on the results or case header and download the .json."
+      ]
+    }
+  ]
+}

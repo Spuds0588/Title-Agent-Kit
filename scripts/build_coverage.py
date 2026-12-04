@@ -6,6 +6,7 @@
 - the coverage table inside `index.html` (between the coverage markers)
 - `packs/mn/COVERAGE.md` — the full county/site coverage doc
 - `extension/RECORDING_GUIDE.md` — the per-site capture guide for the owner
+- `extension/walkthroughs.json` — what the recorder's guide side panel shows
 
     python3 scripts/build_coverage.py            # regenerate
     python3 scripts/build_coverage.py --check    # exit 1 if anything is stale
@@ -30,6 +31,7 @@ COVERAGE = os.path.join("packs", "mn", "coverage.json")
 INDEX = "index.html"
 COVERAGE_DOC = os.path.join("packs", "mn", "COVERAGE.md")
 GUIDE = os.path.join("extension", "RECORDING_GUIDE.md")
+WALKTHROUGHS = os.path.join("extension", "walkthroughs.json")
 
 DISCLAIMER = (
     "AUTOMATED PRE-CHECK ONLY — NOT A TITLE SEARCH, COMMITMENT, OR LEGAL "
@@ -256,6 +258,31 @@ def render_guide(data: dict) -> str:
     return "\n".join(out)
 
 
+def render_walkthroughs(data: dict, include_synthetic: bool = False) -> str:
+    """The guide side panel's data: one entry per site, same source as every other claim."""
+    sites = []
+    for site in public_sites(data, include_synthetic):
+        sites.append({
+            "id": site["id"],
+            "label": site.get("label") or site["id"],
+            "county": site.get("county"),
+            "status": site.get("status"),
+            "entry_url": site.get("recorder_entry") or "",
+            "landmark": site.get("landmark") or "",
+            "notes": site.get("notes") or "",
+            "adapter": (site.get("adapters") or [None])[0],
+            "steps": list(site.get("guide_steps") or []),
+        })
+    payload = {
+        "schema_version": 1,
+        "generated_by": "scripts/build_coverage.py",
+        "source": COVERAGE.replace(os.sep, "/"),
+        "disclaimer": DISCLAIMER,
+        "sites": sites,
+    }
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+
+
 def build(root: str, include_synthetic: bool = False) -> dict:
     """Return {relative_path: new_content} for every generated file."""
     data = load(root)
@@ -265,6 +292,7 @@ def build(root: str, include_synthetic: bool = False) -> dict:
         INDEX: render_index(data, current, include_synthetic),
         COVERAGE_DOC: render_coverage_doc(data),
         GUIDE: render_guide(data),
+        WALKTHROUGHS: render_walkthroughs(data, include_synthetic),
     }
 
 
