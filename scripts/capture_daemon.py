@@ -741,6 +741,16 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, payload: dict, code: int = 200) -> None:
         self._send(code, json.dumps(payload).encode("utf-8"), "application/json")
 
+    @staticmethod
+    def _log(path: str, state: dict | None = None, code: int = 200) -> None:
+        """One line per state change: a session that ends without a trace can be read back."""
+        state = state or {}
+        print(f"request {path} {code}: site={state.get('site')}"
+              f" recording={state.get('recording')} fields={state.get('fields') or 0}"
+              f" saved={len(state.get('saved') or [])}"
+              f" next={state.get('next') or '-'}"
+              f" error={(state.get('error') or '-')[:80]}", flush=True)
+
     def do_GET(self) -> None:  # noqa: N802 - http.server API
         path = urllib.parse.urlparse(self.path).path
         if path in ("/", "/index.html"):
@@ -771,7 +781,9 @@ class Handler(BaseHTTPRequestHandler):
                 site = pick_site(SITES, body.get("site"))
                 with SESSION_LOCK:
                     SESSION = Session(site)
-                    self._json(SESSION.start(url=body.get("url")))
+                    state = SESSION.start(url=body.get("url"))
+                self._log(path, state)
+                self._json(state)
                 return
             if path == "/poll":
                 if not SESSION:
@@ -786,6 +798,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 with SESSION_LOCK:
                     state = SESSION.done()
+                self._log(path, state)
                 self._json(state)
                 if state.get("error"):
                     return
@@ -801,7 +814,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"error": "not started"}, 409)
                     return
                 with SESSION_LOCK:
-                    self._json(SESSION.cancel())
+                    state = SESSION.cancel()
+                self._log(path, state)
+                self._json(state)
                 stop_app()
                 return
             if path == "/shutdown":
@@ -809,6 +824,7 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
         except Exception as error:  # noqa: BLE001 - report to the UI, do not crash the app
+            print(f"request {path} failed: {error}", file=sys.stderr, flush=True)
             self._json({"error": str(error)}, 500)
             return
         self._json({"error": "not found"}, 404)

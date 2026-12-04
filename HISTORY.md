@@ -46,6 +46,27 @@ panel (`window.__TAK_SITE.id = mock_two`) and no leftover events (trace two's on
 was its own `pin`), and the second Done reported `complete` with both traces in the
 batch file. 280 tests, `validate.py` clean, `build_coverage.py --check` clean.
 
+### A session that ends without a trace is now readable
+
+The first live queue (Dakota → Carver → MCRO) ended after the owner's Dakota lookup
+with no trace saved, no error on stderr and exit code 0 — nothing in the log said
+which request did it. So the daemon now prints one line per state-changing request:
+
+```
+request /done 200: site=dakota_tax recording=False fields=12 saved=1 next=Carver County error=-
+request /done 200: site=dakota_tax recording=True fields=0 saved=0 next=- error=No result fields on this page
+```
+
+It also confirms **Quit without saving** before discarding a capture, because that
+button is the only path that closes the app with `saved=[]`. The app is now started
+with `setsid -f` so the recording outlives the shell that launched it.
+
+Dakota's portal is an Esri Experience Builder app: its search suggestion and panels
+are not reachable with `document.querySelectorAll`, and the tax-statement pages that
+open from it carry only PDF links, so a capture that finishes there is refused
+("No result fields"). Which of its panels `__TAK_CAPTURE` can read is still unverified;
+the next Dakota pass has to finish on the property panel and say so if it is refused.
+
 ## 2026-12-04 — recording and replay now follow a tab that opens
 
 Scott's parcel menu opens the tax detail in a **new tab**. The recorder stayed pinned

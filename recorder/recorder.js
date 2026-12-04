@@ -432,6 +432,8 @@
     });
 
     shadow.getElementById("quit").addEventListener("click", function () {
+      // Quit throws the work away. Ask first: a misclick here costs a whole county.
+      if (!window.confirm("Discard this recording? Nothing will be saved.")) return;
       message("Discarding this recording…", "warn");
       post("/cancel", {}).catch(function () { /* the app is closing anyway */ });
     });
