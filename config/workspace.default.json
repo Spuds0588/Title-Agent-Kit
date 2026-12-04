@@ -52,7 +52,7 @@
   "email": {
     "primary_mode": "web_builder",
     "web_provider": "gmail_web",
-    "defect_builder_url": "https://spuds0588.github.io/Title-Agent-Kit/",
+    "defect_builder_url": "https://spuds0588.github.io/Title-Agent-Kit/defect_builder.html",
     "include_eml": false,
     "copy_fallback": true
   },

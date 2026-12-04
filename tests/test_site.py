@@ -1,0 +1,111 @@
+"""Tests for the published GitHub Pages site.
+
+The landing page is the project's front door, so its SEO/AEO metadata, author
+credit, links and the Pages build wiring are checked here rather than by hand.
+No dependencies: HTML is read as text and the JSON-LD block is parsed as JSON.
+"""
+
+import json
+import os
+import re
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INDEX = os.path.join(ROOT, "index.html")
+LLMS = os.path.join(ROOT, "llms.txt")
+PAGES = os.path.join(ROOT, ".github", "workflows", "pages.yml")
+
+LINKEDIN = "https://www.linkedin.com/in/coreytburns/"
+GITHUB_REPO = "https://github.com/Spuds0588/Title-Agent-Kit"
+
+
+def read(path):
+    with open(path, "r", encoding="utf-8") as handle:
+        return handle.read()
+
+
+class SiteTests(unittest.TestCase):
+    def setUp(self):
+        self.html = read(INDEX)
+
+    def test_structured_data_parses_and_credits_the_author(self):
+        blocks = re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', self.html, re.S)
+        self.assertTrue(blocks, "no JSON-LD block")
+        graph = []
+        for block in blocks:
+            data = json.loads(block)  # raises if the metadata is malformed
+            graph.extend(data.get("@graph", [data]))
+        types = {node.get("@type"): node for node in graph}
+
+        app = types.get("SoftwareApplication")
+        self.assertIsNotNone(app, sorted(types))
+        self.assertEqual(app["offers"]["price"], "0")
+        self.assertEqual(app["applicationCategory"], "BusinessApplication")
+        self.assertEqual(app["author"]["@id"], "https://spuds0588.github.io/Title-Agent-Kit/#corey")
+
+        person = types.get("Person")
+        self.assertEqual(person["name"], "Corey Burns")
+        self.assertIn(LINKEDIN, person["sameAs"])
+        self.assertIn("https://github.com/Spuds0588", person["sameAs"])
+
+        faq = types.get("FAQPage")
+        self.assertGreaterEqual(len(faq["mainEntity"]), 8)
+        for question in faq["mainEntity"]:
+            self.assertTrue(question["name"].endswith("?"))
+            self.assertGreater(len(question["acceptedAnswer"]["text"]), 40)
+
+    def test_required_seo_metadata(self):
+        for pattern in (
+            r"<title>[^<]{20,}</title>",
+            r'<meta name="description" content="[^"]{80,}"',
+            r'<link rel="canonical" href="https://spuds0588\.github\.io/Title-Agent-Kit/"',
+            r'<meta property="og:title"',
+            r'<meta property="og:description"',
+            r'<meta property="og:url"',
+            r'<meta name="twitter:card"',
+            r'<meta name="robots" content="index',
+            r'<html lang="en">',
+            r'<meta name="author" content="Corey Burns"',
+        ):
+            self.assertRegex(self.html, pattern)
+
+    def test_author_credit_and_links(self):
+        self.assertEqual(len(re.findall(r"<h1", self.html)), 1, "exactly one h1")
+        self.assertIn("Built and maintained by <strong>Corey Burns</strong>", self.html)
+        self.assertIn(LINKEDIN, self.html)
+        self.assertIn(GITHUB_REPO, self.html)
+        self.assertIn('rel="me author"', self.html)
+
+    def test_internal_anchors_resolve(self):
+        ids = set(re.findall(r'\sid="([^"]+)"', self.html))
+        for target in re.findall(r'href="#([^"]+)"', self.html):
+            self.assertIn(target, ids, f"dead anchor #{target}")
+
+    def test_no_third_party_scripts_or_fonts(self):
+        self.assertNotRegex(self.html, r"<script[^>]+src=")
+        self.assertNotRegex(self.html, r"https?://fonts\.")
+        self.assertNotIn("<iframe", self.html)
+
+    def test_llms_txt_names_the_author_and_the_limits(self):
+        text = read(LLMS)
+        self.assertIn("Corey Burns", text)
+        self.assertIn(LINKEDIN, text)
+        self.assertIn(GITHUB_REPO, text)
+        self.assertIn("not a title search", text.lower())
+
+    def test_pages_workflow_publishes_page_builder_and_metadata(self):
+        workflow = read(PAGES)
+        self.assertIn("cp index.html _site/index.html", workflow)
+        self.assertIn("cp templates/defect_builder.html _site/defect_builder.html", workflow)
+        for name in ("llms.txt", "robots.txt", "sitemap.xml"):
+            self.assertIn(f"cp {name} _site/{name}", workflow)
+        self.assertIn("coreytburns", workflow)
+
+    def test_legacy_builder_links_are_forwarded(self):
+        """Installs configured with the old root URL must still open the builder."""
+        self.assertIn('location.replace("defect_builder.html" + location.hash)', self.html)
+
+
+if __name__ == "__main__":
+    unittest.main()

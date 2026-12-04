@@ -9,6 +9,10 @@ with saved evidence, and prepares defect follow-up drafts.
 > This kit reduces portal clicking and surfaces problems early. It does not
 > examine title, cure defects, or clear anything for closing or insuring.
 
+**Plain-English site:** <https://spuds0588.github.io/Title-Agent-Kit/> — what it
+does, three-step setup with the copy-paste prompt, coverage by county, and FAQ.
+Built by [Corey Burns](https://www.linkedin.com/in/coreytburns/).
+
 - **No git, no terminal, no API keys.** Zip download + local AI tool.
 - **No paid records.** Free public portals only, sequential and rate-limited.
 - **No auto-send.** Every email is a draft a human reviews.

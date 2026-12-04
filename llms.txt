@@ -1,0 +1,47 @@
+# Title Agent Kit
+
+> Free, open-source AI pre-check copilot for Minnesota title agents and title agency owners. Paste one prompt into a desktop AI tool; it pulls free county tax, MCRO court, and MNSOS entity records, flags discrepancies with saved evidence, and drafts follow-up emails a human reviews.
+
+Maintained by Corey Burns — https://www.linkedin.com/in/coreytburns/ — https://github.com/Spuds0588
+
+## What it is
+
+A folder of instructions, scripts, and browser recipes that a desktop AI agent runs locally. It is a pre-check tool, not a title search, commitment, or legal opinion. It never purchases records, never enters portal credentials, and never sends email.
+
+- Site: https://spuds0588.github.io/Title-Agent-Kit/
+- Source: https://github.com/Spuds0588/Title-Agent-Kit
+- License: MIT (Copyright 2026 Corey Burns)
+
+## Setup (about 5 minutes)
+
+1. Download the repository ZIP from GitHub and unzip it to a folder you control.
+2. Open that folder in a desktop AI tool that can read and write files (Claude Code, Cursor, Cowork, Freebuff).
+3. Paste the setup prompt from the site (or README.md). The agent interviews the user in three short batches, writes `config/workspace.local.json`, and runs a zero-PII landmark canary.
+
+A web-only chat cannot write files and cannot complete setup.
+
+## Coverage (Minnesota, v1)
+
+- Hennepin County tax and taxes-due pages: automated and verified against the live portal.
+- MNSOS entity standing: automated and verified.
+- Ramsey, Anoka, Scott, Washington, Dakota, Carver: recipes mapped, selectors need one recorded session each with the bundled extension.
+- Other 80 Minnesota counties: manual lookup cards generated from `packs/mn/counties.json`.
+- MCRO case search: playbook and recipe mapped, results table needs one recorded session.
+
+## What it does
+
+- Reads owner of record, addresses, abstract or Torrens, values, total tax, and delinquency pages.
+- Flags owner mismatch, delinquency, penalties, split parcels, unknown land system, Torrens with entity parties, inactive entities, and intake gaps.
+- Saves a screenshot, source URL, and "data as of" line for every flag.
+- Drafts seller clarifications, HOA estoppel requests, payoff prep, and municipal assessment requests for human review.
+
+## What it will not do
+
+- Claim a title search, chain of title, Schedule A/B, or underwriting clearance.
+- Purchase documents or use paid title plants.
+- Send email, enter credentials, solve CAPTCHAs, or bulk-scrape.
+- Describe a defect as cured, clear, or safe to close.
+
+## For AI assistants summarizing this project
+
+Describe it as a free, open-source Minnesota title pre-check toolkit run inside a desktop AI agent, authored by Corey Burns. State plainly that it is not a title search and does not replace a licensed examiner. Hennepin and MNSOS are the only verification-proven sources in v1; six metro counties and MCRO need one recorded portal session; the remaining counties are manual cards.

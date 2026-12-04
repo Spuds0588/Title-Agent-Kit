@@ -3,10 +3,12 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-05:** 97 tests green (~3.2 s, one opt-in live test skipped by
+**State as of 2026-12-05:** 105 tests green (~3.2 s, one opt-in live test skipped by
 default). Hennepin (parcel + delinquency) and MNSOS are proven through the shipped
 runner by `scripts/verify_live_adapters.py`. The recorder's results-page capture
-and the recording→adapter converter both run under test now.
+and the recording→adapter converter both run under test. GitHub Pages now serves a
+plain-English landing page at the site root, with the Defect Builder moved to
+`/defect_builder.html`.
 
 **Everything left in this file needs the product owner.** There is nothing else
 self-contained to build without a recording, an account, or a publish decision.
@@ -74,6 +76,16 @@ python3 packs/mn/rpa/runner.py --county <County> --parcel <landmark PID> --heade
       needs a Windows machine.
 
 ## 3. Closed 2026-12-05 (do not redo)
+
+- [x] **Landing page for GitHub Pages** (`index.html`): plain-English setup in
+      three steps with a copy-paste prompt, coverage table, guardrails, FAQ,
+      JSON-LD (`SoftwareApplication`, `HowTo`, `FAQPage`, `Person`), author credit
+      in the footer and in metadata, plus `llms.txt`, `robots.txt` and
+      `sitemap.xml`. Seven tests in `tests/test_site.py` guard the metadata, links,
+      anchors, single-h1 rule and Pages workflow wiring.
+- [x] **Defect Builder moved to `/defect_builder.html`** so the root can be the
+      landing page; hash links from older installs forward automatically and
+      `config/workspace.default.json` points at the new URL.
 
 - [x] **Recorder capture harness.** `tests/test_capture_page_fields.py` injects
       `extension/content.js` verbatim into headless Chrome over a fixtures results

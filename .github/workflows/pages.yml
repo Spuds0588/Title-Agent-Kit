@@ -1,13 +1,17 @@
 name: pages
 
-# Publishes the Defect Request Builder so agents can hand a human a clickable
-# https:// link. Only the builder and its vendored composer are published —
-# no config, no orders, no scripts.
+# Publishes the public site: the landing page at /, the Defect Request Builder at
+# /defect_builder.html, and the crawler/LLM metadata files. Only public marketing
+# and builder assets are published — no config, no orders, no scripts.
 
 on:
   push:
     branches: [main]
     paths:
+      - "index.html"
+      - "llms.txt"
+      - "robots.txt"
+      - "sitemap.xml"
       - "templates/defect_builder.html"
       - "vendor/maillayer.js"
       - ".github/workflows/pages.yml"
@@ -30,11 +34,19 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/vendor
-          cp templates/defect_builder.html _site/index.html
+          cp index.html _site/index.html
+          cp templates/defect_builder.html _site/defect_builder.html
           cp vendor/maillayer.js _site/vendor/maillayer.js
+          cp llms.txt _site/llms.txt
+          cp robots.txt _site/robots.txt
+          cp sitemap.xml _site/sitemap.xml
           # Fail the build rather than publish a page that cannot load its composer.
           grep -q "MailLayer" _site/vendor/maillayer.js
-          grep -q "vendor/maillayer.js" _site/index.html
+          grep -q "vendor/maillayer.js" _site/defect_builder.html
+          # The landing page must keep the builder link and the author credit.
+          grep -q "defect_builder.html" _site/index.html
+          grep -q "coreytburns" _site/index.html
+          grep -q "Corey Burns" _site/llms.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

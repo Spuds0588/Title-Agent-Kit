@@ -5,6 +5,57 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
+## 2026-12-05 (later still) — public landing page for GitHub Pages
+
+The repo could be found on GitHub but not *understood* in thirty seconds: the
+README leads with an autonomy caveat, and the only published URL was the Defect
+Builder. Pages is enabled on `main`, so the root now serves a page for title agents
+and agency owners rather than a tool.
+
+### What shipped
+
+- **`index.html`** — one self-contained page, no external scripts, fonts or
+  images (an inline SVG mark only). Structure: what it does in plain English,
+  setup front and centre as three steps with the copy-paste prompt and a copy
+  button, an honest coverage table (Hennepin and MNSOS automated; six metro
+  counties and MCRO need one two-minute recording; 80 counties manual), a
+  "what it will never do" guardrail list, an eight-question FAQ built from
+  `<details>` so it works without JavaScript, and the disclaimer in plain words.
+- **Credit** — footer: "Built and maintained by Corey Burns" with LinkedIn and
+  GitHub links; metadata: `author`/`creator`/`publisher`, `rel="me author"`, and a
+  JSON-LD `Person` node (`@id` referenced by the app's `author`, `creator` and
+  `maintainer`) carrying `sameAs` for LinkedIn and GitHub.
+- **AEO files** — `llms.txt` (project summary, setup, coverage, limits, author and
+  a section telling assistants how to describe the project honestly),
+  `robots.txt`, and `sitemap.xml` with the two published URLs.
+- **SEO/AEO metadata** — title, description, canonical, Open Graph and Twitter
+  cards, robots directives, `theme-color`, plus a JSON-LD `@graph` with
+  `SoftwareApplication` (free `Offer`, `featureList`, `audience`), `HowTo` for the
+  three setup steps, `FAQPage` mirroring the visible answers, `WebSite`, `Person`.
+
+### Pages wiring changed, old links kept working
+
+The workflow previously published the Defect Builder *as* the site root. The root
+is now the landing page and the builder moved to `/defect_builder.html`, so
+`email.defect_builder_url` changed in `config/workspace.default.json`. Installs
+configured with the old root URL would have opened the marketing page instead of
+their draft, so the landing page forwards any `#<payload>` hash longer than 40
+characters to `defect_builder.html` with the hash intact. The workflow assembles
+`_site` from `index.html`, `templates/defect_builder.html`, `vendor/maillayer.js`,
+`llms.txt`, `robots.txt` and `sitemap.xml`, and fails the build if the builder
+cannot find its composer or the landing page loses its builder link or credit.
+
+### Verified
+
+- 105 tests pass (8 new in `tests/test_site.py`: JSON-LD parses and credits the
+author, required meta, single `h1`, footer credit and both links, no dead
+anchors, no third-party scripts or fonts, `llms.txt` content, Pages workflow
+wiring, legacy hash forwarding).
+- `scripts/validate.py` OK; inline script passes `node --check`; the Pages build
+  was simulated locally and every published path returned 200
+  (`/`, `/defect_builder.html`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`,
+  `/vendor/maillayer.js`).
+
 ## 2026-12-05 (later) — the capture path now runs for real, and the verifier is tested
 
 The previous session added results-page capture to the recorder and admitted it had
