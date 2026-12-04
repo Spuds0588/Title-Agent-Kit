@@ -72,6 +72,11 @@ python3 packs/mn/rpa/runner.py --county <County> --parcel <landmark PID> --heade
       claims stay unproven until this happens.
 - [ ] **P2-2** Populate `counties.json` domains for the 80 manual counties from a
       source you trust; deliberately `null` rather than guessed.
+- [ ] **P1-6 Pages source.** Pages currently deploys from the branch root, so the
+      whole repository (tests, skills, config schema) is mirrored onto the site.
+      Switching Settings → Pages → Source to "GitHub Actions" publishes only the
+      assembled `_site` (landing page, builder, metadata). The site works either
+      way — this is hygiene, and a repo-settings change only you can make.
 - [ ] **P2-6** Windows path audit for `update_kit.py` and the runner profile dir —
       needs a Windows machine.
 

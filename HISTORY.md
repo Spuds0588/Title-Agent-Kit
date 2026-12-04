@@ -45,12 +45,47 @@ characters to `defect_builder.html` with the hash intact. The workflow assembles
 `llms.txt`, `robots.txt` and `sitemap.xml`, and fails the build if the builder
 cannot find its composer or the landing page loses its builder link or credit.
 
+### Deployment reality, discovered by checking instead of assuming
+
+The deploy job reported success, and `/` served the new landing page — which would
+have been enough to claim done. Probing the live site said otherwise:
+`/defect_builder.html` was **404**, while `/README.md` and `/AGENTS.md` returned
+200. That is the signature of Pages serving the **branch root** (the older
+"deploy from a branch" mode), not this repo's `_site` artifact: the whole
+repository is mirrored, and files that only exist in the assembled `_site` are not
+there. `api.github.com/repos/.../deployments` confirmed deployments for both
+`main` commits, and the branch build is what answers requests.
+
+Fix that works in both modes without duplicating the builder: a root
+`defect_builder.html` bridge that forwards to `templates/defect_builder.html` with
+the `#payload` hash intact. Under branch mode that is a real page forwarding to a
+real builder; the builder already resolves `../vendor/maillayer.js`, so its
+composer loads from `/vendor/maillayer.js` (200). Under artifact mode the
+workflow publishes the real builder at `/defect_builder.html` and the bridge is
+never uploaded. `TODO.md` records the cleaner long-term setting (switch Pages
+source to GitHub Actions) as an owner decision, because branch mode also publishes
+`tests/`, `skills/` and the config schema — harmless for a public repo, but noise.
+
+### CI was red before this work, and is now green
+
+The `ci` workflow failed on "Disclaimer survives in every skill" for this commit
+**and for the two commits before it**. `skills/onboard-shop/SKILL.md` and
+`packs/_template/PACK.md` were the only content files missing the mandatory notice;
+both now carry it verbatim rather than the guard being relaxed, and
+`tests/test_disclaimers.py` runs the same rule locally so it fails before a push.
+
 ### Verified
 
-- 105 tests pass (8 new in `tests/test_site.py`: JSON-LD parses and credits the
+- Live site (branch deployment): `/` = landing page with 6 LinkedIn references and
+  9 GitHub references, `/llms.txt` served with the author line, `/robots.txt` and
+  `/sitemap.xml` 200, canonical URL correct, and `/defect_builder.html` now 200 and
+  forwarding to the builder.
+- CI and the Pages build are green on `42e6843` and the follow-up commit.
+- 105 tests pass (10 new in `tests/test_site.py`: JSON-LD parses and credits the
 author, required meta, single `h1`, footer credit and both links, no dead
 anchors, no third-party scripts or fonts, `llms.txt` content, Pages workflow
-wiring, legacy hash forwarding).
+wiring, the root→template builder bridge, the published builder URL in the
+default config, and legacy hash forwarding).
 - `scripts/validate.py` OK; inline script passes `node --check`; the Pages build
   was simulated locally and every published path returned 200
   (`/`, `/defect_builder.html`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`,

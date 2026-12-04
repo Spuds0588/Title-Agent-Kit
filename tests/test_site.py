@@ -102,6 +102,22 @@ class SiteTests(unittest.TestCase):
             self.assertIn(f"cp {name} _site/{name}", workflow)
         self.assertIn("coreytburns", workflow)
 
+    def test_root_builder_bridge_targets_the_real_template(self):
+        """Pages serves this repository's root, where the builder lives under
+        templates/. The root file must forward, hash included, instead of
+        pretending to be the builder."""
+        bridge = read(os.path.join(ROOT, "defect_builder.html"))
+        self.assertIn('location.replace("templates/defect_builder.html" + (location.hash || ""))', bridge)
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, "templates", "defect_builder.html")))
+        self.assertIn("../vendor/maillayer.js", read(os.path.join(ROOT, "templates", "defect_builder.html")))
+
+    def test_default_config_points_at_the_published_builder(self):
+        config = json.loads(read(os.path.join(ROOT, "config", "workspace.default.json")))
+        self.assertTrue(
+            config["email"]["defect_builder_url"].endswith("/defect_builder.html"),
+            config["email"]["defect_builder_url"],
+        )
+
     def test_legacy_builder_links_are_forwarded(self):
         """Installs configured with the old root URL must still open the builder."""
         self.assertIn('location.replace("defect_builder.html" + location.hash)', self.html)
