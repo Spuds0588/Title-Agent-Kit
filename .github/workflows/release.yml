@@ -4,8 +4,8 @@ name: release
 # a prompt that fetches:
 #   https://github.com/Spuds0588/Title-Agent-Kit/releases/latest/download/Title-Agent-Kit.zip
 # so this workflow is what makes that URL work. The zip is built with `git archive`
-# and no prefix, which puts AGENTS.md and skills/ at the archive root — the level
-# the prompt tells the agent to open after unzipping.
+# and no prefix, which puts AGENTS.md and skills/ at the archive root — the level the
+# prompt tells the agent to open after unzipping.
 
 on:
   push:
@@ -39,15 +39,30 @@ jobs:
           import os, zipfile
           path = "dist/Title-Agent-Kit.zip"
           names = zipfile.ZipFile(path).namelist()
-          for required in ("AGENTS.md", "README.md", "skills/onboard-shop/SKILL.md",
-                           "packs/mn/PACK.md", "scripts/validate.py", "extension/manifest.json"):
-              if required not in names:
-                  raise SystemExit(f"ERROR: {required} is not at the zip root")
+          required = ("AGENTS.md", "README.md", "skills/onboard-shop/SKILL.md",
+                      "packs/mn/PACK.md", "scripts/validate.py", "extension/manifest.json")
+          for name in required:
+              if name not in names:
+                  raise SystemExit(f"ERROR: {name} is not at the zip root")
           leaked = [n for n in names if n.startswith(("orders/", "config/workspace.local.json", ".git/"))]
           if leaked:
               raise SystemExit(f"ERROR: private files in the zip: {leaked[:5]}")
           print(f"{len(names)} files, root layout ok, {os.path.getsize(path)} bytes")
           PY
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'NOTES'
+          Free, open-source AI pre-check copilot for Minnesota title agents.
+
+          Download Title-Agent-Kit.zip, unzip it into a folder (the archive has no
+          wrapper folder), open that folder in a desktop AI tool, and paste the setup
+          prompt from https://spuds0588.github.io/Title-Agent-Kit/ — the agent reads
+          AGENTS.md and runs skills/onboard-shop/SKILL.md.
+
+          Automated pre-check only — not a title search, commitment, or legal opinion.
+          Verify all public records directly before closing or insuring.
+          NOTES
 
       - name: Publish the release
         env:
@@ -61,14 +76,6 @@ jobs:
             gh release create "$TAG" dist/Title-Agent-Kit.zip \
               --title "Title Agent Kit $TAG" \
               --verify-tag \
-              --notes "Free, open-source AI pre-check copilot for Minnesota title agents.
-
-Download \`Title-Agent-Kit.zip\`, unzip it into a folder (the archive has no wrapper
-folder), open that folder in a desktop AI tool, and paste the setup prompt from
-https://spuds0588.github.io/Title-Agent-Kit/ — the agent reads AGENTS.md and runs
-skills/onboard-shop/SKILL.md.
-
-Automated pre-check only — not a title search, commitment, or legal opinion. Verify
-all public records directly before closing or insuring."
+              --notes-file release-notes.md
           fi
-          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "\\(.name) \\(.size) bytes")'
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "\(.name) \(.size) bytes")'
