@@ -51,6 +51,31 @@ Fill placeholders, keep the tone short and factual, and never state a legal
 conclusion ("this cures the defect"). The draft asks a question or requests a
 document.
 
+## Worked example — Gmail MCP (draft only)
+
+`email.primary_mode = email_mcp` and a Gmail MCP is connected. Alert:
+`TAX_DELINQUENT` on order `2026-0417`.
+
+1. Build the payload with the allowlist above. Address, role, defect summary,
+   signature. No parcel ID, no amounts from a credit report, no SSN.
+2. Create **one** draft with the MCP's draft tool:
+   - to: the seller's address from the order
+   - subject: `Pre-check items — 1234 Main St, Anoka (order 2026-0417)`
+   - body: rendered `templates/seller_info_clarification.md` + the attachment
+     reminder + the mandatory disclaimer
+3. Report the draft (subject + recipient) to the human. Never call a send tool,
+   and never schedule one.
+4. Track it:
+
+   ```bash
+   python3 app/scripts/state_manager.py set-followup --key <key> \
+     --defect-id tax-delinquent --next-date <today+7> --channel email
+   ```
+
+If the MCP call fails, fall back to the defect-builder link and say plainly that
+no draft was created. Do not silently retry into a different account, and do not
+paste the body into chat as a substitute for the draft unless asked.
+
 ## Attachment reminder
 
 Every web-compose path loses attachments. Always add:

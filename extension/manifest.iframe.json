@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Title Agent Kit Recorder (iframes)",
+  "version": "1.0.0",
+  "description": "Same recorder, but the content script also attaches inside iframes. Use only on portals that embed their search in a frame (Washington is a candidate).",
+  "permissions": ["storage", "downloads", "activeTab", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Title Agent Kit Recorder (iframes)"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}

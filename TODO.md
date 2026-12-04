@@ -1,26 +1,30 @@
 # TODO — Title Agent Kit
 
 Living task board. `HISTORY.md` records what is done and what was learned; this
-file records what is left, in priority order. Update both at the end of a session.
+file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-05:** v1.0.0 built and tested (71 tests). Hennepin (parcel +
-delinquency) and MNSOS are **proven through the shipped runner** by
-`scripts/verify_live_adapters.py` (3/3 pass, `live_checks.json` baselines).
-6 of 7 metro counties + MCRO remain `recipe_unverified` (mapped, one recorded
-session needed each); 80 counties manual.
+**State as of 2026-12-05:** 97 tests green (~3.2 s, one opt-in live test skipped by
+default). Hennepin (parcel + delinquency) and MNSOS are proven through the shipped
+runner by `scripts/verify_live_adapters.py`. The recorder's results-page capture
+and the recording→adapter converter both run under test now.
 
-A recording is now one command away from an adapter
-(`scripts/recording_to_adapter.py`), and the recorder captures the results-page
-labels that the converter needs. **The only thing still blocking more automation
-is the recordings themselves**, plus one smoke test of the recorder's new capture
-(P0-11).
+**Everything left in this file needs the product owner.** There is nothing else
+self-contained to build without a recording, an account, or a publish decision.
 
 ---
 
-## P0 — Needs a recorded portal session (the only thing blocking more automation)
+## 1. Needs your recordings (2 minutes each)
 
-Record once with `app/extension/` (see `extension/RECORDING_CHECKLIST.md`), then
-promote the adapter from `recipe_unverified` to `automated`.
+Record once with `extension/` (see `extension/RECORDING_CHECKLIST.md`), **stopping
+on the results page**, then:
+
+```bash
+python3 scripts/recording_to_adapter.py --recording <file>.json --county <County> \
+    --merge packs/mn/rpa/adapters/<county>_tax.json \
+    --write packs/mn/rpa/adapters/<county>_tax.json
+python3 scripts/validate.py
+python3 packs/mn/rpa/runner.py --county <County> --parcel <landmark PID> --headed --json
+```
 
 | # | Portal | What the recording must capture | Blocks |
 |---|---|---|---|
@@ -32,93 +36,74 @@ promote the adapter from `recipe_unverified` to `automated`.
 | P0-6 | **Dakota** (Esri) | suggestion-select + info panel | 1 metro county |
 | P0-7 | **Carver** (Esri) | suggestion-select + tax summary | 1 metro county |
 
-Each recording: 2 minutes, public landmark only, export JSON, merge into
-`packs/mn/rpa/adapters/<county>_tax.json`, set `verified_utc`, run
-`scripts/validate.py`, then one real lookup to confirm.
+- [ ] **P0-11 Recorder smoke test.** Your first recording should show a non-empty
+      `page_fields` array in the exported JSON. The capture function is covered by
+      `tests/test_capture_page_fields.py` (real headless Chrome), but the
+      popup→background wiring has only been reviewed, never clicked.
 
-## P0 — Live verification follow-ups
+### Unlocked by those recordings (do not start before)
 
-- [x] **P0-0** Adapters executed through the real runner against live portals
-      (`hennepin_tax`, `hennepin_tax_due`, `mnsos_entities`) — see `HISTORY.md`
-      2026-12-04 (later). Three extraction bugs found and fixed.
-- [x] **P0-0a Baseline currency.** Policy: a moved value is `data_drift`, never an
-      adapter failure, and the verifier now prints the exact replacement lines
-      (`baseline_suggestion`) to paste into `live_checks.json`. Refreshing a
-      baseline is a deliberate edit in the same commit that documents it — the
-      verifier still exits `1` until someone does it.
-- [ ] **P0-11 Recorder field capture smoke test.** The extension now reads
-      label/value pairs off the results page when you press Stop. That code is
-      syntax-checked only; it has not run in a real browser. Record one portal and
-      confirm the export contains a non-empty `page_fields` array.
-- [ ] **P0-0b The verifier is not in CI**, by design (no government traffic from
-      shared runners). Consider a `workflow_dispatch`-only job with a manual
-      trigger, or leave it local. Do not put it on a schedule.
-- [ ] **P0-0c** Add a live baseline for each adapters promoted from a recording,
-      in the same PR that promotes it.
+- [ ] **P0-8 Delinquency per county.** Hennepin has `hennepin_tax_due`; the others
+      show prior-year lines somewhere in their detail pages.
+- [ ] **P0-9 Land system per county.** Only Hennepin prints "Abstract or Torrens".
+      Until then the runner returns `Unknown` + `LAND_SYSTEM_UNKNOWN`.
+- [ ] **P0-0c** Add a `live_checks.json` baseline in the same commit that promotes
+      an adapter, or the promotion is a claim without evidence.
+- [ ] **P2-1** Outstate batch: St. Louis, Stearns, Olmsted, Sherburne, Wright, Rice,
+      Blue Earth, Clay, Crow Wing, Otter Tail.
+- [ ] **P2-3** Beacon reuse (Ramsey + Scott share Schneider Geospatial).
+- [ ] **P2-4** GCS reuse (Anoka + Scott share the vendor family).
 
-## P0 — Correctness gaps found during the build
+## 2. Needs your account or your decision
 
-- [ ] **P0-8 Delinquency for non-Hennepin counties.** Hennepin delinquency is now
-      automated and proven (`hennepin_tax_due`). Ramsey/Scott/Anoka portals show
-      prior-year lines somewhere — capture that in their recordings and add a
-      `*_tax_due.json` adapter or extend `extract.labels`.
-- [ ] **P0-9 Land system outside Hennepin.** `land_system` is proven only for
-      Hennepin (`Abstract or Torrens: TORRENS`). Elsewhere keep returning
-      `Unknown` and flagging `LAND_SYSTEM_UNKNOWN` — honest, but weak. Find the
-      Torrens marker per portal when its recording lands.
-- [ ] **P0-10 Municipal assessment list.** `rails.municipal_assessment_cities` is
-      a short hardcoded list. Minnesota has ~100 cities with separate assessment
-      rolls; source a real list or narrow the claim in `PACK.md`.
-
-## P1 — Product completeness
-
-- [ ] **P1-1 Cloudflare Worker relay** (`worker/`): field whitelist, 8 KB cap, IP
-      rate limit, second-pass PII scrub, server-side GitHub PAT, then set
-      `diagnostics.issue_worker_url`. Client half (`scrub_and_report.py`) is done.
-- [ ] **P1-2 Release pipeline**: tag `v1.0.0`, build the zip that
-      `update_kit.py` expects (`app/` layout), verify `install --tag` on a clean
-      folder.
-- [ ] **P1-3 Email MCP path**: `skills/defect-outreach/SKILL.md` describes it;
-      no adapter code exists because MCPs are client-specific. Document one
-      worked Gmail-MCP example.
-- [x] **P1-4 Canary harness.** No separate `canary.py`: onboarding Step 5 now runs
-      `scripts/verify_live_adapters.py --only hennepin_tax`, which already drives the
-      real runner and diffs against a zero-PII baseline. One command, one truth.
+- [ ] **P1-1 Cloudflare Worker relay** (`worker/`) for portal-issue reports:
+      field whitelist, 8 KB cap, IP rate limit, second-pass PII scrub, server-side
+      GitHub PAT. Needs your Cloudflare account + a PAT, then
+      `diagnostics.issue_worker_url`. Not started by design.
+- [ ] **P1-2 Release pipeline**: tag `v1.0.0`, build the zip `update_kit.py`
+      expects, verify `install --tag` on a clean folder. A publish step — your call.
+- [ ] **P0-0b Live verifier in CI**: `workflow_dispatch`-only job, or keep it
+      local. This decides whether shared runners send traffic to county portals,
+      which is a policy call, not a coding one.
 - [ ] **P1-5 First real order walkthrough** with a title processor: intake →
       pre-check → defect draft, timed. The `<5 min setup` / `<2 min per order`
-      metrics in the master doc are unproven until this happens.
+      claims stay unproven until this happens.
+- [ ] **P2-2** Populate `counties.json` domains for the 80 manual counties from a
+      source you trust; deliberately `null` rather than guessed.
+- [ ] **P2-6** Windows path audit for `update_kit.py` and the runner profile dir —
+      needs a Windows machine.
 
-## P2 — Coverage expansion
+## 3. Closed 2026-12-05 (do not redo)
 
-- [ ] **P2-1** Recorder-driven batch: convert the 10 highest-volume outstate
-      counties (St. Louis, Stearns, Olmsted, Sherburne, Wright, Rice, Blue Earth,
-      Clay, Crow Wing, Otter Tail) from manual to recipe.
-- [ ] **P2-2** `counties.json` manual entries: add county website domains from a
-      verified source. Deliberately `null` today rather than guessed.
-- [ ] **P2-3** Beacon reuse: Ramsey and Scott both run Schneider Geospatial
-      products; factor a shared extractor instead of two copies.
-- [ ] **P2-4** GCS reuse: Anoka and Scott share the vendor family; one adapter
-      template with per-county selector overrides.
-
-## P2 — Engineering hygiene
-
-- [ ] **P2-5** `pytest`-free but parallel: current suite runs in ~1.2 s without
-      Chrome; the e2e test adds ~4 s. Keep it that way.
-- [ ] **P2-6** Windows path audit for `update_kit.py` and the runner profile dir
-      (untested — no Windows host available during the build).
-- [x] **P2-7** `state_manager.py diff` now flattens record lists per item
-      (`flags[0].code`, `checks.<parcel>…`) instead of one before/after blob, and
-      volatile keys are skipped at every depth.
-- [ ] **P2-8** Extension: optional `all_frames` manifest variant for portals that
-      embed their search in an iframe (Washington is a candidate).
+- [x] **Recorder capture harness.** `tests/test_capture_page_fields.py` injects
+      `extension/content.js` verbatim into headless Chrome over a fixtures results
+      page and calls the shipped capture: 9 tests over `dl`, table rows, `label[for]`,
+      colon-separated lines, duplicates, empties and redaction.
+- [x] **Recording→adapter converter.** `scripts/recording_to_adapter.py` +
+      `packs/mn/rpa/recording_converter.py`, 15 tests including the real
+      `validate.check_adapters()`.
+- [x] **P0-0a Baseline currency.** `data_drift` prints the exact lines to paste
+      into `live_checks.json`; the verifier still exits `1` until a human does it.
+- [x] **P1-3 Email MCP worked example.** `skills/defect-outreach/SKILL.md` now has
+      a Gmail-MCP draft walkthrough with the failure fallback.
+- [x] **P1-4 Canary.** Onboarding Step 5 runs `verify_live_adapters --only
+      hennepin_tax`; no duplicate `canary.py`.
+- [x] **P2-5 Suite speed.** 97 tests in ~3.2 s including one headless Chrome launch.
+- [x] **P2-7 Per-record diffs.** `state_manager.py diff` reports `flags[0].code`
+      instead of a whole-list blob.
+- [x] **P2-8 iframe variant.** `extension/manifest.iframe.json`
+      (`all_frames: true`), documented in `extension/README.md`.
+- [x] **P0-10 Municipal assessments.** Claim narrowed in `packs/mn/PACK.md` §3:
+      raise the flag for any incorporated city; the config list is a starter list,
+      not an allow-list. No invented city data.
 
 ## Done (do not redo)
 
 See `HISTORY.md`. Highlights: 87-county registry, 9 adapters, CDP runner with
 circuit breaker, 5 skills, defect builder + vendored composer, PII scrubber,
 schema validator, updater with zip-slip protection, MV3 recorder extension with
-results-page label capture, recording→adapter converter, live adapter verifier
-with baselines, 71 passing tests, CI + Pages workflows.
+results-page capture, recording→adapter converter, live adapter verifier with
+baselines, 97 passing tests, CI + Pages workflows.
 
 ## Explicitly out of scope for v1 (do not build)
 

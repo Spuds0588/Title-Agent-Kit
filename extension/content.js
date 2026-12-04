@@ -451,14 +451,26 @@
 
   // ---------- results-page field capture ----------
 
+  // A recorded export must never carry an identifier that has no business in a
+  // recipe. Label-based redaction covers fields whose value looks ordinary, and
+  // the SSN pattern covers a value that is obviously an identifier.
+  const SENSITIVE_LABEL = /(social security|\bssn\b|date of birth|\bdob\b|account (number|no)|loan (number|no)|driver'?s licen[cs]e)/i;
+  const SSN_VALUE = /\b\d{3}-\d{2}-\d{4}\b/;
+
+  function redactValue(label, value) {
+    if (SENSITIVE_LABEL.test(label) || SSN_VALUE.test(value)) return "[redacted]";
+    return value;
+  }
+
   function pushPair(out, seen, label, value) {
     const cleanLabel = String(label || "")
       .replace(/\s+/g, " ")
       .replace(/:\s*$/, "")
       .trim()
       .slice(0, 80);
-    const cleanValue = String(value || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    let cleanValue = String(value || "").replace(/\s+/g, " ").trim().slice(0, 200);
     if (cleanLabel.length < 2 || !cleanValue) return;
+    cleanValue = redactValue(cleanLabel, cleanValue);
     const key = cleanLabel.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
@@ -488,6 +500,8 @@
         return cell.tagName === "TH" || cell.tagName === "TD";
       });
       if (cells.length < 2) return;
+      // A header row is column names, not a label/value pair.
+      if (cells[0].tagName === "TH") return;
       const rest = cells
         .slice(1)
         .map(function (cell) {
@@ -518,6 +532,14 @@
       pushPair(out, seen, match[1], next);
     }
     return out.slice(0, 250);
+  }
+
+  // Debug/test hook: lets a harness call the capture that the popup calls, over a
+  // page it did not have to grow through the popup UI. Read-only.
+  try {
+    window.__takCaptureFields = capturePageFields;
+  } catch (error) {
+    /* window locked down by the page; the popup path still works */
   }
 
   chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {

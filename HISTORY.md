@@ -5,6 +5,69 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
+## 2026-12-05 (later) — the capture path now runs for real, and the verifier is tested
+
+The previous session added results-page capture to the recorder and admitted it had
+never executed: syntax-checked only. That gap is closed, not deferred.
+
+### The capture runs in a real browser under test
+
+`tests/test_capture_page_fields.py` injects `extension/content.js` **verbatim** into
+headless Chrome (via the kit's own `cdp.py`), over a fixture that mirrors a county
+results page, and calls the function the script exposes. There is no copy of the
+logic in the test: if the shipped capture breaks, the test fails.
+
+Nine assertions cover `dl`/`dt`/`dd` pairs, table body rows, `label[for]` inputs,
+colon-separated "Label:" lines, duplicate labels (first value wins), empty values
+(not exported), the 250-pair bound, and redaction.
+
+Two behaviours were fixed while writing it, because building the harness made them
+obvious to check — the test passed on its first execution, so it is a regression
+guard rather than a discovery:
+
+1. **Header rows produced junk.** `<th>Business Name</th><th>Status</th>` was
+exported as a label/value pair. A row whose first cell is `<th>` is now skipped.
+2. **Nothing redacted identifiers.** A `Taxpayer ID` of `123-45-6789` and a
+`Loan Number` went straight into the export. Capture now redacts values shaped like
+an SSN and values under labels matching SSN / date of birth / account number /
+loan number / driver's license, replacing them with `[redacted]` and keeping the
+label so the field is still visible.
+
+Honest limit: the popup→background wiring (`tak:capture-fields` → `page_fields` in
+the export) is still click-untested. One real recording confirms it (`TODO.md`
+P0-11).
+
+### The verifier's decision logic is now unit-tested
+
+`tests/test_verify_live_adapters.py` covers what previously only ran against live
+government portals: every `compare` mode (`equals`, `contains`, `digits`, `money`,
+`money_any`, `absent`, `regex`, unknown), block-page detection, refused-connection
+detection, and `baseline_suggestion` (only failed expectations, 120-char bound).
+It also asserts invariants on the committed baselines: unique ids, every referenced
+adapter file exists, every check has args + a landmark + at least one expectation,
+and **no baseline may name a `recipe_unverified` county**.
+
+### Also finished (no owner needed)
+
+- **P2-8** `extension/manifest.iframe.json` — an `all_frames: true` variant for
+  portals that embed their search in a frame, instead of telling people to hand-edit
+  the manifest.
+- **P0-10** `packs/mn/PACK.md` §3 no longer implies the city list is authoritative:
+  raise `MUNICIPAL_ASSESSMENT_CHECK_REQUIRED` for any incorporated city; the list
+  is a work-sorting aid. No city data was invented.
+- **P1-3** `skills/defect-outreach/SKILL.md` gained a worked Gmail-MCP draft example,
+  including the "MCP call failed, fall back to the builder link" rule.
+- `extension/README.md` documents stop-on-results capture, redaction, the converter,
+  and the iframe variant.
+
+### Verified
+
+- 97 tests pass in ~3.2 s (one opt-in live test skipped), `scripts/validate.py` OK,
+  `node --check` clean on all extension JS and JSON parses.
+- Fresh clone of the pushed commit re-runs the suite green.
+- No adapter promoted, no county tier changed, `live_checks.json` untouched, no
+  network calls to `recipe_unverified` counties.
+
 ## 2026-12-05 — recording→adapter converter, results-page capture, per-record diffs
 
 Every remaining portal is blocked on one recorded session, so this session attacked

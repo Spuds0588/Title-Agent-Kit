@@ -29,19 +29,39 @@ extension card. No store, no review, no account.
 2. Click the extension → **Start recording** (badge turns red).
 3. Do the lookup exactly as you normally would: type the ID or address, click
    Search, open the parcel, scroll to the tax section.
-4. Click **Stop**.
+4. Click **Stop while the results page is on screen.**
 5. **Copy recipe JSON** or **Download .json**.
 
 What gets captured: the URL of each page, the label/field/selector/value of every
-input you touched, and every button you clicked. What does **not** get captured:
-cookies, passwords, network traffic, anything from other tabs, or anything you
-did while not recording.
+input you touched, every button you clicked, and the **label/value pairs printed
+on the results page** (`page_fields`). Stopping on the search form instead of the
+results means no labels are captured, and the extraction has to be filled in by
+hand.
 
-## Fill in the extract block
+Sensitive values are redacted on capture: a label like `SSN`, `Social Security`,
+`Date of birth`, `Account number` or `Loan number`, and any value shaped like a
+Social Security number, is exported as `[redacted]`. The label stays so the field
+is still visible in the recording.
 
-The recorder can see your inputs but not what you consider important in the
-results. Open the JSON and set the `extract` block from the labels printed on the
-results page:
+What does **not** get captured: cookies, passwords, network traffic, anything
+from other tabs, or anything you did while not recording.
+
+## Let the converter build the adapter
+
+```bash
+python3 scripts/recording_to_adapter.py --recording <file>.json --county <County> \
+    --merge packs/mn/rpa/adapters/<county>_tax.json \
+    --write packs/mn/rpa/adapters/<county>_tax.json
+```
+
+It maps the captured `page_fields` labels to adapter fields (`Parcel ID` →
+`parcel_id`, `Owner` → `owner_name`, `Total Tax` → `total_tax`, and so on),
+lists any label it could not map, and turns your landmark values into
+placeholders. An adapter it produces is **unverified** until a live run passes.
+
+## Or fill in the extract block by hand
+
+If a page has no useful labels on it, set the `extract` block yourself:
 
 ```json
 "extract": {
@@ -55,8 +75,9 @@ results page:
 ```
 
 `labeled_lines` is the default because parcel pages are usually label/value text,
-which survives CSS redesigns. Use `"strategy": "css"` with a `selectors` map, or
-`"strategy": "table_rows"` for result tables.
+which survives CSS redesigns. Use `"strategy": "css"` with a `selectors` map (a
+selector may be `{"selector": "a.details", "attribute": "href"}` when the value
+is an attribute), or `"strategy": "table_rows"` for result tables.
 
 Then set `verified_utc` to the date you confirmed it and add
 `verification_evidence` (which parcel/address you used — always a public
@@ -109,5 +130,9 @@ There is no analytics, no remote endpoint, and no network code in the extension.
 - **Inputs not captured:** some apps replace the DOM on every keystroke. Record
   again after the field settles, or hand-write that `fill` step.
 - **Recipe works in the popup but not in the runner:** compare selectors — the
-  popup may have matched inside a different frame. Set `"all_frames": true` in
-  the manifest only if you know the portal is framed.
+  popup may have matched inside a different frame. If the portal really embeds its
+  search in an iframe, load `extension/` from `manifest.iframe.json` instead: copy
+  it over `manifest.json` (keep a backup) and reload. It is a separate file so the
+  default install stays `all_frames: false`.
+- **`page_fields` is empty in the export:** you stopped on the search form, not the
+  results page. The capture only ever reads the page that is open when you stop.

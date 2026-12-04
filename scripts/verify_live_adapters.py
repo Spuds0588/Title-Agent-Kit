@@ -187,6 +187,27 @@ def detect_network_error(page_text: str) -> str | None:
     return None
 
 
+def baseline_suggestion(check: dict, fields: dict, comparisons: list[dict]) -> list[dict]:
+    """Expectation lines to paste into `live_checks.json` after a legitimate move.
+
+    Used only for `data_drift`: the adapter read the page fine, the page simply
+    says something new (a new tax year, a payment, a status change). Refreshing a
+    baseline stays a deliberate human edit, so this returns text instead of
+    rewriting the file.
+    """
+    failed = {item["field"] for item in comparisons if not item["ok"]}
+    suggestion = []
+    for expectation in check.get("expect") or []:
+        if expectation["field"] not in failed:
+            continue
+        suggestion.append({
+            "field": expectation["field"],
+            "match": expectation.get("match", "equals"),
+            "value": str(fields.get(expectation["field"]) or "")[:120],
+        })
+    return suggestion
+
+
 def run_check(check: dict, args, artifacts_root: str | None) -> dict:
     """Run one adapter through the runner and grade it."""
     adapter_id = check["adapter"]
@@ -288,17 +309,7 @@ def run_check(check: dict, args, artifacts_root: str | None) -> dict:
         result["status"] = "data_drift" if all_present else "mismatch"
         result["reason"] = "; ".join(failures)
         if result["status"] == "data_drift":
-            # Nothing is broken: the page printed different values (a new tax year,
-            # a payment, a status change). Hand back the exact expectations to
-            # paste in instead of making the reader retype them.
-            failed_fields = {item["field"] for item in comparisons if not item["ok"]}
-            result["baseline_suggestion"] = [
-                {"field": expectation["field"],
-                 "match": expectation.get("match", "equals"),
-                 "value": str(fields.get(expectation["field"]) or "")[:120]}
-                for expectation in check["expect"]
-                if expectation["field"] in failed_fields
-            ]
+            result["baseline_suggestion"] = baseline_suggestion(check, fields, comparisons)
     else:
         result["status"] = "pass"
 

@@ -40,10 +40,13 @@ County tax rolls contain certified/levied amounts only. They do **not** contain
 pending municipal special assessments, utility liens, or unpaid city invoices.
 
 - Never write "no special assessments" based on county data.
-- If the property's municipality is in `rails.municipal_assessment_cities`
-  (Minneapolis, St. Paul, Bloomington, Duluth, Rochester, etc.), always raise
-  `MUNICIPAL_ASSESSMENT_CHECK_REQUIRED` with
-  `templates/municipal_assessment_request.md` as the follow-up.
+- Raise `MUNICIPAL_ASSESSMENT_CHECK_REQUIRED` with
+  `templates/municipal_assessment_request.md` as the follow-up for **any property
+  inside an incorporated city**. `rails.municipal_assessment_cities` is a starter
+  list of the largest cities, not an allow-list: a city missing from it has not
+  been cleared, it has simply not been listed yet. Do not use the list to decide
+  that a municipal check is unnecessary — only to sort work when several orders
+  compete.
 - The county page's "Total special assessments" line means assessments **already
   levied on the tax roll**, not pending ones. Quote the number and the date only.
 

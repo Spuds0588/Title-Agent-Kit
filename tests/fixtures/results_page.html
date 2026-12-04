@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Property Detail — fixture</title></head>
+<body>
+  <header><h1>Property Detail</h1></header>
+
+  <dl class="details">
+    <dt>Parcel ID</dt><dd>22-029-24-42-0128</dd>
+    <dt>Owner</dt><dd>RAMSEY COUNTY</dd>
+    <dt>Property Address</dt><dd>15 KELLOGG BLVD W</dd>
+    <dt>Abstract or Torrens</dt><dd>Torrens</dd>
+    <!-- Same label again later in the list: the first value must win. -->
+    <dt>Owner</dt><dd>DUPLICATE OWNER ROW</dd>
+    <!-- No value: must not be exported as an empty pair. -->
+    <dt>Vacant</dt><dd></dd>
+    <!-- Value is SSN-shaped even though the label is innocuous. -->
+    <dt>Taxpayer ID</dt><dd>123-45-6789</dd>
+  </dl>
+
+  <table class="results">
+    <thead>
+      <tr><th>Business Name</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Total Tax</td><td>$1,234.56</td></tr>
+      <tr><td>Owner</td><td>DUPLICATE OWNER ROW</td></tr>
+      <tr><td>Tax Year</td><td>2026 &nbsp; Payable</td></tr>
+    </tbody>
+  </table>
+
+  <form>
+    <label for="taxyear">Tax Year (search field)</label>
+    <input id="taxyear" name="taxyear" type="text" value="2026">
+    <label for="empty">Empty Field</label>
+    <input id="empty" name="empty" type="text" value="">
+  </form>
+
+  <div class="kv">Assessed value:</div>
+  <div class="kv">$250,000</div>
+  <div class="kv">Loan Number:</div>
+  <div class="kv">999-888-777</div>
+  <div class="kv">Delinquent:</div>
+  <div class="kv">No</div>
+</body>
+</html>
