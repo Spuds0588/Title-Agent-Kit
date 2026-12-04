@@ -3,7 +3,7 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-04:** 280 tests green (~7 s, one opt-in live test skipped by
+**State as of 2026-12-04 (latest):** 294 tests green (~7 s, one opt-in live test skipped by
 default). The recorder is one window: the steps, landmark and counters dock inside
 the portal page, recording starts on launch, and Done saves, closes Chrome and exits.
 `scripts/capture_daemon.py --site A --queue B,C` records several counties in one
@@ -11,6 +11,14 @@ sitting — each Done saves its county and opens the next portal in the same win
 the last one writes `recordings/batch-<utc>.json` and closes the app.
 `scripts/process_recordings.py` finishes recordings end to end (ingest → baseline →
 verify → promote → coverage); Anoka, Washington and Scott are `automated` through it.
+**MCRO is blocked at the portal, not at the recorder.** Two automated Case Search
+submissions were answered with "The requested URL was rejected…" (block page, zero rows),
+so the circuit breaker stops at two and the county stays `needs_recording`. Next step is
+a human check: submit the search in the owner's own browser and say what it shows. If it
+shows the same rejection, MCRO becomes `manual` with a lookup card (and the party/case
+screens get printed or saved by hand); if it shows real results, one Done on a case page
+is enough to record it. Do not retry the automated search to "see if it works".
+
 Dakota, Carver and MCRO are still `needs_recording` — the only manual step left is one
 queue sitting for those three, then one pipeline run over the batch. The first Dakota
 pass produced no trace (the app exited with nothing saved; `/done` and Quit now log a

@@ -5,7 +5,35 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-04 (latest) — Scott is automated, and one sitting records several counties
+## 2026-12-04 (latest) — MCRO's search is refused by the portal itself
+
+Two CDP-driven Case Search submissions — one straight to `/CaseSearch`, one through the
+home page link with 1.5–3.5 s pauses — both came back with MCRO's own block page:
+`CASE SEARCH RESULTS — The requested URL was rejected. Please proceed to the next page
+via this link to submit…`, no table rows, nothing to capture. Two consecutive blocks on
+one portal is the circuit breaker in AGENTS.md §3, so no third attempt was made.
+
+What the trace from the owner's own window shows is the same story from the other side:
+5 steps ending on `/CaseSearch`, and its 94 "fields" are the search form's own controls
+(87 county checkbox values, `Sounds Like = true`, `Enter Business Name = target
+corporation`). Nothing on that page is a case record.
+
+That trace is not a recording of MCRO; it is the query. So the capture stopped treating
+editable controls as data (`recorder/recorder.js` now takes only values the page is
+showing, i.e. read-only or disabled), Done on a search page is refused with the reason
+written onto the page (so the panel shows it even when its own request is blocked), and
+the refused trace was moved to `recordings/rejected/` with a note rather than ingested.
+Verified in headless Chrome against a new fixture shaped like MCRO's Case Search
+(`tests/fixtures/search_form.html`): zero pairs from the form, the results-page fixture
+still captures its dl/table pairs (294 tests).
+
+Also fixed in this stretch, each found by a real failure rather than a test: closing the
+recording window used to reopen the portal (it restarted on every close and lost the
+steps held in that tab) — it now quits; a Done whose request the page cannot deliver is
+now read off the page (`__TAK_FINISH`) by a daemon-side poll, which is how MCRO's trace
+got saved at all; and a refusal re-enables Done instead of leaving a dead button.
+
+## 2026-12-04 — Scott is automated, and one sitting records several counties
 
 Scott's 20:25Z trace ended on the datalet the parcel menu opens, so the pipeline could
 grade it at last. Three things had to line up:
