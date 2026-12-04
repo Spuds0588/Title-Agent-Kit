@@ -17,6 +17,7 @@ PAGES = os.path.join(ROOT, ".github", "workflows", "pages.yml")
 
 LINKEDIN = "https://www.linkedin.com/in/coreytburns/"
 GITHUB_REPO = "https://github.com/Spuds0588/Title-Agent-Kit"
+ASSET_URL = GITHUB_REPO + "/releases/latest/download/Title-Agent-Kit.zip"
 
 
 def read(path):
@@ -76,12 +77,28 @@ class SiteTests(unittest.TestCase):
             r'<pre class="code" id="setup-prompt">(.*?)</pre>', self.html, re.S)
         self.assertIsNotNone(prompt, "the setup prompt is missing")
         text = prompt.group(1)
-        self.assertIn("https://github.com/Spuds0588/Title-Agent-Kit/releases/latest", text)
+        self.assertIn(ASSET_URL, text)
         self.assertIn("unzip", text)
+        self.assertIn("~/TitleAgentKit", text)
         self.assertIn("skills/onboard-shop/SKILL.md", text)
         # No manual download instructions: the agent does the install.
         self.assertNotIn("Download ZIP", self.html)
         self.assertNotIn("setup-prompt-2", self.html)
+
+    def test_release_copy_matches_everywhere(self):
+        """The page, llms.txt and the README must name the same working URL, and the
+        workflow that makes it exist must build a root-level zip."""
+        self.assertIn(ASSET_URL, self.html)
+        self.assertIn(ASSET_URL, read(LLMS))
+        self.assertIn(ASSET_URL, read(os.path.join(ROOT, "README.md")))
+        workflow = read(os.path.join(ROOT, ".github", "workflows", "release.yml"))
+        self.assertIn("tags: [\"v*\"]", workflow)
+        self.assertIn("git archive --format=zip --prefix='' -o dist/Title-Agent-Kit.zip", workflow)
+        self.assertIn("AGENTS.md", workflow)
+        self.assertIn("gh release create", workflow)
+        for path in ("index.html", "llms.txt", "README.md"):
+            text = read(os.path.join(ROOT, path))
+            self.assertNotIn("releases/latest and unzip", text, f"stale wording in {path}")
 
     def test_page_stays_minimal(self):
         self.assertNotIn("<details", self.html, "no FAQ accordions")

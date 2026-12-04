@@ -1,0 +1,74 @@
+name: release
+
+# Publishes the kit as a downloadable zip. The landing page's only install step is
+# a prompt that fetches:
+#   https://github.com/Spuds0588/Title-Agent-Kit/releases/latest/download/Title-Agent-Kit.zip
+# so this workflow is what makes that URL work. The zip is built with `git archive`
+# and no prefix, which puts AGENTS.md and skills/ at the archive root — the level
+# the prompt tells the agent to open after unzipping.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)publish, e.g. v1.0.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build and check the kit zip
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          git archive --format=zip --prefix='' -o dist/Title-Agent-Kit.zip "$TAG"
+          python3 - <<'PY'
+          import os, zipfile
+          path = "dist/Title-Agent-Kit.zip"
+          names = zipfile.ZipFile(path).namelist()
+          for required in ("AGENTS.md", "README.md", "skills/onboard-shop/SKILL.md",
+                           "packs/mn/PACK.md", "scripts/validate.py", "extension/manifest.json"):
+              if required not in names:
+                  raise SystemExit(f"ERROR: {required} is not at the zip root")
+          leaked = [n for n in names if n.startswith(("orders/", "config/workspace.local.json", ".git/"))]
+          if leaked:
+              raise SystemExit(f"ERROR: private files in the zip: {leaked[:5]}")
+          print(f"{len(names)} files, root layout ok, {os.path.getsize(path)} bytes")
+          PY
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Title-Agent-Kit.zip --clobber
+          else
+            gh release create "$TAG" dist/Title-Agent-Kit.zip \
+              --title "Title Agent Kit $TAG" \
+              --verify-tag \
+              --notes "Free, open-source AI pre-check copilot for Minnesota title agents.
+
+Download \`Title-Agent-Kit.zip\`, unzip it into a folder (the archive has no wrapper
+folder), open that folder in a desktop AI tool, and paste the setup prompt from
+https://spuds0588.github.io/Title-Agent-Kit/ — the agent reads AGENTS.md and runs
+skills/onboard-shop/SKILL.md.
+
+Automated pre-check only — not a title search, commitment, or legal opinion. Verify
+all public records directly before closing or insuring."
+          fi
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "\\(.name) \\(.size) bytes")'

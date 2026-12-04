@@ -59,7 +59,7 @@
       "applicationSubCategory": "Title insurance pre-check automation",
       "operatingSystem": "macOS, Windows, Linux (runs inside a desktop AI tool with file access)",
       "url": "https://spuds0588.github.io/Title-Agent-Kit/",
-      "downloadUrl": "https://github.com/Spuds0588/Title-Agent-Kit/releases/latest",
+      "downloadUrl": "https://github.com/Spuds0588/Title-Agent-Kit/releases/latest/download/Title-Agent-Kit.zip",
       "codeRepository": "https://github.com/Spuds0588/Title-Agent-Kit",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
@@ -182,7 +182,7 @@
       <div class="card">
         <h2 id="setup-title">Paste this into your AI tool</h2>
         <p>Open Claude Code, Cursor, Cowork, Freebuff or any desktop agent that can read and write files. Paste this. It downloads the latest release, sets itself up, and runs a zero-PII test lookup.</p>
-        <pre class="code" id="setup-prompt">Download the latest Title Agent Kit release zip from https://github.com/Spuds0588/Title-Agent-Kit/releases/latest and unzip it to ~/TitleAgentKit. Then open that folder, read AGENTS.md, and run skills/onboard-shop/SKILL.md starting with the Step-0 environment probe. Interview me in the 3 batches it describes, write my answers to config/workspace.local.json per config/workspace.schema.json, and finish with the zero-PII landmark canary test. Do not run any county portal check until I confirm the browser setup.</pre>
+        <pre class="code" id="setup-prompt">Download https://github.com/Spuds0588/Title-Agent-Kit/releases/latest/download/Title-Agent-Kit.zip and unzip it into ~/TitleAgentKit. The archive has no wrapper folder, so AGENTS.md lands directly in ~/TitleAgentKit. Then open ~/TitleAgentKit, read AGENTS.md, and run skills/onboard-shop/SKILL.md starting with the Step-0 environment probe. Interview me in the 3 batches it describes, write my answers to config/workspace.local.json per config/workspace.schema.json, and finish with the zero-PII landmark canary test. Do not run any county portal check until I confirm the browser setup.</pre>
         <button class="copy" type="button" data-copy="setup-prompt">Copy prompt</button>
         <span class="copy-status" role="status" aria-live="polite"></span>
         <p class="note">A browser-only chat cannot write files, so setup cannot finish there.</p>
