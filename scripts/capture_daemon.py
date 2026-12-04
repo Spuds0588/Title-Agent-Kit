@@ -450,8 +450,11 @@ class Handler(BaseHTTPRequestHandler):
             self._json(SESSION.status() if SESSION else {})
             return
         if path == "/sites":
+            # The panel shows the per-site steps and the landmark *before* Start,
+            # so they have to travel with the site list, not only with /status.
             self._json({"sites": [
-                {k: site.get(k) for k in ("id", "label", "county", "status", "landmark", "entry_url")}
+                {k: site.get(k) for k in ("id", "label", "county", "status", "landmark",
+                                          "entry_url", "steps", "notes")}
                 for site in SITES
             ]})
             return

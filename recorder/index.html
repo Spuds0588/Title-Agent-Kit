@@ -176,15 +176,23 @@ $("start").addEventListener("click", start);
 $("done").addEventListener("click", done);
 $("cancel").addEventListener("click", cancel);
 
+// Show the chosen portal's landmark, steps and notes *before* Start: the whole
+// point is to read them while you work, not after the capture begins.
+function renderSelectedSite() {
+  const site = sites.find((entry) => entry.id === $("site").value);
+  if (!site) return;
+  render({ ...site, events: 0, pages: 0, fields: 0, recording: false });
+}
+
+$("site").addEventListener("change", renderSelectedSite);
+
 (async function init() {
   const payload = await api("/sites");
   sites = payload.sites || [];
   renderSites();
   const pending = sites.find((site) => site.status === "needs_recording") || sites[0];
-  if (pending) {
-    $("site").value = pending.id;
-    $("landmark").textContent = pending.landmark || "—";
-  }
+  if (pending) $("site").value = pending.id;
+  renderSelectedSite();
 })();
 </script>
 </body>

@@ -146,6 +146,16 @@ class UiTests(unittest.TestCase):
         self.assertIn("ramsey_tax", ids)
         self.assertNotIn("fictional_county", ids)
 
+    def test_the_steps_ship_with_the_site_list_so_they_show_before_start(self):
+        """The panel must show what to do before the chrome window opens."""
+        payload = json.loads(self.get("/sites"))
+        pending = [site for site in payload["sites"] if site["status"] == "needs_recording"]
+        self.assertTrue(pending, "the committed data should still have a portal to record")
+        for site in pending:
+            self.assertTrue(site.get("steps"), site["id"])
+            self.assertTrue(site.get("landmark"), site["id"])
+        self.assertIn("renderSelectedSite", read(os.path.join(ROOT, "recorder", "index.html")))
+
     def test_status_is_empty_before_a_session(self):
         self.assertEqual(json.loads(self.get("/status")), {})
 
