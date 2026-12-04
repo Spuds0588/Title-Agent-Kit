@@ -106,13 +106,16 @@
       "label": "Scott County (GCS PropertyInfo)",
       "county": "Scott",
       "kind": "county_tax",
-      "status": "needs_recording",
+      "status": "automated",
       "adapters": [
         "scott_tax.json"
       ],
       "recorder_entry": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
+      "evidence_hosts": [
+        "publicaccess.scottcountymn.gov"
+      ],
       "landmark": "2071 Kestrel Dr, Shakopee (residential parcel)",
-      "verified_utc": null,
+      "verified_utc": "2026-12-04T20:33:12Z",
       "summary": "Inputs and results are mapped; confirm the selectors once with the recorder, then it runs automatically.",
       "notes": "The records portal is the www2 host, not scottcountymn.gov.",
       "guide_steps": [
@@ -120,6 +123,14 @@
         "Search the landmark address (or its Property ID).",
         "Open the result and expand the valuation/tax section.",
         "Click Done in the recorder app while that page is on screen."
+      ],
+      "recorded_utc": "2026-12-04T20:25:31Z",
+      "recording": {
+        "trace": "scott_tax-20261204T202531Z.json",
+        "sha256": "bdf29fc79ec73228b82dca209b85e6f9be6a8700d202d87c8c71a544cb6cd62e"
+      },
+      "ingested_notes": [
+        "Recording ingested from scott_tax-20261204T202531Z.json on 2026-12-04T20:25:31Z; adapter written, live verification still required."
       ]
     },
     {
@@ -628,7 +639,7 @@
     },
     {
       "name": "Scott",
-      "status": "needs_recording",
+      "status": "automated",
       "site_id": "scott_tax",
       "lookup_hint": "Property ID, or House # + Street (omit the street type such as Drive/Avenue)."
     },

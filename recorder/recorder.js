@@ -292,6 +292,13 @@
     var site = window.__TAK_SITE;
     if (!site || document.getElementById(PANEL_ID) || !document.body) return;
 
+    // A batch records several portals back to back; each Done saves this county
+    // and opens the next one in the same window.
+    var queue = site.queue || null;
+    var lastInQueue = !queue || queue.index >= queue.total;
+    var brand = queue ? "Recorder · " + queue.index + " of " + queue.total : "Recorder";
+    var doneLabel = lastInQueue ? "Done — save recording" : "Done — save and continue";
+
     var host = document.createElement("div");
     host.id = PANEL_ID;
     var shadow = host.attachShadow({ mode: "open" });
@@ -335,14 +342,14 @@
       ".msg.warn{color:#f5c86b}",
       "</style>",
       "<div class='panel'>",
-      "<div class='bar'><span class='brand'>Recorder</span><button class='hide' id='hide'>Hide ‹</button></div>",
+      "<div class='bar'><span class='brand'>" + escapeHtml(brand) + "</span><button class='hide' id='hide'>Hide ‹</button></div>",
       "<div class='portal'>" + escapeHtml(site.label || site.id) + "</div>",
       site.landmark ? "<div class='lm'><b>Search this</b>" + escapeHtml(site.landmark) + "</div>" : "",
       "<ol>" + steps + "</ol>",
       site.notes ? "<div class='note'>" + escapeHtml(site.notes) + "</div>" : "",
       "<div class='counts'><b id='events'>0</b> actions · <b id='pages'>0</b> pages · <b id='fields'>0</b> result fields</div>",
       "<div class='grow'></div>",
-      "<button class='done' id='done'>Done — save recording</button>",
+      "<button class='done' id='done'>" + escapeHtml(doneLabel) + "</button>",
       "<div class='msg' id='msg'></div>",
       "<button class='quit' id='quit'>Quit without saving</button>",
       "</div>"
@@ -409,8 +416,15 @@
           message(state.error, "warn");
           return;
         }
-        message("Saved " + (state.steps || 0) + " step(s) and " + (state.fields || 0) +
-                " result field(s). Closing…", "ok");
+        var saved = "Saved " + (state.steps || 0) + " step(s) and " + (state.fields || 0) +
+                    " result field(s). ";
+        if (state.next) {
+          message(saved + "Next: " + state.next + " — opening…", "ok");
+        } else if (state.complete && (state.saved || []).length > 1) {
+          message("All " + state.saved.length + " saved — ready for review. Closing…", "ok");
+        } else {
+          message(saved + "Closing…", "ok");
+        }
       }).catch(function (error) {
         doneEl.disabled = false;
         message("Could not reach the recorder: " + error, "warn");

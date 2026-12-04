@@ -744,7 +744,7 @@
     {
       "name": "Scott",
       "state": "MN",
-      "tier": "recipe_unverified",
+      "tier": "automated",
       "portal_url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
       "search_by": [
         "parcel",
@@ -753,7 +753,8 @@
       "portal_vendor": "GCS PropertyInfo",
       "adapter": "scott_tax.json",
       "evidence_notes": "Confirmed live 2026-12-04: fields #piPID, #piHouseNo, #piStreet; Search is an anchor (#searchPropInfo). Result page not yet inspected. Same vendor family as Anoka.",
-      "lookup_hint": "Property ID, or House # + Street (omit the street type such as Drive/Avenue)."
+      "lookup_hint": "Property ID, or House # + Street (omit the street type such as Drive/Avenue).",
+      "recorder": "scott_tax-20261204T202531Z.json"
     },
     {
       "name": "Sherburne",
@@ -960,6 +961,10 @@
       "washington_tax": {
         "trace": "washington_tax-20261204T190705Z.json",
         "recorded_utc": "2026-12-04T19:07:05Z"
+      },
+      "scott_tax": {
+        "trace": "scott_tax-20261204T202531Z.json",
+        "recorded_utc": "2026-12-04T20:25:31Z"
       }
     }
   }

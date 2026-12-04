@@ -128,8 +128,10 @@ class CommittedBaselineTests(unittest.TestCase):
         # (recorded or automated) is exactly what the verifier is for.
         forbidden = v.unverified_counties()
         recorded = v.recorded_adapters()
-        self.assertIn("scott", forbidden)
-        self.assertNotIn("scott_tax", recorded)
+        # Scott has a recording now, so its baseline may read the portal; a county
+        # with no recorded session must never be queried.
+        self.assertNotIn("scott", forbidden)
+        self.assertIn("scott_tax", recorded)
         for check in self.checks:
             county = (check.get("county") or "").lower()
             if county in forbidden:

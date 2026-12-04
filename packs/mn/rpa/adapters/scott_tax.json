@@ -7,30 +7,85 @@
   "target_kind": "parcel",
   "start_url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
   "verified_utc": null,
-  "verification_evidence": "Fields #piPID, #piHouseNo, #piStreet and the Search anchor #searchPropInfo confirmed live 2026-12-04. Result page selectors need one recorded session.",
+  "verification_evidence": "Live probe 2026-12-04: address search (#piHouseNo + #piStreet, Search #searchPropInfo) then the recorded parcel-menu URL lands on the Datalet page for PIN 275500460 with the Current Parcel, Current Taxpayer Details, Sales, Property Values, Parcel Status and Property Tax Information blocks.",
   "data_as_of_hint": "Scott states records update weekly; record the search date",
+  "response_wait_seconds": 2.0,
   "steps": [
-    { "action": "navigate", "url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx", "settle": 1.0 },
-    { "action": "fill", "selector": "#piPID", "value": "{{parcel_id_stripped}}" },
-    { "action": "click", "selector": "#searchPropInfo" },
-    { "action": "wait", "seconds": 2.0 },
-    { "action": "clickFirst", "selector": "table a[href*='propertyinfo'], a[href*='PropertyInfo']", "optional": true, "settle": 1.5 }
+    {
+      "action": "navigate",
+      "url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
+      "settle": 1.5
+    },
+    {
+      "action": "fill",
+      "selector": "#piHouseNo",
+      "value": "{{house_number}}"
+    },
+    {
+      "action": "fill",
+      "selector": "#piStreet",
+      "value": "{{street}}"
+    },
+    {
+      "action": "click",
+      "selector": "#searchPropInfo"
+    },
+    {
+      "action": "wait",
+      "seconds": 2.0
+    },
+    {
+      "action": "navigate",
+      "url": "https://publicaccess.scottcountymn.gov/Datalets/Datalet.aspx?UseSearch=no&pin={{parcel_id_stripped}}",
+      "settle": 2.5
+    },
+    {
+      "action": "wait",
+      "seconds": 2.5
+    }
   ],
   "extract": {
     "strategy": "labeled_lines",
     "labels": {
-      "parcel_id": "Property ID",
-      "owner_name": "Owner",
+      "owner_name": "Name",
+      "owner_address": "Taxpayer Address",
       "property_address": "Property Address",
-      "tax_year": "Tax Year",
-      "total_tax": "Total Tax",
-      "assessed_value": "Estimated Market Value",
-      "land_system": "Torrens"
+      "property_city_state_zip": "City State Zip",
+      "acres": "Acres",
+      "town_city": "Town/City",
+      "school_district": "School District",
+      "homestead": "Homestead",
+      "delinquent": "Delinquent",
+      "tax_year": "Pay Year",
+      "total_tax": "Current Year Tax Amount"
+    },
+    "patterns": {
+      "parcel_id": "PARID:\\s*([0-9][0-9A-Za-z.-]{4,20})"
+    },
+    "tables": {
+      "fields": {
+        "assessment_year": {
+          "row": "latest",
+          "cell": 0
+        },
+        "assessed_value": {
+          "row": "latest",
+          "cell": 10
+        },
+        "market_value": {
+          "row": "latest",
+          "cell": 11
+        }
+      }
     }
   },
   "notes": [
     "Address search: leave #piPID empty and use #piHouseNo + #piStreet. Scott's own guidance: do not include the street type (Drive/Avenue) in the street field.",
+    "The parcel row's menu (#Menu<parcel>) is a URL to the Datalet page on publicaccess.scottcountymn.gov, so the recorded click is replayed as a navigate with {{parcel_id_stripped}} rather than by clicking a parcel-specific id.",
+    "Property Values rows are assessment years newest first; assessed_value and market_value come from the newest row's EMV Total and TMV Total columns.",
     "Scott County's main site (scottcountymn.gov) is a different host from the records portal (www2.co.scott.mn.us). Use the records portal.",
-    "This portal explicitly prohibits automated bulk extraction; the kit only does one parcel per human-triggered lookup."
-  ]
+    "This portal explicitly prohibits automated bulk extraction; the kit only does one parcel per human-triggered lookup.",
+    "Steps refreshed from a recorded session (2026-12-04T20:25:31Z) via recording_converter.py; labels are the datalet page's own text."
+  ],
+  "steps_source_utc": "2026-12-04T20:25:31Z"
 }

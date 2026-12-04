@@ -73,16 +73,41 @@ def pick_site(sites: list[dict], wanted: str | None) -> dict:
     return sites[0]
 
 
+def queue_sites(sites: list[dict], wanted: list[str] | None) -> list[dict]:
+    """The portals to record, in the order the owner asked for them.
+
+    One recording per portal, back to back: `--queue dakota_tax,carver_tax`. Without
+    `--queue` this is the single next portal that still needs a recording.
+    """
+    if not wanted:
+        pending = [site for site in sites if site.get("status") == "needs_recording"]
+        return pending[:1] or [pick_site(sites, None)]
+    queue: list[dict] = []
+    seen: set[str] = set()
+    for entry in wanted:
+        for name in str(entry).split(","):
+            name = name.strip()
+            if not name or name in seen:
+                continue
+            queue.append(pick_site(sites, name))
+            seen.add(name)
+    return queue or [pick_site(sites, None)]
+
+
 PANEL_KEYS = ("id", "label", "county", "status", "landmark", "entry_url", "steps", "notes")
 
 
-def site_snapshot(site: dict) -> dict:
-    return {key: site.get(key) for key in PANEL_KEYS}
+def site_snapshot(site: dict, queue: dict | None = None) -> dict:
+    snapshot = {key: site.get(key) for key in PANEL_KEYS}
+    if queue:
+        snapshot["queue"] = queue
+    return snapshot
 
 
-def site_prefix(site: dict) -> str:
+def site_prefix(site: dict, queue: dict | None = None) -> str:
     """`window.__TAK_SITE` for the docked panel, injected above the recorder itself."""
-    return "window.__TAK_SITE = " + json.dumps(site_snapshot(site), ensure_ascii=False) + ";\n"
+    return ("window.__TAK_SITE = "
+            + json.dumps(site_snapshot(site, queue), ensure_ascii=False) + ";\n")
 
 
 def close_browser(port: int) -> None:
@@ -251,15 +276,65 @@ def write_recipe(recipe: dict, directory: str = RECORDINGS) -> str:
     return path
 
 
+def write_batch(saved: list[dict], directory: str = RECORDINGS) -> str:
+    """The batch hand-off: one line per portal, ready for the pipeline.
+
+    Saved beside the traces so the owner (and the review step) can see exactly what
+    a session produced without opening five files.
+    """
+    os.makedirs(directory, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = os.path.join(directory, f"batch-{stamp}.json")
+    payload = {
+        "schema_version": 1,
+        "saved_utc": stamp,
+        "recordings": saved,
+        "next_step": "python3 scripts/process_recordings.py",
+        "note": "Each portal in this batch was saved as its own trace. Run the pipeline "
+                "once to ingest, baseline, verify and promote every county in it.",
+    }
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2)
+        handle.write("\n")
+    return path
+
+
+def page_targets(port: int) -> list[dict]:
+    try:
+        return [t for t in http_json(f"http://127.0.0.1:{port}/json/list")
+                if t.get("type") == "page"]
+    except Exception:  # noqa: BLE001 - browser not up yet
+        return []
+
+
+def close_tab(port: int, target_id: str) -> None:
+    """Leave one window for the next portal instead of a pile of county tabs."""
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/json/close/{target_id}",
+                               timeout=3).read()
+    except Exception:  # noqa: BLE001 - already gone
+        pass
+
+
 # ---------------------------------------------------------------- the app session
 
 
 class Session:
-    """Holds the browser and the in-progress capture. One lookup at a time."""
+    """Holds the browser and the in-progress capture. One lookup at a time.
+
+    `queue` is the rest of a batch: when the owner presses Done the trace is saved,
+    the saved county's tabs close and the same window opens the next portal as a
+    fresh recording. Every county gets its own trace.
+    """
 
     def __init__(self, site: dict, profile: str = DEFAULT_PROFILE, port: int = CHROME_PORT,
-                 headless: bool = False, browser: str | None = None, ui_port: int = 8766):
+                 headless: bool = False, browser: str | None = None, ui_port: int = 8766,
+                 queue: list[dict] | None = None):
+        self.sites = [site] + list(queue or [])
+        self.index = 0
         self.site = site
+        self.saved: list[dict] = []
+        self.batch_path: str | None = None
         self.profile = profile
         self.port = port
         self.ui_port = ui_port
@@ -337,10 +412,8 @@ class Session:
                 return target
         return targets[-1]
 
-    def page(self) -> Page:
-        target = self._target()
-        if not target:
-            raise RuntimeError("No page to record. Open the portal first.")
+    def attach(self, target: dict) -> Page:
+        """Speak to one page target, with this site's panel data registered."""
         self._seen_targets = getattr(self, "_seen_targets", set()) | {target.get("id")}
         if self._page and self._page.target.get("id") == target.get("id"):
             return self._page
@@ -354,6 +427,12 @@ class Session:
         page.call("Page.addScriptToEvaluateOnNewDocument", {"source": source})
         self._page = page
         return page
+
+    def page(self) -> Page:
+        target = self._target()
+        if not target:
+            raise RuntimeError("No page to record. Open the portal first.")
+        return self.attach(target)
 
     def _drop_page(self) -> None:
         if self._page:
@@ -372,7 +451,13 @@ class Session:
         """
         with open(RECORDER_JS, "r", encoding="utf-8") as handle:
             return ("window.__TAK_DAEMON = " + json.dumps(f"http://127.0.0.1:{self.ui_port}") + ";\n"
-                    + site_prefix(self.site) + handle.read())
+                    + site_prefix(self.site, self.queue_position()) + handle.read())
+
+    def queue_position(self) -> dict | None:
+        """`{index, total}` for the panel badge, or None for a single-portal session."""
+        if len(self.sites) < 2:
+            return None
+        return {"index": self.index + 1, "total": len(self.sites)}
 
     def start(self, url: str | None = None) -> dict:
         self.launch()
@@ -456,8 +541,59 @@ class Session:
         self.finished_utc = utc_now()
         recipe = build_recipe(self.site, self.events, self.pages, self.fields, self.finished_utc)
         self.saved_path = write_recipe(recipe)
-        return {**self.status(), "recipe": recipe, "path": self.saved_path,
-                "fields": len(self.fields), "steps": len(recipe["steps"])}
+        self.saved.append({
+            "site": self.site.get("id"),
+            "label": self.site.get("label"),
+            "file": os.path.basename(self.saved_path),
+            "path": self.saved_path,
+            "steps": len(recipe["steps"]),
+            "fields": len(self.fields),
+            "finished_utc": self.finished_utc,
+        })
+        next_site = self.sites[self.index + 1] if self.index + 1 < len(self.sites) else None
+        state = {**self.status(), "recipe": recipe, "path": self.saved_path,
+                 "fields": len(self.fields), "steps": len(recipe["steps"])}
+        if next_site:
+            return {**state, "next": next_site.get("label") or next_site.get("id"),
+                    "next_id": next_site.get("id")}
+        if len(self.sites) > 1:
+            # The batch is done: one file that says which traces are waiting.
+            self.batch_path = write_batch(self.saved)
+        return {**state, "complete": True, "batch_path": self.batch_path}
+
+    def advance(self) -> dict:
+        """Open the next queued portal in the same window as a fresh recording."""
+        if self.recording or self.index + 1 >= len(self.sites):
+            return self.status()
+        targets = page_targets(self.port)
+        keep = self._page.target.get("id") if self._page else None
+        home = next((t for t in targets if t.get("id") == keep), None)
+        if home is None and targets:
+            home = targets[0]
+        self._drop_page()
+        for target in targets:
+            if home is None or target.get("id") != home.get("id"):
+                close_tab(self.port, target.get("id"))
+        self.index += 1
+        self.site = self.sites[self.index]
+        self.events, self.pages, self.fields = [], [], []
+        self.saved_path = None
+        self.last_error = None
+        self.started_utc = utc_now()
+        self.finished_utc = None
+        self._seen_targets = {home.get("id")} if home else set()
+        page = self.attach(home) if home else self.page()
+        try:
+            # The panel data on the page in front of the owner is the previous
+            # county's; this document gets the new one until the navigation lands.
+            page.evaluate("(function(){ " + self.page_script() + " })()")
+            if self.site.get("entry_url"):
+                page.navigate(self.site["entry_url"])
+        except Exception:
+            self._drop_page()
+            raise
+        self.recording = True
+        return self.status()
 
     def cancel(self) -> dict:
         self.recording = False
@@ -473,6 +609,11 @@ class Session:
     def status(self) -> dict:
         return {
             "site": self.site.get("id"),
+            "queue": self.queue_position(),
+            "saved": list(self.saved),
+            "batch_path": self.batch_path,
+            "complete": bool(self.saved) and not self.recording
+            and self.index + 1 >= len(self.sites),
             "label": self.site.get("label"),
             "county": self.site.get("county"),
             "entry_url": self.site.get("entry_url"),
@@ -525,6 +666,31 @@ SESSION_LOCK = threading.Lock()
 SERVER: ThreadingHTTPServer | None = None
 
 
+def start_advance(delay: float = 1.2) -> None:
+    """Answer Done, then move the window on to the next queued portal.
+
+    The pause lets the panel read its "saved" answer before the navigation throws
+    the page (and the panel) away.
+    """
+    def run() -> None:
+        time.sleep(delay)
+        global SESSION
+        with SESSION_LOCK:
+            session = SESSION
+        if not session:
+            return
+        try:
+            with SESSION_LOCK:
+                state = session.advance()
+            position = state.get("queue") or {}
+            print(f"recording: {state.get('site')} "
+                  f"({position.get('index')} of {position.get('total')})", flush=True)
+        except Exception as error:  # noqa: BLE001 - report, keep the app up
+            print(f"ERROR: could not open the next portal: {error}", file=sys.stderr, flush=True)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 def stop_app(delay: float = 0.6) -> None:
     """Close the portal window and quit once the saved (or discarded) trace is answered.
 
@@ -537,6 +703,9 @@ def stop_app(delay: float = 0.6) -> None:
         with SESSION_LOCK:
             session, SESSION = SESSION, None
         if session:
+            if session.saved:
+                print(f"saved {len(session.saved)} recording(s)"
+                      + (f": {session.batch_path}" if session.batch_path else ""), flush=True)
             session.shutdown()
         if SERVER:
             SERVER.shutdown()
@@ -618,8 +787,13 @@ class Handler(BaseHTTPRequestHandler):
                 with SESSION_LOCK:
                     state = SESSION.done()
                 self._json(state)
-                if not state.get("error"):
-                    # Saved: the panel said so, now close the window and quit.
+                if state.get("error"):
+                    return
+                if state.get("next"):
+                    # Saved for this county; open the next portal in the same window.
+                    start_advance()
+                else:
+                    # Batch finished: the panel said so, now close the window and quit.
                     stop_app()
                 return
             if path == "/cancel":
@@ -641,7 +815,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port: int, sites: list[dict], open_browser: bool = False,
-          start_site: dict | None = None, start_url: str | None = None,
+          start_sites: list[dict] | None = None, start_url: str | None = None,
           profile: str = DEFAULT_PROFILE, chrome_port: int = CHROME_PORT) -> None:
     global SITES, SERVER, SESSION
     SITES = sites
@@ -655,15 +829,20 @@ def serve(port: int, sites: list[dict], open_browser: bool = False,
     SERVER = server
     url = f"http://127.0.0.1:{port}/"
     print(f"recorder app: {url}", flush=True)
-    if start_site:
+    queue = list(start_sites or [])
+    if queue:
         # No Start button: opening the app opens the portal and begins recording.
         def boot() -> None:
             global SESSION
             try:
                 with SESSION_LOCK:
-                    SESSION = Session(start_site, profile=profile, port=chrome_port, ui_port=port)
+                    SESSION = Session(queue[0], profile=profile, port=chrome_port,
+                                      ui_port=port, queue=queue[1:])
                     SESSION.start(url=start_url)
-                print(f"recording: {start_site.get('id')} (auto-started)", flush=True)
+                print(f"recording: {queue[0].get('id')} (auto-started)", flush=True)
+                if len(queue) > 1:
+                    print("queue: " + " -> ".join(str(site.get("id")) for site in queue),
+                          flush=True)
             except Exception as error:  # noqa: BLE001 - report, keep the app up for /status
                 print(f"ERROR: could not start the recording: {error}", file=sys.stderr, flush=True)
 
@@ -681,8 +860,11 @@ def serve(port: int, sites: list[dict], open_browser: bool = False,
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Desktop capture app for one portal lookup")
-    parser.add_argument("--site", help="site id (see --list)")
+    parser = argparse.ArgumentParser(description="Desktop capture app for portal recordings")
+    parser.add_argument("--site", help="site id to record first (see --list)")
+    parser.add_argument("--queue", action="append", default=None,
+                        help="site id(s) to record after --site, in order; repeat or "
+                             "comma-separate (--queue dakota_tax,carver_tax)")
     parser.add_argument("--port", type=int, default=8766, help="local UI port")
     parser.add_argument("--chrome-port", type=int, default=CHROME_PORT)
     parser.add_argument("--profile", default=DEFAULT_PROFILE)
@@ -707,8 +889,9 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: Chrome/Chromium not found (set TAK_BROWSER)", file=sys.stderr)
         return 2
 
+    wanted = ([args.site] if args.site else []) + list(args.queue or [])
     serve(args.port, sites, open_browser=bool(args.panel),
-          start_site=pick_site(sites, args.site), start_url=args.url,
+          start_sites=queue_sites(sites, wanted), start_url=args.url,
           profile=args.profile, chrome_port=args.chrome_port)
     return 0
 

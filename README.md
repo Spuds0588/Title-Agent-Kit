@@ -104,6 +104,20 @@ Recording begins as soon as the app opens. Then:
 3. Press **Done — save recording** in the panel while the parcel/results page is on screen.
 4. The trace is written to `recordings/<site>-<utc>.json`, Chrome closes, and the app exits.
 
+### Queue several counties in one sitting
+
+```bash
+python3 scripts/capture_daemon.py --site dakota_tax --queue carver_tax --queue mcro_courts
+# or: --queue dakota_tax,carver_tax,mcro_courts
+```
+
+Each portal is its own recording and its own trace. The panel header reads
+`Recorder · 2 of 3`, the button becomes **Done — save and continue**, and Done saves
+this county, closes its tabs and opens the next portal in the same window with that
+county's landmark and steps. The last Done closes the app and writes
+`recordings/batch-<utc>.json`, which lists the traces the sitting produced and points
+at the pipeline, so a whole sitting is reviewed in one place.
+
 ```bash
 python3 scripts/process_recordings.py     # ingest -> baseline -> verify -> promote -> coverage
 python3 scripts/validate.py
@@ -118,6 +132,9 @@ reused, and a failed verify leaves the county at `recorded` with the verifier's 
 and no half-written baseline. Use `--only <site>`, `--dry-run`, `--headless`, or
 `--force` (re-record an automated county) or `--refresh-baseline` (re-read the portal
 and replace the `live_checks` snapshot without touching the adapter) as needed.
+
+One batch is reviewed by one pipeline run: every trace in it is ingested, baselined,
+verified and promoted (or refused with the verifier's own reason) county by county.
 
 A good capture has one `fill` for the search box, one `click` for the search button,
 and three or more result fields. The panel counts all three live, and a capture with

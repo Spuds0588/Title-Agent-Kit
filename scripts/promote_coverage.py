@@ -96,6 +96,24 @@ def expected_absent(check: dict) -> set[str]:
             if item.get("match") == "absent"}
 
 
+def allowed_hosts(site: dict) -> set[str]:
+    """Hosts that count as this county's own portal when evidence is graded.
+
+    Some portals split the search page from the record page across two county
+    hosts: Scott searches on www2.co.scott.mn.us and prints the datalet on
+    publicaccess.scottcountymn.gov. A site declares the record host in
+    `evidence_hosts`; anything undeclared is still refused as another portal.
+    """
+    hosts = set()
+    for url in [site.get("recorder_entry")] + list(site.get("evidence_hosts") or []):
+        text = str(url or "").strip()
+        # `evidence_hosts` holds bare hosts; urlparse needs a scheme to read one.
+        host = host_of(text if "://" in text else "//" + text)
+        if host:
+            hosts.add(host)
+    return hosts
+
+
 def check_entry(root: str, site: dict, check: dict, result: dict, max_age_days: int,
                 now: datetime) -> dict:
     """Validate one verifier result and return the baseline record for it."""
@@ -109,15 +127,15 @@ def check_entry(root: str, site: dict, check: dict, result: dict, max_age_days: 
               "an `automated` claim.")
 
     seen_host = host_of(result.get("url"))
-    wanted_host = host_of(site.get("recorder_entry"))
+    wanted_hosts = allowed_hosts(site)
     if not seen_host:
         raise PromotionError(f"{where}: the report has no URL, so there is no evidence the "
                              "portal was actually read.")
-    if wanted_host and seen_host != wanted_host:
+    if wanted_hosts and seen_host not in wanted_hosts:
         raise PromotionError(
-            f"{where}: the run read {seen_host!r} but the site's recorder entry is "
-            f"{wanted_host!r}. A result from another portal (or a redirect to a login) is "
-            "not evidence for this site.")
+            f"{where}: the run read {seen_host!r} but this site's portal is "
+            f"{', '.join(sorted(wanted_hosts))}. A result from another portal (or a redirect "
+            "to a login) is not evidence for this site.")
 
     fields = {key: value for key, value in (result.get("fields") or {}).items()
               if value not in (None, "", [])}

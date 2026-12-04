@@ -55,6 +55,33 @@ ADAPTER = {
 }
 
 
+SCOTT_TRACE = {
+    "site_id": "scott_tax",
+    "portal_host": "www2.co.scott.mn.us",
+    "finished_utc": "2026-12-04T20:25:31Z",
+    "steps": [
+        {"action": "fill", "selector": "#piHouseNo", "value": "2071"},
+        {"action": "fill", "selector": "#piStreet", "value": "kestrel"},
+        {"action": "click", "selector": "#searchPropInfo", "note": "Search"},
+        {"action": "fill", "selector": "#Menu275500460",
+         "value": "https://publicaccess.scottcountymn.gov/Datalets/Datalet.aspx"
+                  "?UseSearch=no&pin=275500460"},
+    ],
+    "page_fields": [{"label": "PARID: 275500460", "value": "ROLL: REAL PROPERTY"},
+                    {"label": "Property Address", "value": "2071 KESTREL DR"}],
+}
+
+SCOTT_ADAPTER = {
+    "id": "scott_tax",
+    "steps": [
+        {"action": "navigate", "url": "https://publicaccess.scottcountymn.gov/Datalets/"
+                                      "Datalet.aspx?pin={{parcel_id_stripped}}"},
+        {"action": "fill", "selector": "#piHouseNo", "value": "{{house_number}}"},
+        {"action": "fill", "selector": "#piStreet", "value": "{{street}}"},
+    ],
+}
+
+
 def make_root(tmp: str, recordings: dict, sites: list[dict], checks: dict | None = None) -> str:
     os.makedirs(os.path.join(tmp, "recordings"), exist_ok=True)
     os.makedirs(os.path.join(tmp, "packs", "mn", "rpa"), exist_ok=True)
@@ -254,6 +281,29 @@ class ChainTests(unittest.TestCase):
             checks = pipeline.load(os.path.join(tmp, pipeline.CHECKS))
         self.assertEqual(len(checks["checks"]), 1)
         self.assertNotIn("read", [name for name, _ in calls])
+
+
+class TraceInferenceTests(unittest.TestCase):
+    """What the pipeline reads out of a trace before it opens the portal."""
+
+    def test_the_parcel_id_is_read_from_an_inline_parid_label(self):
+        self.assertEqual(pipeline.parcel_from_trace(SCOTT_TRACE), "275500460")
+
+    def test_the_parcel_id_falls_back_to_the_record_urls_pin(self):
+        trace = {**SCOTT_TRACE, "page_fields": []}
+        self.assertEqual(pipeline.parcel_from_trace(trace), "275500460")
+
+    def test_the_street_is_kept_when_the_field_is_pi_street(self):
+        self.assertEqual(pipeline.address_from_trace(SCOTT_TRACE), "2071 kestrel")
+
+    def test_a_recipe_can_need_the_parcel_and_the_address(self):
+        self.assertEqual(pipeline.adapter_args(SCOTT_ADAPTER, SCOTT_TRACE),
+                         ["--parcel", "275500460", "--address", "2071 kestrel"])
+
+    def test_a_placeholder_inside_a_navigate_url_counts(self):
+        adapter = {"steps": [{"action": "navigate",
+                              "url": "https://example.gov/datalet?pin={{parcel_id_stripped}}"}]}
+        self.assertEqual(pipeline.adapter_args(adapter, SCOTT_TRACE), ["--parcel", "275500460"])
 
 
 if __name__ == "__main__":

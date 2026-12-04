@@ -14,7 +14,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 ## Totals
 
 - Sites tracked: 9
-- Counties: 87 automated 4, manual 80, needs_recording 3
+- Counties: 87 automated 5, manual 80, needs_recording 2
 
 ## Automated and recorded sites
 
@@ -24,13 +24,13 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | MNSOS entity standing | automated | `mnsos_entities.json` | 2026-12-04 | https://mblsportal.sos.mn.gov/Business/BusinessSearch |
 | Ramsey County (Beacon) | automated | `ramsey_tax.json` | 2026-12-04 | https://beacon.schneidercorp.com/application.aspx?app=RamseyCountyMN&PageType=Search |
 | Anoka County (GCS Public Access) | automated | `anoka_tax.json` | 2026-12-04 | https://prtpublicweb.co.anoka.mn.us/search/commonsearch.aspx?mode=combined |
+| Scott County (GCS PropertyInfo) | automated | `scott_tax.json` | 2026-12-04 | https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx |
 | Washington County (Aumentum) | automated | `washington_tax.json` | 2026-12-04 | https://mn-washington.publicaccessnow.com/ |
 
 ## Waiting on one recording
 
 | Site | Landmark to use | Why it is not automated yet |
 | :--- | :--- | :--- |
-| Scott County (GCS PropertyInfo) | 2071 Kestrel Dr, Shakopee (residential parcel) | The records portal is the www2 host, not scottcountymn.gov. |
 | Dakota County (Esri) | 12805 Morgan Ave S, Burnsville (residential parcel) | The search box is a suggestion combobox: type, pause, click the suggestion, then open the info panel. That suggestion click is the step automation is missing. |
 | Carver County (Esri) | 1952 Park Ridge Ct, Chaska (residential parcel) | Same Esri suggestion-widget pattern as Dakota: the suggestion click is what the recipe needs. |
 | MCRO court search | Business name search for 'Target Corporation' (no client names) | Record a Business name search (least PII). Select the relevant case categories before searching so the recipe captures the filter, not just the name. Never record a client name. |
@@ -107,7 +107,7 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 | Rice | manual | — |
 | Rock | manual | — |
 | Roseau | manual | — |
-| Scott | needs_recording | scott_tax |
+| Scott | automated | scott_tax |
 | Sherburne | manual | — |
 | Sibley | manual | — |
 | St. Louis | manual | — |

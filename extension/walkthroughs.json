@@ -64,7 +64,7 @@
       "id": "scott_tax",
       "label": "Scott County (GCS PropertyInfo)",
       "county": "Scott",
-      "status": "needs_recording",
+      "status": "automated",
       "entry_url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
       "landmark": "2071 Kestrel Dr, Shakopee (residential parcel)",
       "notes": "The records portal is the www2 host, not scottcountymn.gov.",

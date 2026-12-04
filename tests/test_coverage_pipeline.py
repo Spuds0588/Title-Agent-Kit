@@ -144,9 +144,8 @@ class RecordingGuideTest(unittest.TestCase):
         data = json.loads(read(os.path.join("packs", "mn", "coverage.json")))
         guide = read(os.path.join("extension", "RECORDING_GUIDE.md"))
         pending = [site for site in data["sites"] if site["status"] == "needs_recording"]
-        # Ramsey and Anoka are captured (recordings/ramsey_tax-…180453Z.json,
-        # recordings/anoka_tax-…183348Z.json); the rest wait on the owner.
-        self.assertEqual(len(pending), 4, "the metro + MCRO set changed; update the owner list")
+        # Ramsey, Anoka, Washington and Scott are captured; the rest wait on the owner.
+        self.assertEqual(len(pending), 3, "the metro + MCRO set changed; update the owner list")
         for site in pending:
             self.assertIn(site["label"], guide)
             self.assertIn(site["recorder_entry"], guide)

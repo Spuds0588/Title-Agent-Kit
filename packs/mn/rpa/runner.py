@@ -371,6 +371,15 @@ def extract_with_js(chrome: Chrome, spec: dict) -> dict:
     if spec.get("tables"):
         for field, value in labeled_table(read_tables(chrome), spec["tables"]).items():
             result.setdefault(field, value)
+    # Some labels share a line with the next column (`PARID: 275500460\tROLL: ...`),
+    # so a label pair would return both cells. A pattern extracts just the id.
+    for field, pattern in (spec.get("patterns") or {}).items():
+        match = re.search(pattern, text, re.IGNORECASE)
+        if not match:
+            continue
+        value = (match.group(1) if match.groups() else match.group(0)).strip()
+        if value:
+            result[field] = value
     # Anything we could not find stays null so the caller can flag it rather
     # than silently reporting a blank as "clear".
     for field in labels:

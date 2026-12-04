@@ -3,16 +3,19 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-04:** 265 tests green (~7 s, one opt-in live test skipped by
+**State as of 2026-12-04:** 280 tests green (~7 s, one opt-in live test skipped by
 default). The recorder is one window: the steps, landmark and counters dock inside
 the portal page, recording starts on launch, and Done saves, closes Chrome and exits.
-`scripts/process_recordings.py` finishes a recording end to end (ingest → baseline →
-verify → promote → coverage); Anoka and Washington are `automated` through it.
-Scott, Dakota, Carver and MCRO are still `needs_recording` — the only manual step
-left is saving their recordings. Both Scott traces are refused: the 19:03Z one on the
-Recorded Documents grid, the 19:23Z one on the search-results grid (the tax detail
-opened in a new tab the recorder did not follow — fixed, `_target` now switches). The
-next Scott pass has to finish on the tax tab with the parcel data on screen. Every baselined portal passes `scripts/verify_live_adapters.py` against
+`scripts/capture_daemon.py --site A --queue B,C` records several counties in one
+sitting — each Done saves its county and opens the next portal in the same window, and
+the last one writes `recordings/batch-<utc>.json` and closes the app.
+`scripts/process_recordings.py` finishes recordings end to end (ingest → baseline →
+verify → promote → coverage); Anoka, Washington and Scott are `automated` through it.
+Dakota, Carver and MCRO are still `needs_recording` — the only manual step left is one
+queue sitting for those three, then one pipeline run over the batch. Scott's adapter
+was repaired from its 20:25Z datalet trace (inline `PARID`, `pin=` menu URL,
+`#piStreet`), and its `evidence_hosts` declares the record host the flow lands on.
+Every baselined portal passes `scripts/verify_live_adapters.py` against
 the live site in one cold-profile run (4 checks: Hennepin parcel, Hennepin taxes
 due, MNSOS entity, Ramsey parcel). Ramsey moved `recorded -> automated` from a real
 live run and reads six fields out of Beacon's tables. The recorder app and the

@@ -294,6 +294,105 @@
           "required": false
         }
       ]
+    },
+    {
+      "id": "scott_tax",
+      "adapter": "scott_tax",
+      "county": "Scott",
+      "args": [
+        "--parcel",
+        "275500460",
+        "--address",
+        "2071 kestrel"
+      ],
+      "landmark": "2071 Kestrel Dr, Shakopee (residential parcel)",
+      "why": "Baseline captured from a live read of www2.co.scott.mn.us on 2026-12-04T20:33:02Z immediately after ingesting scott_tax-20261204T202531Z.json; it lists only the labels this adapter declares, so a later read must still return them.",
+      "expect": [
+        {
+          "field": "owner_name",
+          "match": "contains",
+          "value": "DR HORTON INC-MINNESOTA",
+          "required": true
+        },
+        {
+          "field": "owner_address",
+          "match": "contains",
+          "value": "20860 KENBRIDGE CT STE 100",
+          "required": false
+        },
+        {
+          "field": "property_address",
+          "match": "contains",
+          "value": "2071 KESTREL DR",
+          "required": true
+        },
+        {
+          "field": "property_city_state_zip",
+          "match": "contains",
+          "value": "SHAKOPEE MN 55379",
+          "required": false
+        },
+        {
+          "field": "acres",
+          "match": "contains",
+          "value": ".23",
+          "required": false
+        },
+        {
+          "field": "town_city",
+          "match": "contains",
+          "value": "011000 \u2013 CITY OF SHAKOPEE",
+          "required": false
+        },
+        {
+          "field": "school_district",
+          "match": "contains",
+          "value": "020720 \u2013 ISD 0720 SHAKOPEE",
+          "required": false
+        },
+        {
+          "field": "homestead",
+          "match": "contains",
+          "value": "N ? Non-Homestead",
+          "required": false
+        },
+        {
+          "field": "delinquent",
+          "match": "contains",
+          "value": "No",
+          "required": false
+        },
+        {
+          "field": "tax_year",
+          "match": "contains",
+          "value": "2026",
+          "required": true
+        },
+        {
+          "field": "total_tax",
+          "match": "contains",
+          "value": "$348.00",
+          "required": false
+        },
+        {
+          "field": "assessment_year",
+          "match": "contains",
+          "value": "2026",
+          "required": false
+        },
+        {
+          "field": "assessed_value",
+          "match": "contains",
+          "value": "149,400",
+          "required": false
+        },
+        {
+          "field": "market_value",
+          "match": "contains",
+          "value": "80,200",
+          "required": false
+        }
+      ]
     }
   ],
   "verification": {
@@ -540,6 +639,68 @@
       "report": "washington_tax.json",
       "report_sha256": "959cc168ba1964ce292a17f9e970bb69a6482d060a1922b252afbb03ce026d09",
       "report_checked_utc": "2026-12-04T19:21:15Z"
+    },
+    "scott_tax": {
+      "result": "pass",
+      "verified_utc": "2026-12-04T20:33:12Z",
+      "checked_host": "publicaccess.scottcountymn.gov",
+      "entry_url": "https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx",
+      "landmark": "2071 Kestrel Dr, Shakopee (residential parcel)",
+      "landmark_present": true,
+      "labels": [
+        "acres",
+        "delinquent",
+        "homestead",
+        "owner_address",
+        "owner_name",
+        "property_address",
+        "property_city_state_zip",
+        "school_district",
+        "tax_year",
+        "total_tax",
+        "town_city"
+      ],
+      "adapters": {
+        "scott_tax": {
+          "result": "pass",
+          "url": "https://publicaccess.scottcountymn.gov/Datalets/Datalet.aspx?UseSearch=no&pin=275500460",
+          "checked_utc": "2026-12-04T20:33:12Z",
+          "labels_present": [
+            "acres",
+            "delinquent",
+            "homestead",
+            "owner_address",
+            "owner_name",
+            "property_address",
+            "property_city_state_zip",
+            "school_district",
+            "tax_year",
+            "total_tax",
+            "town_city"
+          ],
+          "labels_expected_absent": [],
+          "fields_read": [
+            "acres",
+            "assessed_value",
+            "assessment_year",
+            "delinquent",
+            "homestead",
+            "market_value",
+            "owner_address",
+            "owner_name",
+            "parcel_id",
+            "property_address",
+            "property_city_state_zip",
+            "school_district",
+            "tax_year",
+            "total_tax",
+            "town_city"
+          ]
+        }
+      },
+      "report": "scott_tax.json",
+      "report_sha256": "b80b8ee9895428b87b4d8b5f9987b7b5e62629a3d7118dec07d6839ac8ac4e8e",
+      "report_checked_utc": "2026-12-04T20:33:12Z"
     }
   }
 }

@@ -126,7 +126,8 @@ def reads_as_address(step: dict) -> str:
                     ("note", "selector", "el_id", "name")).lower()
     if re.search(r"address\s*(no|num|number|#)|house\s*(no|num|number)", blob):
         return "number"
-    if re.search(r"\bstreet\b", blob):
+    # No left word boundary: Scott's field is `#piStreet` (pi+street).
+    if re.search(r"street", blob):
         return "street"
     return ""
 
@@ -175,11 +176,25 @@ def landing_page_problem(trace: dict, site: dict) -> str:
 
 
 def parcel_from_trace(trace: dict) -> str:
+    """The parcel/PIN the owner looked up, from the captured page or the steps."""
     for pair in trace.get("page_fields") or []:
-        label = str((pair or {}).get("label") or "").lower()
+        label = str((pair or {}).get("label") or "")
         value = str((pair or {}).get("value") or "").strip()
-        if value and re.search(r"parcel|property\s*id|\bpid\b|\bpin\b", label):
+        if not re.search(r"parcel|property\s*id|\bpid\b|\bpin\b|\bparid\b", label, re.I):
+            continue
+        # GCS prints the id inline (`PARID: 275500460`) beside another cell, so the
+        # id is in the label and the paired cell holds unrelated text.
+        inline = re.search(r"([0-9][0-9A-Za-z.\-]{4,})", label)
+        if inline:
+            return inline.group(1)
+        if value:
             return value
+    for step in trace.get("steps") or []:
+        value = str(step.get("value") or "").strip()
+        # A parcel menu whose value is the record's URL carries the id in `pin=`.
+        query = re.search(r"[?&](?:pin|pid|parcel[^=&]*)=([0-9A-Za-z.\-]+)", value, re.I)
+        if query:
+            return query.group(1)
     for step in trace.get("steps") or []:
         value = str(step.get("value") or "").strip()
         if step.get("action") == "fill" and re.fullmatch(r"[0-9][0-9\-\. ]{6,}", value):
@@ -195,18 +210,28 @@ def entity_from_trace(trace: dict) -> str:
 
 
 def adapter_args(adapter: dict, trace: dict) -> list[str]:
-    """Runner arguments for one live read, derived from the trace itself."""
-    values = " ".join(str(step.get("value") or "") for step in adapter.get("steps") or [])
+    """Runner arguments for one live read, derived from the trace itself.
+
+    A recipe may need more than one: Scott's address search fills the house
+    number and street, then the parcel id picks the record page.
+    """
+    # `url` too: a menu whose value is a deep link becomes a navigate step.
+    values = " ".join(str(step.get(key) or "") for step in adapter.get("steps") or []
+                      for key in ("value", "url"))
+    args: list[str] = []
     if "{{parcel_id" in values:
         parcel = parcel_from_trace(trace)
-        return ["--parcel", parcel] if parcel else []
+        if parcel:
+            args += ["--parcel", parcel]
     if "{{entity}}" in values:
         entity = entity_from_trace(trace)
-        return ["--entity", entity] if entity else []
+        if entity:
+            args += ["--entity", entity]
     if any(marker in values for marker in ("{{address}}", "{{house_number}}", "{{street")):
         address = address_from_trace(trace)
-        return ["--address", address] if address else []
-    return []
+        if address:
+            args += ["--address", address]
+    return args
 
 
 # ------------------------------------------------------------------ planning

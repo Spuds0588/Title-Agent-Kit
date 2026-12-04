@@ -245,6 +245,25 @@ class PromotionTest(unittest.TestCase):
         self.assertRefused(refused, "read 'other-county.example'", "not evidence for this site")
         self.assertUntouched(before)
 
+    def test_a_declared_record_host_is_the_same_portals_evidence(self):
+        """Scott searches on one county host and prints the record on another."""
+        self.ingest()
+        path = self.path("packs", "mn", "coverage.json")
+        data = load(path)
+        for site in data["fixtures"]:
+            if site["id"] == "synthetic_demo":
+                site["evidence_hosts"] = ["records.example.gov"]
+        write(path, data)
+        promoted = self.promote(self.report(url="https://records.example.gov/synthetic?pin=1"))
+        self.assertEqual(promoted.returncode, 0, promoted.stdout + promoted.stderr)
+        entry = self.baseline()
+        self.assertEqual(entry["checked_host"], "records.example.gov")
+        self.assertEqual(entry["entry_url"], self.site()["recorder_entry"])
+        # The declaration is narrow: a run on another host revokes the claim again.
+        revoked = self.promote(self.report(url="https://elsewhere.example/x"))
+        self.assertIn("demoted", revoked.stdout)
+        self.assertEqual(self.site()["status"], "recorded")
+
     def test_rejects_a_run_missing_an_adapter_label(self):
         self.ingest()
         fields = dict(SYNTHETIC_FIELDS)

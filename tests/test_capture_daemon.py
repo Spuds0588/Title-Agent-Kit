@@ -231,7 +231,7 @@ class UiTests(unittest.TestCase):
         """No Start button in the flow: opening the app begins the recording."""
         source = read(os.path.join(ROOT, "scripts", "capture_daemon.py"))
         self.assertIn("auto-started", source)
-        self.assertIn("start_site=pick_site", source)
+        self.assertIn("start_sites=queue_sites", source)
 
     def test_the_site_list_is_served_from_the_generated_walkthroughs(self):
         payload = json.loads(self.get("/sites"))
@@ -262,6 +262,146 @@ class SitePickerTests(unittest.TestCase):
     def test_an_unknown_site_is_refused(self):
         with self.assertRaises(SystemExit):
             daemon.pick_site(daemon.load_sites(), "not_a_portal")
+
+
+SECOND_SITE = {
+    "id": "carver_tax",
+    "label": "Carver County",
+    "status": "needs_recording",
+    "entry_url": "https://gis.carvercountymn.gov/property/",
+    "landmark": "600 E 4th St, Chaska (county government center)",
+    "steps": ["Open the portal", "Search the landmark", "Open the parcel"],
+}
+
+
+class StubPage:
+    """Stands in for the CDP page: the capture contract and nothing else."""
+
+    def __init__(self, fields=None, url="https://beacon.schneidercorp.com/parcel"):
+        self.target = {"id": "A"}
+        self.fields = FIELDS if fields is None else fields
+        self.url = url
+        self.navigated = []
+        self.evaluated = []
+
+    def call(self, method, params=None):
+        return {}
+
+    def evaluate(self, script):
+        self.evaluated.append(script)
+        if "__TAK_CAPTURE" in script:
+            return self.fields
+        if "__TAK_STATE" in script:
+            return {"url": self.url, "title": "parcel", "count": 0}
+        return []
+
+    def navigate(self, url):
+        self.navigated.append(url)
+
+    def close(self):
+        return None
+
+
+class QueueTests(unittest.TestCase):
+    def test_a_queue_keeps_the_owners_order_and_drops_repeats(self):
+        sites = daemon.load_sites()
+        queue = daemon.queue_sites(sites, ["dakota_tax,mcro_courts", "dakota_tax"])
+        self.assertEqual([site["id"] for site in queue], ["dakota_tax", "mcro_courts"])
+
+    def test_without_a_queue_it_is_the_single_next_portal(self):
+        queue = daemon.queue_sites(daemon.load_sites(), None)
+        self.assertEqual(len(queue), 1)
+        self.assertEqual(queue[0]["status"], "needs_recording")
+
+    def test_an_unknown_portal_in_a_queue_is_refused(self):
+        with self.assertRaises(SystemExit):
+            daemon.queue_sites(daemon.load_sites(), ["dakota_tax", "not_a_portal"])
+
+
+class BatchRecordingTests(unittest.TestCase):
+    """A batch saves each portal separately, then opens the next one."""
+
+    def setUp(self):
+        self.session = daemon.Session(dict(SITE), queue=[dict(SECOND_SITE)])
+        self.session.recording = True
+        self.session.events = [{"type": "input", "selector": "#txtParcelID",
+                                "value": "062822130220"},
+                               {"type": "click", "selector": "#btnSearch", "text": "Search"}]
+        self.stub = StubPage()
+        self.session.page = lambda: self.stub
+        self.session._page = self.stub
+        self.session._drop_page = lambda: setattr(self.session, "_page", None)
+        self.recipes, self.batches = [], []
+
+    def run_done(self):
+        def fake_write(recipe, directory=None):
+            self.recipes.append(recipe)
+            return f"/tmp/{recipe['site_id']}.json"
+
+        def fake_batch(saved, directory=None):
+            self.batches.append(list(saved))
+            return "/tmp/batch.json"
+
+        with mock.patch.object(daemon, "write_recipe", fake_write), \
+                mock.patch.object(daemon, "write_batch", fake_batch):
+            return self.session.done()
+
+    def test_the_panel_says_which_portal_of_how_many(self):
+        self.assertEqual(self.session.queue_position(), {"index": 1, "total": 2})
+        self.assertIn('"total": 2', self.session.page_script())
+
+    def test_done_saves_this_county_and_names_the_next(self):
+        state = self.run_done()
+        self.assertFalse(state.get("error"))
+        self.assertEqual([recipe["site_id"] for recipe in self.recipes], ["ramsey_tax"])
+        self.assertEqual(state["next"], SECOND_SITE["label"])
+        self.assertEqual(self.batches, [])
+        self.assertEqual([entry["site"] for entry in state["saved"]], ["ramsey_tax"])
+
+    def test_advance_opens_the_next_portal_as_a_fresh_recording(self):
+        self.run_done()
+        next_page = StubPage()
+        with mock.patch.object(daemon, "page_targets", return_value=[self.stub.target]), \
+                mock.patch.object(daemon, "close_tab") as closed, \
+                mock.patch.object(daemon, "Page", return_value=next_page):
+            state = self.session.advance()
+        self.assertEqual(state["site"], "carver_tax")
+        self.assertTrue(state["recording"])
+        self.assertEqual(state["events"], 0)
+        self.assertEqual(state["queue"], {"index": 2, "total": 2})
+        self.assertEqual(next_page.navigated, [SECOND_SITE["entry_url"]])
+        self.assertIn('"id": "carver_tax"', next_page.evaluated[0])
+        closed.assert_not_called()
+
+    def test_the_last_done_writes_the_batch_hand_off_and_finishes(self):
+        self.run_done()
+        with mock.patch.object(daemon, "page_targets", return_value=[self.stub.target]), \
+                mock.patch.object(daemon, "close_tab"), \
+                mock.patch.object(daemon, "Page", return_value=StubPage()):
+            self.session.advance()
+        self.session.events = [{"type": "input", "selector": "#q", "value": "600"},
+                               {"type": "click", "selector": "#go", "text": "Search"}]
+        state = self.run_done()
+        self.assertTrue(state["complete"])
+        self.assertIsNone(state.get("next"))
+        self.assertEqual(state["batch_path"], "/tmp/batch.json")
+        self.assertEqual([entry["site"] for entry in self.batches[0]],
+                         ["ramsey_tax", "carver_tax"])
+        self.assertEqual(len(self.recipes), 2)
+        self.assertNotEqual(self.recipes[0]["site_id"], self.recipes[1]["site_id"])
+
+    def test_the_batch_file_points_at_the_pipeline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = daemon.write_batch([{"site": "ramsey_tax", "file": "a.json"}], tmp)
+            payload = json.loads(read(path))
+            self.assertTrue(os.path.basename(path).startswith("batch-"))
+            self.assertEqual(payload["next_step"], "python3 scripts/process_recordings.py")
+            self.assertEqual(payload["recordings"][0]["site"], "ramsey_tax")
+
+    def test_the_panel_offers_continue_instead_of_closing_mid_batch(self):
+        script = read(os.path.join(ROOT, "recorder", "recorder.js"))
+        self.assertIn("Done — save and continue", script)
+        self.assertIn("ready for review", script)
 
 
 if __name__ == "__main__":

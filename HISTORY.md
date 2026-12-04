@@ -5,7 +5,48 @@ Every entry should say *how* something was checked, not just that it was done.
 
 ---
 
-## 2026-12-04 (latest) — recording and replay now follow a tab that opens
+## 2026-12-04 (latest) — Scott is automated, and one sitting records several counties
+
+Scott's 20:25Z trace ended on the datalet the parcel menu opens, so the pipeline could
+grade it at last. Three things had to line up:
+
+- **The search page and the record page are different county hosts.** The read ends on
+  `publicaccess.scottcountymn.gov`; the recorder entry is `www2.co.scott.mn.us`.
+  Promotion refuses evidence from an undeclared host, so `scott_tax` declares
+  `evidence_hosts: [publicaccess.scottcountymn.gov]` and everything else is still
+  refused.
+- **The parcel id lives inside a label.** GCS prints `PARID: 275500460` beside
+  `ROLL: REAL PROPERTY`, so the pipeline takes the id out of the label (and falls back
+  to `pin=` in a menu's URL) instead of pairing it with the cell next to it.
+- **The street field is `#piStreet`.** `\bstreet\b` never matched it, so the address
+  came out as `2071` and the read had no `--parcel` at all (a navigate step keeps its
+  URL under `url`, which `adapter_args` was not looking at).
+
+Result: `scott_tax` is `automated` with 14 expectations from the live read — parcel,
+owner, owner address, property address/city/acres/town/district, homestead, delinquent,
+tax year `2026`, current-year tax `$348.00`, and the newest assessment row (2026: EMV
+`149,400`, TMV `80,200`). Extraction is the datalet's own label text plus a `patterns`
+sub-spec for the inline id; no selectors beyond the search form.
+
+### Queue a sitting
+
+`scripts/capture_daemon.py --site A --queue B,C` records them back to back:
+
+- the first portal opens and starts recording as before;
+- Done saves that county's trace, adds it to the session's saved list, closes the
+  county's other tabs and navigates the same window to the next portal with that
+  site's panel data (events, pages and fields reset);
+- the panel header reads `Recorder · 2 of 3` and the button becomes
+  **Done — save and continue**; the last Done writes `recordings/batch-<utc>.json`
+  (one entry per trace plus `next_step`) and closes the app.
+
+Checked with two local mock portals in headless Chrome: panel badge `1 of 2`, Done
+saved trace one and named the next portal, the window moved to portal two with its own
+panel (`window.__TAK_SITE.id = mock_two`) and no leftover events (trace two's only fill
+was its own `pin`), and the second Done reported `complete` with both traces in the
+batch file. 280 tests, `validate.py` clean, `build_coverage.py --check` clean.
+
+## 2026-12-04 — recording and replay now follow a tab that opens
 
 Scott's parcel menu opens the tax detail in a **new tab**. The recorder stayed pinned
 to the results tab, so the 19:23Z re-record captured only the grid
