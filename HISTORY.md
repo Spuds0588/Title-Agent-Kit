@@ -32,6 +32,23 @@ recorder slow: a second window with instructions, and a Start button to press.
 - `--url` points the app at a mock page (tests); `--panel` still opens the status page
   at `127.0.0.1:8766` for diagnostics.
 
+### Follow-up from the owner's first look
+
+- **The sidebar covered the page.** It now reserves `324px` on `document.documentElement`
+  (`setReserved`), so the portal reflows beside it. Verified in the owner's own window on
+  Scott's search page: content right edge `845` = panel left edge `845`, zero controls
+  under the panel. Hiding the panel releases the space again.
+- **The landmarks were buildings, not homes.** County government centers are not
+  residential parcels, so the pending portals now point at real single-family
+  addresses from current public listings: Scott `2071 Kestrel Dr, Shakopee`,
+  Washington `314 Stillwater Ave W, Stillwater`, Dakota `12805 Morgan Ave S,
+  Burnsville`, Carver `1952 Park Ridge Ct, Chaska`. Scott and Washington step text
+  changed to "search the landmark address" so the instruction matches the landmark.
+- **Restart hygiene.** A reused window kept the previous session's injected panel
+  (old landmark, no reserved space), because `start()` only navigated when the URL
+  differed. It now always navigates, which is what re-runs the init script. A second
+  launch on a busy port now says so instead of printing a traceback.
+
 ### How it was verified
 
 A mock county portal on `127.0.0.1:8897` with an isolated Chrome (debug port 9333,
@@ -41,7 +58,10 @@ typed parcel counted as 1 action; panel present after navigating to the results 
 with the live counter reading 5 fields; pressing the panel's Done wrote
 `recordings/ramsey_tax-<utc>.json` (2 steps: `fill`, `click`; 5 fields), closed the
 Chrome and exited the daemon. The test trace was then deleted; `recordings/` still
-holds only the owner's files.
+holds only the owner's files. Re-run after the layout fix with a right-aligned
+search row: `margin=324px`, content right `845` = panel left `845`, `0` overlapping
+controls, the right-aligned Search button clicked normally, and Done again wrote a
+trace (`fill`, `click`; 4 fields) and closed the app.
 
 ### Anoka's capture
 

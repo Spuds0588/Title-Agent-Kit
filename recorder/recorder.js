@@ -272,6 +272,7 @@
   // every page has it (the init script runs before the portal's own scripts).
 
   var DAEMON = window.__TAK_DAEMON || "http://127.0.0.1:8766";
+  var PANEL_WIDTH = 324;
 
   function post(path, body) {
     return fetch(DAEMON + path, {
@@ -303,7 +304,7 @@
       "<style>",
       ":host{all:initial}",
       "*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}",
-      ".panel{position:fixed;top:0;right:0;bottom:0;width:324px;z-index:2147483647;display:flex;",
+      ".panel{position:fixed;top:0;right:0;bottom:0;width:324px;max-width:100%;z-index:2147483647;display:flex;",
       "flex-direction:column;gap:10px;padding:14px 14px 12px;background:#0f1620;color:#e8eef5;",
       "font-size:13px;line-height:1.45;border-left:1px solid #2a3a4d;box-shadow:-8px 0 24px rgba(0,0,0,.35);",
       "overflow:auto}",
@@ -348,6 +349,23 @@
     ].join("");
 
     document.documentElement.appendChild(host);
+
+    // Reserve the panel's width on the document so the portal reflows beside it
+    // instead of running underneath it (the search button was hidden before).
+    function setReserved(on) {
+      var doc = document.documentElement;
+      if (on) {
+        if (doc.getAttribute("data-tak-margin") === null) {
+          doc.setAttribute("data-tak-margin", doc.style.marginRight || "");
+        }
+        doc.style.marginRight = PANEL_WIDTH + "px";
+      } else {
+        doc.style.marginRight = doc.getAttribute("data-tak-margin") || "";
+        doc.removeAttribute("data-tak-margin");
+      }
+    }
+
+    setReserved(true);
 
     var eventsEl = shadow.getElementById("events");
     var pagesEl = shadow.getElementById("pages");
@@ -406,6 +424,7 @@
 
     shadow.getElementById("hide").addEventListener("click", function () {
       host.style.display = "none";
+      setReserved(false);
       var tab = document.createElement("div");
       tab.id = PANEL_ID + "-tab";
       tab.textContent = "Recorder";
@@ -415,6 +434,7 @@
       tab.addEventListener("click", function () {
         tab.remove();
         host.style.display = "";
+        setReserved(true);
       });
       document.documentElement.appendChild(tab);
     });

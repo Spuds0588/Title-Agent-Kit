@@ -126,6 +126,12 @@ class PageScriptTests(unittest.TestCase):
         self.assertIn("fromPanel", self.script)
         self.assertGreaterEqual(self.script.count("if (fromPanel(event)) return;"), 4)
 
+    def test_the_panel_reserves_its_width_instead_of_covering_the_page(self):
+        """The sidebar must reflow the portal beside it, not sit on top of it."""
+        self.assertIn("setReserved", self.script)
+        self.assertIn("style.marginRight", self.script)
+        self.assertIn("PANEL_WIDTH", self.script)
+
     def test_the_panel_posts_to_the_daemon_that_injected_it(self):
         self.assertIn("window.__TAK_DAEMON", self.script)
         self.assertIn('post("/done"', self.script)

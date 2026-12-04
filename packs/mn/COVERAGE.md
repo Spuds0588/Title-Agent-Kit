@@ -29,10 +29,10 @@ Generated from `packs/mn/coverage.json` by `scripts/build_coverage.py`. Do not e
 
 | Site | Landmark to use | Why it is not automated yet |
 | :--- | :--- | :--- |
-| Scott County (GCS PropertyInfo) | Scott County Government Center, Shakopee | The records portal is the www2 host, not scottcountymn.gov. |
-| Washington County (Aumentum) | Washington County Government Center, Stillwater | Accept the cookie banner (#btn-accept). The Search button stays disabled until the PIN field has a value, so record a real click after typing. |
-| Dakota County (Esri) | Dakota County Government Center, Hastings | The search box is a suggestion combobox: type, pause, click the suggestion, then open the info panel. That suggestion click is the step automation is missing. |
-| Carver County (Esri) | Carver County Government Center, Chaska | Same Esri suggestion-widget pattern as Dakota: the suggestion click is what the recipe needs. |
+| Scott County (GCS PropertyInfo) | 2071 Kestrel Dr, Shakopee (residential parcel) | The records portal is the www2 host, not scottcountymn.gov. |
+| Washington County (Aumentum) | 314 Stillwater Ave W, Stillwater (residential parcel) | Accept the cookie banner (#btn-accept). The Search button stays disabled until the PIN field has a value, so record a real click after typing. |
+| Dakota County (Esri) | 12805 Morgan Ave S, Burnsville (residential parcel) | The search box is a suggestion combobox: type, pause, click the suggestion, then open the info panel. That suggestion click is the step automation is missing. |
+| Carver County (Esri) | 1952 Park Ridge Ct, Chaska (residential parcel) | Same Esri suggestion-widget pattern as Dakota: the suggestion click is what the recipe needs. |
 | MCRO court search | Business name search for 'Target Corporation' (no client names) | Record a Business name search (least PII). Select the relevant case categories before searching so the recipe captures the filter, not just the name. Never record a client name. |
 
 ## Counties

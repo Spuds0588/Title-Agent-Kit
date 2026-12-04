@@ -48,13 +48,13 @@ The `.json` file, the landmark you used, and one sentence on anything surprising
 - Site id: `scott_tax`
 - Status: **needs a recording**
 - Recorder entry: https://www2.co.scott.mn.us/propertyinfo/searchpropertyinfo_criteria.aspx
-- Landmark: Scott County Government Center, Shakopee
+- Landmark: 2071 Kestrel Dr, Shakopee (residential parcel)
 - Adapter it will fill in: `scott_tax.json`
 
 **Steps**
 
 1. Open the recorder entry URL.
-2. Search by Property ID for the landmark parcel.
+2. Search the landmark address (or its Property ID).
 3. Open the result and expand the valuation/tax section.
 4. Click Done in the recorder app while that page is on screen.
 
@@ -65,14 +65,14 @@ The `.json` file, the landmark you used, and one sentence on anything surprising
 - Site id: `washington_tax`
 - Status: **needs a recording**
 - Recorder entry: https://mn-washington.publicaccessnow.com/
-- Landmark: Washington County Government Center, Stillwater
+- Landmark: 314 Stillwater Ave W, Stillwater (residential parcel)
 - Adapter it will fill in: `washington_tax.json`
 
 **Steps**
 
 1. Open the recorder entry URL.
 2. Accept the cookie banner.
-3. Type a PIN (format 11.022.33.44.0001) and click Search.
+3. Search the landmark address (PIN format 11.022.33.44.0001) and click Search.
 4. Open the parcel and expand the value/tax panel.
 5. Click Done in the recorder app while that panel is on screen.
 
@@ -83,7 +83,7 @@ The `.json` file, the landmark you used, and one sentence on anything surprising
 - Site id: `dakota_tax`
 - Status: **needs a recording**
 - Recorder entry: https://gis.co.dakota.mn.us/PropertyInformation/
-- Landmark: Dakota County Government Center, Hastings
+- Landmark: 12805 Morgan Ave S, Burnsville (residential parcel)
 - Adapter it will fill in: `dakota_tax.json`
 
 **Steps**
@@ -100,7 +100,7 @@ The `.json` file, the landmark you used, and one sentence on anything surprising
 - Site id: `carver_tax`
 - Status: **needs a recording**
 - Recorder entry: https://gis.carvercountymn.gov/property/
-- Landmark: Carver County Government Center, Chaska
+- Landmark: 1952 Park Ridge Ct, Chaska (residential parcel)
 - Adapter it will fill in: `carver_tax.json`
 
 **Steps**

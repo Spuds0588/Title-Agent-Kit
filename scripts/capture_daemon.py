@@ -358,7 +358,10 @@ class Session:
             # The current document predates this session's init script; install now too.
             page.evaluate("(function(){ " + source + " })()")
             target_url = url or self.site.get("entry_url")
-            if target_url and target_url not in (page.evaluate("location.href") or ""):
+            if target_url:
+                # Always reload: a reused window still runs the previous session's
+                # injected script, so its panel would show the old landmark and no
+                # reserved space. Navigation is what re-runs the init script.
                 page.navigate(target_url)
         except Exception:
             self._drop_page()
@@ -605,7 +608,12 @@ def serve(port: int, sites: list[dict], open_browser: bool = False,
           profile: str = DEFAULT_PROFILE, chrome_port: int = CHROME_PORT) -> None:
     global SITES, SERVER, SESSION
     SITES = sites
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError as error:
+        print(f"ERROR: port {port} is already in use — the recorder is probably already open at "
+              f"http://127.0.0.1:{port}/ ({error})", file=sys.stderr, flush=True)
+        raise SystemExit(3)
     server.daemon_threads = True
     SERVER = server
     url = f"http://127.0.0.1:{port}/"

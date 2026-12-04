@@ -97,7 +97,9 @@ python3 scripts/capture_daemon.py --site scott_tax     # or: --list; no --site p
 
 Recording begins as soon as the app opens. Then:
 
-1. Read the docked panel on the right: the landmark and the numbered steps.
+1. Read the docked panel on the right: the landmark and the numbered steps. It
+   reserves its own width, so the portal reflows beside it instead of running under it;
+   *Hide* gives the space back.
 2. Do the lookup in the page.
 3. Press **Done — save recording** in the panel while the parcel/results page is on screen.
 4. The trace is written to `recordings/<site>-<utc>.json`, Chrome closes, and the app exits.
