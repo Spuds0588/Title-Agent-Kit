@@ -155,7 +155,16 @@ def address_from_trace(trace: dict) -> str:
             full = value
     if number and street:
         return f"{number} {street}".strip()
-    return full or f"{number} {street}".strip()
+    if full:
+        return full
+    # A single search box (Esri widgets: "Address or Parcel ID") records no
+    # address-labelled field, but the result page prints the address it found.
+    for pair in trace.get("page_fields") or []:
+        label = str((pair or {}).get("label") or "").lower()
+        value = str((pair or {}).get("value") or "").strip()
+        if value and re.search(r"property address|site address|situs|location address", label):
+            return value
+    return f"{number} {street}".strip()
 
 
 def landing_page_problem(trace: dict, site: dict) -> str:

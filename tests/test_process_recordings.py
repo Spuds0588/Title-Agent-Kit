@@ -296,6 +296,17 @@ class TraceInferenceTests(unittest.TestCase):
     def test_the_street_is_kept_when_the_field_is_pi_street(self):
         self.assertEqual(pipeline.address_from_trace(SCOTT_TRACE), "2071 kestrel")
 
+    def test_a_single_search_box_falls_back_to_the_result_pages_address(self):
+        """Dakota and Carver are Esri widgets: one box, no address-labelled field."""
+        trace = {
+            "steps": [{"action": "fill", "selector": "div#app input",
+                       "value": "12805 Morgan Ave S"},
+                      {"action": "click", "selector": "div[role='listbox'] div"}],
+            "page_fields": [{"label": "Owner", "value": "PLACE TOWNHOME OWNERS"},
+                            {"label": "Property Address", "value": "12805 MORGAN AVE S"}],
+        }
+        self.assertEqual(pipeline.address_from_trace(trace), "12805 MORGAN AVE S")
+
     def test_a_recipe_can_need_the_parcel_and_the_address(self):
         self.assertEqual(pipeline.adapter_args(SCOTT_ADAPTER, SCOTT_TRACE),
                          ["--parcel", "275500460", "--address", "2071 kestrel"])
