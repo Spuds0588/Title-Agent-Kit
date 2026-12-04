@@ -59,7 +59,12 @@ fn main() {
     let mut daemon: Option<Child> = None;
     let mut ui_ready = false;
 
-    if let Some(root) = find_kit_root() {
+    // A second launch (or a daemon left from a previous run) should attach to the
+    // running panel instead of dying on "Address already in use".
+    let already_running = TcpStream::connect(("127.0.0.1", PORT)).is_ok();
+    if already_running {
+        ui_ready = true;
+    } else if let Some(root) = find_kit_root() {
         let script = root.join("scripts").join("capture_daemon.py");
         match Command::new("python3")
             .arg(&script)
@@ -77,16 +82,21 @@ fn main() {
             }
             Err(error) => eprintln!("could not start the recorder daemon: {error}"),
         }
-    } else {
+    } else if !already_running {
         eprintln!("could not locate the kit root (no scripts/capture_daemon.py above this binary)");
     }
 
     let url = format!("http://127.0.0.1:{PORT}/");
+    let title = if ui_ready {
+        "Title Agent Kit — Recorder"
+    } else {
+        "Title Agent Kit — Recorder (daemon not responding)"
+    };
     tauri::Builder::default()
         .setup(move |app| {
             let parsed: tauri::Url = url.parse().expect("daemon URL");
             tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(parsed))
-                .title("Title Agent Kit — Recorder")
+                .title(title)
                 .inner_size(540.0, 900.0)
                 .min_inner_size(420.0, 600.0)
                 .build()?;
