@@ -423,34 +423,37 @@ class BatchRecordingTests(unittest.TestCase):
 
 
 class WatchdogTests(unittest.TestCase):
-    """A closed window must not leave the app running with nothing to record into."""
+    """A closed window must close the app, never resurrect the portal."""
 
-    def test_a_lost_window_is_reopened_once(self):
-        self.assertEqual(daemon.window_lost_action(recording=True, misses=0), "reopen")
-
-    def test_a_second_loss_quits(self):
-        self.assertEqual(daemon.window_lost_action(recording=True, misses=1), "quit")
-
-    def test_a_window_closed_with_nothing_recording_quits(self):
-        self.assertEqual(daemon.window_lost_action(recording=False, misses=0), "quit")
-
-    def test_reopen_starts_a_fresh_capture_of_the_same_portal(self):
-        session = daemon.Session(dict(SITE))
-        session.recording = False
-        session.events = [{"type": "input", "selector": "#stale", "value": "old"}]
-        calls = []
-        session.launch = lambda: calls.append("launch")
-        session.page = lambda: StubPage()
-        session._drop_page = lambda: calls.append("drop")
-        state = session.reopen()
-        self.assertEqual(calls, ["drop", "launch"])
-        self.assertTrue(state["recording"])
-        self.assertEqual(state["events"], 0)
+    def test_closing_the_window_quits_instead_of_reopening(self):
+        source = read(os.path.join(ROOT, "scripts", "capture_daemon.py"))
+        self.assertNotIn("reopening the portal", source)
+        self.assertNotIn("def reopen", source)
+        self.assertIn("window is closed; quitting", source)
 
     def test_the_server_starts_the_watchdog(self):
         source = read(os.path.join(ROOT, "scripts", "capture_daemon.py"))
         self.assertIn("target=watch_browser", source)
         self.assertIn("APP_ALIVE.set()", source)
+
+    def test_the_quit_path_survives_a_failing_browser_close(self):
+        class Broken:
+            saved = [{"site": "mcro_courts"}]
+            batch_path = None
+
+            def shutdown(self):
+                raise RuntimeError("browser already gone")
+
+        stopped = []
+        daemon.SESSION = Broken()
+        with mock.patch.object(daemon, "SERVER", None):
+            with mock.patch.object(daemon, "APP_ALIVE", threading.Event()):
+                daemon.stop_app(delay=0.0)
+                deadline = __import__("time").time() + 2.0
+                while __import__("time").time() < deadline and daemon.SESSION is not None:
+                    __import__("time").sleep(0.02)
+        self.assertIsNone(daemon.SESSION, "stop_app must clear the session even on error")
+        self.assertFalse(stopped)
 
 
 class FakeSession:

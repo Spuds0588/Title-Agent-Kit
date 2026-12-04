@@ -611,17 +611,6 @@ class Session:
         self.recording = True
         return self.status()
 
-    def reopen(self) -> dict:
-        """Start this portal again after its window was closed or crashed.
-
-        The capture in that window is gone with it, so this begins a fresh recording
-        of the same site rather than pretending the old steps still apply.
-        """
-        self._drop_page()
-        self.recording = False
-        self.last_error = None
-        return self.start()
-
     def cancel(self) -> dict:
         self.recording = False
         self.events = []
@@ -719,22 +708,15 @@ def start_advance(delay: float = 1.2) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-def window_lost_action(recording: bool, misses: int) -> str:
-    """What to do when the recording window is gone: `reopen` once, then `quit`."""
-    if not recording or misses >= 1:
-        return "quit"
-    return "reopen"
-
-
 def watch_browser(interval: float = 3.0) -> None:
-    """Notice a closed recording window, so the app can never sit there doing nothing.
+    """Quit when the recording window is gone; never bring it back.
 
-    With the window gone there is no panel to press Done in, so no save can arrive:
-    the app used to stay up forever ("it wouldn't close"). One lost window reopens
-    the portal; a second one closes the app. A closed window with nothing recording
-    closes it straight away.
+    Two failures came from the other rule. The window used to be reopened when it
+    disappeared, so closing it restarted the portal on every close, and the reopened
+    tab lost the steps the owner had already taken (they live in the tab's
+    sessionStorage). With no window there is no panel to press Done in, so the app
+    quits and says why; the traces already saved stay on disk.
     """
-    misses = 0
     while APP_ALIVE.wait(interval):
         with SESSION_LOCK:
             session = SESSION
@@ -742,23 +724,12 @@ def watch_browser(interval: float = 3.0) -> None:
             continue
         check = getattr(session, "browser_up", None)
         if not callable(check) or check():
-            misses = 0
             continue
-        if window_lost_action(bool(session.recording), misses) == "quit":
-            print("watchdog: the window is gone and nothing more can be recorded; quitting "
-                  "(saved traces stay on disk)", flush=True)
-            stop_app(delay=0.0)
-            return
-        misses += 1
-        print(f"watchdog: {session.site.get('id')} lost its window; reopening the portal",
-              flush=True)
-        with SESSION_LOCK:
-            if SESSION is not session:
-                return
-            try:
-                session.reopen()
-            except Exception as error:  # noqa: BLE001 - report, keep the app answerable
-                print(f"ERROR: could not reopen the portal: {error}", file=sys.stderr, flush=True)
+        site = session.site.get("id")
+        print(f"watchdog: the {site} window is closed; quitting "
+              "(nothing more can be recorded; saved traces stay on disk)", flush=True)
+        stop_app(delay=0.0)
+        return
 
 
 def stop_app(delay: float = 0.6) -> None:
