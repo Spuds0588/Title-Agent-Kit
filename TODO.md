@@ -3,7 +3,7 @@
 Living task board. `HISTORY.md` records what is done and what was learned; this
 file records what is left. Update both at the end of a session.
 
-**State as of 2026-12-05:** 105 tests green (~3.2 s, one opt-in live test skipped by
+**State as of 2026-12-05:** 110 tests green (~3.2 s, one opt-in live test skipped by
 default). Hennepin (parcel + delinquency) and MNSOS are proven through the shipped
 runner by `scripts/verify_live_adapters.py`. The recorder's results-page capture
 and the recording→adapter converter both run under test. GitHub Pages now serves a
@@ -82,6 +82,8 @@ python3 packs/mn/rpa/runner.py --county <County> --parcel <landmark PID> --heade
 
 ## 3. Closed 2026-12-05 (do not redo)
 
+- [x] **Disclaimer guard, locally.** `tests/test_disclaimers.py` mirrors CI's rule
+      instead of discovering it after a red push.
 - [x] **Landing page for GitHub Pages** (`index.html`): plain-English setup in
       three steps with a copy-paste prompt, coverage table, guardrails, FAQ,
       JSON-LD (`SoftwareApplication`, `HowTo`, `FAQPage`, `Person`), author credit

@@ -72,7 +72,7 @@ The `ci` workflow failed on "Disclaimer survives in every skill" for this commit
 **and for the two commits before it**. `skills/onboard-shop/SKILL.md` and
 `packs/_template/PACK.md` were the only content files missing the mandatory notice;
 both now carry it verbatim rather than the guard being relaxed, and
-`tests/test_disclaimers.py` runs the same rule locally so it fails before a push.
+`tests/test_disclaimers.py` (3 tests) runs the same rule locally so it fails before a push.
 
 ### Verified
 
@@ -81,7 +81,7 @@ both now carry it verbatim rather than the guard being relaxed, and
   `/sitemap.xml` 200, canonical URL correct, and `/defect_builder.html` now 200 and
   forwarding to the builder.
 - CI and the Pages build are green on `42e6843` and the follow-up commit.
-- 105 tests pass (10 new in `tests/test_site.py`: JSON-LD parses and credits the
+- 110 tests pass (10 new in `tests/test_site.py`: JSON-LD parses and credits the
 author, required meta, single `h1`, footer credit and both links, no dead
 anchors, no third-party scripts or fonts, `llms.txt` content, Pages workflow
 wiring, the root→template builder bridge, the published builder URL in the
